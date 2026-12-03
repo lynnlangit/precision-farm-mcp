@@ -1,14 +1,13 @@
 # Precision Farm MCP — A Guide for Farmers
 
 How to try the tool on your laptop with example data, then point it at your
-own farm's records. You paste three lines into a terminal (explained
-below); the rest is in your browser. No programming is needed. Stuck? See [Troubleshooting](#troubleshooting).
+own farm's records. No programming is needed. Stuck? See [Troubleshooting](#troubleshooting).
 
 **In this guide:** [What is this?](#what-is-this) ·
-[What you'll need](#what-youll-need) ·
-[Step 1: Finish setup in the browser](#step-1-finish-setup-in-the-browser) ·
+[Step 1: Open the setup screen](#step-1-open-the-setup-screen) ·
+[Step 2: Let the setup screen do the rest](#step-2-let-the-setup-screen-do-the-rest) ·
 [Using the app](#using-the-app) ·
-[Step 2: Load your own farm's data](#step-2-load-your-own-farms-data) ·
+[Step 3: Load your own farm's data](#step-3-load-your-own-farms-data) ·
 [Troubleshooting](#troubleshooting)
 
 ## What is this?
@@ -26,8 +25,8 @@ a prediction.
 > **Added by the AI, then checked:** "The data indicates that 2018 was an
 > unusually poor year for profit on N 80 compared to other seasons."
 
-It knew "north eighty" means the field your maps call "N 80" because you
-confirmed that once, in Step 1.
+It knew "north eighty" means the field your maps call "N 80" because that
+was confirmed once, when the records were loaded.
 
 | Promise | How |
 |---|---|
@@ -35,148 +34,180 @@ confirmed that once, in Step 1.
 | The AI never does the numbers | A small local AI model only turns your question into a lookup, and may add one sentence, shown only if it passes every check |
 | It only looks back | v1 doesn't predict yield, recommend what to plant, or read satellite or drone images |
 
-## What you'll need
+## Step 1: Open the setup screen
 
-Three things, once. They use a **terminal**: a plain window where you type
-(or paste) an instruction for the computer and press Enter. You'll paste
-three lines. Everything after that happens in your web browser, which
-explains each step as you go.
+**This is the only part that uses a terminal.** When your web browser shows
+a page called **Set up Precision Farm**, this step is done, and that page
+takes care of everything else.
+
+A terminal is a plain window where you paste an instruction for the
+computer and press Enter. You'll paste two lines and drag in one folder.
+About 5 minutes.
+
+**Before you start:** a laptop (Mac, Windows or Linux) connected to the
+internet, with about 6 GB of free space. 8 GB of memory or more works best.
 
 Pick your computer:
 
 <details open>
 <summary><strong>Mac</strong></summary>
 
-1. **Get the project.** On the project's GitHub page, click the green
-   **Code** button, then **Download ZIP**. Open your **Downloads** folder
-   and double-click the ZIP file: a folder called `precision-farm-mcp-main`
-   appears. Drag it somewhere you'll remember, such as **Documents**.
+1. **Download Precision Farm.** On the project's GitHub page, click the
+   green **Code** button, then **Download ZIP**. Open your **Downloads**
+   folder. If you see a folder called `precision-farm-mcp-main`, good; if
+   you see a ZIP file, double-click it first. Drag the folder somewhere
+   you'll remember, such as **Documents**.
 2. **Open the Terminal app.** Hold <kbd>⌘ Command</kbd> and press
-   <kbd>Space</kbd>, type **Terminal**, press <kbd>Return</kbd>.
-3. **Install uv** (it runs the program). Copy this line, click in the
-   Terminal window, press <kbd>⌘ Command</kbd> + <kbd>V</kbd> to paste it,
-   then press <kbd>Return</kbd>:
+   <kbd>Space</kbd>, type **Terminal**, press <kbd>Return</kbd>. A plain
+   window with some text and a blinking cursor opens.
+3. **Install uv** (the program that runs Precision Farm). Copy this line,
+   click in the Terminal window, press <kbd>⌘ Command</kbd> + <kbd>V</kbd>
+   to paste it, then press <kbd>Return</kbd>:
 
    ```bash
    curl -LsSf https://astral.sh/uv/install.sh | sh
    ```
 
-   When it finishes, close the Terminal window and open a new one (step 2
-   again).
-4. **Go to the project folder.** Type `cd` and a space, drag the
-   `precision-farm-mcp-main` folder from Finder onto the Terminal window,
-   then press <kbd>Return</kbd>.
-5. **Open the app.** Paste this and press <kbd>Return</kbd>:
+   Wait until it says it's installed and the cursor comes back.
+4. **Close the Terminal window and open a new one** (step 2 again). The new
+   window is the one that knows about uv.
+5. **Go to the Precision Farm folder.** Type `cd` and a space (don't press
+   Return yet). Then drag the `precision-farm-mcp-main` folder from Finder
+   onto the Terminal window: its location appears after `cd `. Now press
+   <kbd>Return</kbd>.
+6. **Open the setup screen.** Paste this and press <kbd>Return</kbd>:
 
    ```bash
    uv run --project web farm-web
    ```
 
-   The first time takes a minute or two. Then a page opens in your web
-   browser. Leave the Terminal window open while you use it.
+   The first time, text scrolls by for a minute or two while it gets ready.
+   Then your web browser opens on **Set up Precision Farm**. Leave the
+   Terminal window open (you can move it out of the way): closing it closes
+   Precision Farm.
 
 </details>
 
 <details>
 <summary><strong>Windows</strong></summary>
 
-1. **Get the project.** On the project's GitHub page, click the green
-   **Code** button, then **Download ZIP**. Open your **Downloads** folder,
-   right-click the ZIP file and choose **Extract All**, then **Extract**. A
-   folder called `precision-farm-mcp-main` appears. Move it somewhere you'll
-   remember, such as **Documents**.
+1. **Download Precision Farm.** On the project's GitHub page, click the
+   green **Code** button, then **Download ZIP**. Open your **Downloads**
+   folder, right-click the ZIP file, choose **Extract All**, then
+   **Extract**. A folder called `precision-farm-mcp-main` appears. Move it
+   somewhere you'll remember, such as **Documents**.
 2. **Open PowerShell** (Windows' terminal). Click **Start**, type
-   **PowerShell**, press <kbd>Enter</kbd>.
-3. **Install uv** (it runs the program). Copy this line, right-click inside
-   the PowerShell window to paste it, then press <kbd>Enter</kbd>:
+   **PowerShell**, press <kbd>Enter</kbd>. A plain blue or black window
+   opens.
+3. **Install uv** (the program that runs Precision Farm). Copy this line,
+   right-click inside the PowerShell window to paste it, then press
+   <kbd>Enter</kbd>:
 
    ```powershell
    powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
    ```
 
-   When it finishes, close PowerShell and open it again (step 2 again).
-4. **Go to the project folder.** Type `cd` and a space, drag the
-   `precision-farm-mcp-main` folder from File Explorer onto the PowerShell
-   window, then press <kbd>Enter</kbd>.
-5. **Open the app.** Paste this and press <kbd>Enter</kbd>:
+   Wait until it says it's installed and the cursor comes back.
+4. **Close PowerShell and open it again** (step 2 again). The new window is
+   the one that knows about uv.
+5. **Go to the Precision Farm folder.** Type `cd` and a space (don't press
+   Enter yet). Then drag the `precision-farm-mcp-main` folder from File
+   Explorer onto the PowerShell window: its location appears after `cd `.
+   Now press <kbd>Enter</kbd>.
+6. **Open the setup screen.** Paste this and press <kbd>Enter</kbd>:
 
    ```powershell
    uv run --project web farm-web
    ```
 
-   The first time takes a minute or two. Then a page opens in your web
-   browser. Leave PowerShell open while you use it. (Tested on Mac and
-   Linux; Windows should work but hasn't been tried.)
+   The first time, text scrolls by for a minute or two while it gets ready.
+   Then your web browser opens on **Set up Precision Farm**. Leave
+   PowerShell open (you can minimise it): closing it closes Precision Farm.
+   (Tested on Mac and Linux; Windows should work but hasn't been tried.)
 
 </details>
 
 <details>
 <summary><strong>Linux</strong></summary>
 
-1. **Get the project.** On the project's GitHub page, click the green
-   **Code** button, then **Download ZIP**, and unzip it (usually: right-click
-   the file, **Extract Here**). A folder called `precision-farm-mcp-main`
-   appears.
+1. **Download Precision Farm.** On the project's GitHub page, click the
+   green **Code** button, then **Download ZIP**, and unzip it (usually:
+   right-click the file, **Extract Here**). A folder called
+   `precision-farm-mcp-main` appears.
 2. **Open the Terminal app.** On most computers: <kbd>Ctrl</kbd> +
    <kbd>Alt</kbd> + <kbd>T</kbd>.
-3. **Install uv** (it runs the program). Copy this line, click in the
-   Terminal window, press <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>V</kbd>
-   to paste it, then press <kbd>Enter</kbd>:
+3. **Install uv** (the program that runs Precision Farm). Copy this line,
+   click in the Terminal window, press <kbd>Ctrl</kbd> + <kbd>Shift</kbd> +
+   <kbd>V</kbd> to paste it, then press <kbd>Enter</kbd>:
 
    ```bash
    curl -LsSf https://astral.sh/uv/install.sh | sh
    ```
 
-   When it finishes, close the Terminal and open a new one.
-4. **Go to the project folder.** Type `cd` and a space, drag the
-   `precision-farm-mcp-main` folder onto the Terminal window, then press
+   Wait until it says it's installed and the cursor comes back.
+4. **Close the Terminal and open a new one** (step 2 again). The new window
+   is the one that knows about uv.
+5. **Go to the Precision Farm folder.** Type `cd` and a space (don't press
+   Enter yet). Then drag the `precision-farm-mcp-main` folder onto the
+   Terminal window: its location appears after `cd `. Now press
    <kbd>Enter</kbd>.
-5. **Open the app.** Paste this and press <kbd>Enter</kbd>:
+6. **Open the setup screen.** Paste this and press <kbd>Enter</kbd>:
 
    ```bash
    uv run --project web farm-web
    ```
 
-   The first time takes a minute or two. Then a page opens in your web
-   browser. Leave the Terminal open while you use it.
+   The first time, text scrolls by for a minute or two while it gets ready.
+   Then your web browser opens on **Set up Precision Farm**. Leave the
+   Terminal open: closing it closes Precision Farm.
 
 </details>
+
+**The setup screen didn't appear?**
+
+| The terminal says | What to do |
+|---|---|
+| `command not found: uv`, or "uv is not recognized" | The window was opened before uv was installed. Close it, open a new one, then do steps 5 and 6 again |
+| "No such file or directory", or something about `web` not found | It's looking in the wrong folder. Do step 5 again, dragging the folder that has `README.md` and a `web` folder inside it (unzipping sometimes makes a folder inside a folder: drag the inner one) |
+| "Running on local URL: http://127.0.0.1:7860", but no page opened | Open your web browser yourself and go to **http://127.0.0.1:7860** |
+| "Precision Farm is already open" | It was already running; your browser opens on it |
+| Anything else | Copy the last few lines and send them to whoever is helping you |
 
 Comfortable with git? `git clone https://github.com/lynnlangit/precision-farm-mcp.git`
 works instead of the ZIP, and makes updates easier.
 
-To open the app again another day, the easiest way is the desktop icon:
-click **Add a desktop icon** at the bottom of the setup page, then next
-time double-click **Precision Farm** on your desktop (on Linux, it's also in
-your apps list). A window with text opens first; leave it open while you
-use the app. Double-clicking it again while the app is open just brings the
-page back. Or repeat steps 2, 4 and 5: the page shows how, with the exact
-lines to copy, under **How to open Precision Farm again next time**.
+## Step 2: Let the setup screen do the rest
 
-## Step 1: Finish setup in the browser
+From here, follow the page. It shows each step in turn, how far along you
+are ("3 of 5 done"), and one button for whatever is next. The step you're
+on opens **Step-by-step help** for your kind of computer, with a **Copy**
+button beside anything to paste. A step that's running shows a spinner and
+how long it's taken; one that fails says why and offers **Try again**.
+Before each download, the page checks there's enough free space (if not, it
+says how much to free up, with **Check again**), and warns if the laptop
+has little memory or no internet connection.
 
-The first time, the app opens on **Set up Precision Farm**: five steps,
-a progress bar ("3 of 5 done"), and one button for whatever is next. The
-Before each download, the page checks there's enough free space (if not,
-it says how much to free up, with **Check again**), and warns if the
-laptop has little memory or no internet connection. The
-step you're on also opens **Step-by-step help**: plain instructions for
-your kind of computer (Mac, Windows or Linux, picked automatically), with a
-**Copy** button beside anything to paste. A
-step that's running shows a spinner and how long it's taken; one that
-fails says why and offers **Try again**.
+What the steps do, for reference:
 
 | Step | What happens |
 |---|---|
-| Install uv and open this page | Already done |
-| Install the tools | Click **Install the tools**. It downloads what Precision Farm needs (everything except Ollama and its model), once, into the Precision Farm folder. Needs the internet; about a minute |
+| Install uv and open this page | Done in Step 1 |
+| Install the tools | Click **Install the tools**. It downloads what Precision Farm needs (everything except Ollama and its model), once, into the Precision Farm folder. About a minute |
 | Start Ollama | Ollama runs the AI model on your laptop. If it isn't installed, the step links to [ollama.com/download](https://ollama.com/download): install it, then click **I've installed Ollama**. If it's installed but not running, **Start Ollama** starts it |
-| Download the AI model | `gemma3:4b`, about 3.3 GB, once, with a progress bar and about how long is left. Needs about 4 GB free; works best with 8 GB of memory or more. You can carry on with the next steps while it downloads |
-| Get the example farm ready | Nothing to click: as soon as the tools are installed it makes Farm 1's example records and starts the tools that look things up in them. No internet needed. About a minute the first time, seconds after that |
+| Download the AI model | `gemma3:4b`, about 3.3 GB, once, with a progress bar and about how long is left. You can carry on with the next steps while it downloads |
+| Get the example farm ready | Nothing to click: once the tools are installed, it makes Farm 1's example records and starts the tools that look things up in them. No internet needed |
 
-Then **Start asking**, with Farm 1. Next time, the app opens straight onto the question
-box. If something stops working later (Ollama isn't running, say), setup
-comes back and shows only what needs doing.
+When it says **Setup complete**, click **Start asking**. Next time, the app
+opens straight onto the question box. If something stops working later
+(Ollama isn't running, say), setup comes back and shows only what needs
+doing.
+
+**Opening it again another day:** at the bottom of the setup screen, click
+**Add a desktop icon**. Next time, double-click **Precision Farm** on your
+desktop (on Linux, it's also in your apps list). A terminal window opens
+first; leave it open while you use the app. Without the icon, repeat steps
+2, 5 and 6 of Step 1 (skip installing uv: that's once). The setup screen
+also shows how, under **How to open Precision Farm again next time**.
 
 The two example farms:
 
@@ -220,8 +251,7 @@ When the questions are done, **Ask Farm 2's records** opens the app on
 Farm 2. Ask it the same questions as Farm 1: its checks catch the mistakes.
 
 Prefer the terminal? Every step has a command in
-[DEVELOPER.md](DEVELOPER.md#setup-from-the-terminal), and
-`uv run --project host farm-preflight` checks both farms.
+[DEVELOPER.md](DEVELOPER.md#setup-from-the-terminal).
 
 ## Using the app
 
@@ -230,7 +260,7 @@ uv run --project web farm-web
 ```
 
 Or double-click the **Precision Farm** desktop icon. A browser tab opens at
-`http://127.0.0.1:7860` (the first time, on setup: see Step 1). "Prerequisites loaded: 4 of 4" at the bottom (6 of 6 with Farm 2)
+`http://127.0.0.1:7860` (the first time, on setup: see Step 2). "Prerequisites loaded: 4 of 4" at the bottom (6 of 6 with Farm 2)
 means Ollama, the model and the farms are ready (click it for the list).
 
 ![The web app answering "Was the Marginal Eighty a bad field or just a bad year?" for Farm 1](images/farm-web-answer.png)
@@ -283,7 +313,7 @@ your own records.
   `uv run --project host farm-cli "was the north eighty a bad field or a bad year"`.
   The terminal adds a "Therefore:" line the web app leaves out.
 
-## Step 2: Load your own farm's data
+## Step 3: Load your own farm's data
 
 **Read this whole section first.** v1 expects your records in the same
 layout as the example data, and reformatting them is the fiddliest part. If
