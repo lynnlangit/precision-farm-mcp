@@ -37,10 +37,11 @@ from farm_host.preflight_cli import (  # noqa: E402
     farm_checks,
 )
 
-from . import __version__  # noqa: E402
+from . import __version__, launcher  # noqa: E402
 from .banner import BANNER_HTML  # noqa: E402
 from .history import HISTORY_PATH, history_link_html, history_page, new_session_id  # noqa: E402
 from .icons import EXAMPLE_ICONS, label_icons_css  # noqa: E402
+from .setup import MESSY_TEXT, Setup, SetupEnv, progress_html, question_html  # noqa: E402
 from farm_model.narrator import DEFAULT_MODEL  # noqa: E402
 from farm_model.ollama_settings import warm_up  # noqa: E402
 from farm_model.query_schema import FollowUpContext  # noqa: E402
@@ -69,7 +70,10 @@ def status_html() -> str:
     ollama_check, pulled = check_ollama_running()
     checks = [ollama_check, check_model_pulled(pulled)]
     for farm in FARMS.values():
-        checks += farm_checks(farm)
+        data_check, ingest_check = farm_checks(farm)
+        # Farm 2 (messy records) is optional: listed once it's been made.
+        if farm.key == DEFAULT_FARM or data_check.ok:
+            checks += [data_check, ingest_check]
     chips = "".join(
         f'<span class="pf-chip {"ok" if c.ok else "bad"}" title="{escape(c.detail)}">'
         f"{escape(c.name)}</span>"
@@ -142,7 +146,9 @@ class FarmPools:
     farms never pays for the second set."""
 
     def __init__(self, audit_log_path: Path, factory=None):
-        audit_env = {"FARM_AUDIT_LOG": str(audit_log_path.resolve())}
+        # UV_OFFLINE: setup's "Install the tools" step already installed every
+        # server's add-ons, so starting one never needs the internet.
+        audit_env = {"FARM_AUDIT_LOG": str(audit_log_path.resolve()), "UV_OFFLINE": "1"}
         self._factory = factory or (
             lambda farm: ServerPool(env_overrides={**audit_env, **farm.server_env()})
         )
@@ -160,6 +166,16 @@ class FarmPools:
         pool = self.get(farm_key)
         if hasattr(pool, "start_in_background"):  # a no-op once its servers are up
             pool.start_in_background()
+
+    def restart(self, farm_key: str) -> None:
+        """Stop that farm's servers if running, then start them again and
+        wait until they're ready. Setup calls this once the records exist,
+        so no server keeps whatever it saw before they did."""
+        pool = self.get(farm_key)
+        if hasattr(pool, "close"):
+            pool.close()
+        if hasattr(pool, "start"):
+            pool.start()
 
 
 def _farm_key(value: str | None) -> str:
@@ -245,6 +261,58 @@ document.addEventListener('click', (e) => {
   }
 });
 </script>"""
+# The step-by-step help under each setup step: the page redraws the steps
+# every second while setup runs, so remember which help panels the farmer
+# opened or closed themselves and keep them that way. Also the Copy buttons
+# beside commands.
+SETUP_HELP_JS = """<script>
+(() => {
+  const chosen = {};
+  document.addEventListener('click', (e) => {
+    const summary = e.target.closest && e.target.closest('details[data-help] > summary');
+    if (summary) {
+      const d = summary.parentElement;
+      chosen[d.dataset.help] = !d.open;  // the state it's about to have
+      return;
+    }
+    const copy = e.target.closest && e.target.closest('.pf-copy');
+    if (copy) {
+      const done = (label) => {
+        copy.textContent = label;
+        setTimeout(() => { copy.textContent = 'Copy'; }, 2000);
+      };
+      const fallback = () => {
+        // Older or stricter browsers: copy through a hidden text box; if
+        // even that's refused, select the command so it can be copied by hand.
+        const box = document.createElement('textarea');
+        box.value = copy.dataset.copy;
+        document.body.appendChild(box);
+        box.select();
+        const ok = document.execCommand && document.execCommand('copy');
+        box.remove();
+        if (ok) return done('Copied');
+        const code = copy.previousElementSibling;
+        const range = document.createRange();
+        range.selectNodeContents(code);
+        getSelection().removeAllRanges();
+        getSelection().addRange(range);
+        done('Selected: now copy it');
+      };
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(copy.dataset.copy).then(() => done('Copied'), fallback);
+      } else {
+        fallback();
+      }
+    }
+  });
+  new MutationObserver(() => {
+    document.querySelectorAll('details[data-help]').forEach((d) => {
+      const want = chosen[d.dataset.help];
+      if (want !== undefined && d.open !== want) d.open = want;
+    });
+  }).observe(document.documentElement, { childList: true, subtree: true });
+})();
+</script>"""
 LOCK_NOW_JS = """() => {
   document.querySelectorAll('#pf-ask, #pf-question textarea').forEach((el) => {
     el.disabled = true;
@@ -319,212 +387,404 @@ def make_ask(
     return ask
 
 
+def make_setup(audit_log_path: Path, pools: FarmPools) -> Setup:
+    return Setup(SetupEnv(audit_log_path), start_farm=pools.restart)
+
+
+MESSY_LABEL = "See how messy records are onboarded"
+
+
 def build_app(
-    audit_log_path: Path = DEFAULT_AUDIT_LOG, pools: FarmPools | None = None
+    audit_log_path: Path = DEFAULT_AUDIT_LOG,
+    pools: FarmPools | None = None,
+    setup: Setup | None = None,
 ) -> gr.Blocks:
     pools = pools or FarmPools(audit_log_path)
+    setup = setup or make_setup(audit_log_path, pools)
     ask = make_ask(audit_log_path, pools)
     empty = empty_view()
 
     with gr.Blocks(title="Precision Farm", analytics_enabled=False) as app:
         gr.HTML(BANNER_HTML)
-        top_status, bottom_html = status_panels()
-        status_top = gr.HTML(top_status)
 
-        with gr.Row(equal_height=False):
-            with gr.Column(scale=5, min_width=320):
-                gr.HTML('<p class="pf-h">Whose records?</p>')
-                farm_picker = gr.Radio(
-                    choices=[(f.label, f.key) for f in FARMS.values()],
-                    value=DEFAULT_FARM,
-                    show_label=False,
-                    container=False,
-                    elem_classes="pf-farm-picker",
+        # First-run setup: shown instead of the app until Farm 1's records
+        # are in. Also the optional "messy records" walk-through (Farm 2).
+        # Until the page has checked this computer (a moment), it says so.
+        mode = gr.State("setup")  # "setup" | "messy", per browser tab
+        with gr.Column(visible=True, elem_classes="pf-setup-view") as setup_view:
+            setup_html = gr.HTML(
+                '<div class="pf-setup"><p class="pf-setup-h">Checking this computer...</p>'
+                '<div class="pf-step-bar pf-step-bar-busy"><span></span></div></div>'
+            )
+            next_btn = gr.Button("", variant="primary", visible=False, elem_id="pf-setup-next")
+            with gr.Column(visible=False, elem_classes="pf-question") as q_view:
+                q_html = gr.HTML()
+                with gr.Row():
+                    yes_btn = gr.Button("Yes, that's right", variant="primary", elem_id="pf-q-yes")
+                    no_btn = gr.Button("No", elem_id="pf-q-no")
+                pick = gr.Radio(
+                    choices=[], label="No, it's:", visible=False, elem_id="pf-q-pick"
                 )
-                gr.HTML('<p class="pf-h" style="margin-top:14px">Ask a question</p>')
-                # One line that grows to four: Enter asks, Shift+Enter starts a
-                # new line. (With lines=2, Gradio made Enter a new line and
-                # Shift+Enter send -- the opposite of every chat box.)
-                question = gr.Textbox(
-                    show_label=False,
-                    placeholder=f"e.g. {EXAMPLES[0][1][0]}",
-                    lines=1,
-                    max_lines=4,
-                    autofocus=True,
-                    elem_id="pf-question",
+            start_btn = gr.Button(
+                "Start asking", variant="primary", visible=False, elem_id="pf-setup-done"
+            )
+            messy_btn = gr.Button(
+                f"Optional: {MESSY_LABEL}", visible=False, elem_id="pf-setup-messy"
+            )
+            # A desktop icon, so next time is one double-click, no terminal.
+            with gr.Row(elem_classes="pf-launcher") as launcher_row:
+                launcher_note = gr.HTML()
+                launcher_btn = gr.Button(
+                    "Add a desktop icon", size="sm", visible=False, elem_id="pf-launcher"
                 )
-                ask_btn = gr.Button(ASK_LABEL, variant="primary", elem_id="pf-ask")
-                # Pressed through "New subject" in the answer card (see
-                # NEW_SUBJECT_JS); never shown itself.
-                clear_btn = gr.Button("Clear", elem_id="pf-clear", elem_classes="pf-hidden")
-                example_buttons: list[tuple[gr.Button, str]] = []
-                # One folded row holds the question types; each type folds
-                # again over its questions.
-                with gr.Accordion(
-                    EXAMPLES_LABEL, open=False, elem_classes="pf-example-types"
-                ):
-                    for heading, qs in EXAMPLES:
-                        with gr.Accordion(
-                            f"{heading} ({len(qs)})",
-                            open=False,
-                            elem_classes=["pf-example-group", example_group_class(heading)],
-                        ):
-                            with gr.Column(elem_classes="pf-examples-group"):
-                                for q in qs:
-                                    b = gr.Button(q, size="sm", elem_classes="pf-example")
-                                    example_buttons.append((b, q))
-            with gr.Column(scale=7, min_width=340):
-                answer = gr.HTML(empty.answer_html, elem_id="pf-answer")
-                followup_heading = gr.HTML(
-                    '<p class="pf-eyebrow" style="margin-top:12px">Ask next</p>'
-                    '<p class="pf-muted">About the same field and year, unless you name '
-                    "another.</p>",
-                    visible=False,
-                )
-                with gr.Column(elem_classes="pf-followups-group"):
-                    followup_buttons = [
-                        gr.Button("", elem_classes="pf-example pf-next", visible=False)
-                        for _ in range(MAX_SUGGESTIONS)
-                    ]
+            timer = gr.Timer(1.0, active=False)
 
-        # Folded to one line each, under the answer; hidden until there is one.
-        with gr.Row(equal_height=False, visible=False) as details_row:
-            with gr.Column(scale=4, min_width=300, elem_classes="pf-panel"):
-                checks = gr.HTML(checks_panel_html(empty), elem_id="pf-checks")
-            with gr.Column(scale=6, min_width=320, elem_classes="pf-panel"):
-                figures = gr.HTML(numbers_panel_html(empty), elem_id="pf-numbers")
+        with gr.Column(visible=False) as main_view:
+            status_top, status_bottom, farm_picker, messy_link = _build_main(
+                app, ask, pools, empty
+            )
 
-        # Follow-up context: the last verified answer's field, season and
-        # question type. Per browser tab; Clear resets it.
-        context_state = gr.State(None)
-        # The question last sent and the context it was sent with, so asking
-        # the same question again repeats it exactly (see context_for).
-        last_ask = gr.State(None)
-        panels = [answer, checks, figures, details_row]
-        outputs = [*panels, context_state, followup_heading, *followup_buttons, last_ask]
-        inputs = [question, context_state, farm_picker, last_ask]
-        tickets = SessionTickets()
-
-        def ask_in_tab(q, ctx, farm_key, last, request: gr.Request):
-            session = request.session_hash or ""
-            ticket = tickets.current(session)
-            used = context_for(q, ctx, last)
-            result = ask(q, used, farm_key)
-            if tickets.current(session) != ticket:  # Clear was pressed meanwhile
-                return [gr.skip()] * len(outputs)
-            asked = (q or "").strip()
-            new_last = {"question": asked, "context": used} if asked else None
-            return [*result, new_last]
-
-        # While a question is being answered, the box and every control
-        # that would ask another question are locked, and the button says
-        # so. Before this, a second click was silently dropped (Gradio ignores a click while
-        # that button's last one is still running), and an example or a new
-        # question typed meanwhile left the box showing one question and the
-        # answer panel another.
-        ask_controls = [
-            ask_btn,
-            question,
-            farm_picker,
-            *(b for b, _ in example_buttons),
-            *followup_buttons,
+        setup_outputs = [
+            setup_html, next_btn, q_view, q_html, yes_btn, no_btn, pick, start_btn, messy_btn, timer,
+            launcher_row,
         ]
 
-        def lock():
-            return [gr.update(value=BUSY_LABEL, interactive=False)] + [
-                gr.update(interactive=False) for _ in ask_controls[1:]
+        def render_setup(current: str = "setup", auto: bool = True) -> list:
+            # `auto` means setup is on screen. Only then does the page keep
+            # refreshing and start the lookup tools: a returning visitor's
+            # servers are already starting and mustn't be restarted under them.
+            messy = current == "messy"
+            if auto and not messy:
+                setup.auto_continue()
+            steps = setup.messy_steps() if messy else setup.steps()
+            complete = setup.is_complete(steps)
+            nxt = next(
+                (s for s in steps if s.status in ("next", "failed") and s.action), None
+            )
+            q = setup.questions.question() if messy else None
+            return [
+                progress_html(steps, MESSY_TEXT) if messy else progress_html(steps),
+                gr.update(value=nxt.action if nxt else "", visible=nxt is not None and q is None),
+                gr.update(visible=q is not None),
+                question_html(q) if q else "",
+                gr.update(value="Yes, that's right" if q and q.kind == "naming_drift_alias" else "Yes"),
+                gr.update(value="None of these" if q and q.choices else "No"),
+                gr.update(choices=list(q.choices) if q else [], value=None,
+                          visible=bool(q and q.choices)),
+                gr.update(
+                    visible=complete or (messy and not setup.busy),
+                    value="Start asking" if not messy else (
+                        "Ask Farm 2's records" if complete else "Back to asking"
+                    ),
+                    variant="primary" if complete else "secondary",
+                ),
+                gr.update(visible=complete and not messy and not setup.messy_ready()),
+                gr.Timer(active=auto and (setup.busy or not complete)),
+                gr.update(visible=not messy),  # the desktop icon offer: setup only
             ]
 
-        def unlock():
-            return [gr.update(value=ASK_LABEL, interactive=True)] + [
-                gr.update(interactive=True) for _ in ask_controls[1:]
+        def app_extras(farm: str | None = None) -> list:
+            """The farm picker (Farm 2 only once it's onboarded) and the
+            link to its walk-through (only until then)."""
+            messy_ready = setup.messy_ready()
+            choices = [(f.label, f.key) for f in FARMS.values() if f.key != "farm2" or messy_ready]
+            value = farm if farm in [k for _, k in choices] else DEFAULT_FARM
+            return [
+                gr.update(choices=choices, value=value),
+                gr.update(visible=not messy_ready),
             ]
 
-        ask_events = []
-        busy = BusyTabs()
+        def first_view() -> list:
+            show_setup = not setup.records_ready()
+            return [
+                gr.update(visible=show_setup),
+                gr.update(visible=not show_setup),
+                "setup",
+                *render_setup("setup", auto=show_setup),
+                *app_extras(),
+            ]
 
-        def claim(request: gr.Request):
-            # Raising stops the rest of this event's chain; invisible, because
-            # the grower already sees "Looking it up..." for the first one.
-            if not busy.claim(request.session_hash or ""):
-                raise gr.Error("Already answering a question", visible=False,
-                               print_exception=False)
+        def open_messy() -> list:
+            return [gr.update(visible=True), gr.update(visible=False), "messy",
+                    *render_setup("messy")]
 
-        def release(request: gr.Request):
-            busy.release(request.session_hash or "")
-            return unlock()
+        def do_next(current: str) -> list:
+            setup.do_next(messy=current == "messy")
+            return render_setup(current)
 
-        def ask_chain(trigger, fill=None, fill_inputs=None, fill_outputs=None, js=None):
-            """claim -> (put the question in the box) -> lock -> ask -> unlock."""
-            event = trigger(claim, queue=False, js=js)
-            if fill is not None:
-                event = event.success(fill, inputs=fill_inputs, outputs=fill_outputs, queue=False)
-            asked = event.success(lock, outputs=ask_controls, queue=False).success(
-                ask_in_tab, inputs=inputs, outputs=outputs
-            )
-            ask_events.append(asked)
-            asked.then(release, outputs=ask_controls, queue=False)
+        def approve(current: str) -> list:
+            setup.questions.approve()
+            return render_setup(current)
 
-        # The two ways a typed question is sent, exactly once each: the
-        # button, and Enter in the box. Typing, clicking away or pasting
-        # sends nothing. LOCK_NOW_JS greys both out in the browser at once,
-        # before the server's lock arrives.
-        ask_chain(ask_btn.click, js=LOCK_NOW_JS)
-        ask_chain(question.submit, js=LOCK_NOW_JS)
+        def refuse(current: str) -> list:
+            setup.questions.refuse()
+            return render_setup(current)
 
-        def switch_farm(farm_key: str, current_question: str):
-            # Start the other farm's servers now, and drop the follow-up
-            # context: it described an answer from the other farm's records.
-            pools.warm(_farm_key(farm_key))
-            return None, None
+        def picked(field: str, current: str) -> list:
+            setup.questions.pick(field)
+            return render_setup(current)
 
-        # Then ask the same question again, so the two farms' answers can be
-        # compared directly; with an empty box, just reset the panels.
-        # .input, not .change: only a grower's own pick asks again.
-        ask_chain(
-            farm_picker.input,
-            fill=switch_farm,
-            fill_inputs=[farm_picker, question],
-            fill_outputs=[context_state, last_ask],
-        )
-        for b, q in example_buttons:
-            ask_chain(b.click, fill=lambda q=q: q, fill_outputs=question)
-        for b in followup_buttons:
-            # The button's own label is the question it asks.
-            ask_chain(b.click, fill=lambda label: label, fill_inputs=b, fill_outputs=question)
+        def finish(current: str) -> list:
+            # Straight from Farm 2's walk-through: show Farm 2's records.
+            farm = "farm2" if current == "messy" and setup.messy_ready() else None
+            return [gr.update(visible=False), gr.update(visible=True), gr.Timer(active=False),
+                    *status_panels(), *app_extras(farm)]
 
-        # Registered after every ask above, so it cancels all of them.
-        others = [c for c in ask_controls if c is not question]
+        def launcher_view(message: str = "") -> list:
+            there = launcher.exists()
+            if message:
+                note = f'<p class="pf-launcher-note">{message}</p>'
+            elif there:
+                note = (
+                    '<p class="pf-launcher-note">Next time, double-click <strong>'
+                    f"{launcher.NAME}</strong> on your desktop to open it.</p>"
+                )
+            else:
+                note = (
+                    '<p class="pf-launcher-note">Next time, open Precision Farm with one '
+                    "double-click, without typing anything:</p>"
+                )
+            return [note, gr.update(visible=not there)]
 
-        def clear(request: gr.Request):
-            tickets.bump(request.session_hash or "")
-            busy.release(request.session_hash or "")
-            unlocked = dict(zip(map(id, ask_controls), unlock()))
-            return (
-                gr.update(value="", interactive=True),
-                *_panels(empty_view(), answered=False),
-                None,
-                *_followup_updates([]),
-                None,
-                *(unlocked[id(c)] for c in others),
-            )
+        def add_launcher() -> list:
+            try:
+                done = launcher.create()
+            except Exception as e:  # noqa: BLE001 -- shown on the page
+                return launcher_view(
+                    f"Couldn't add the icon ({escape(str(e))}). The step-by-step help under "
+                    "the first step shows how to open Precision Farm by hand."
+                )
+            return launcher_view(f"✓ {done} Next time, double-click it to open Precision Farm.")
 
-        clear_btn.click(
-            clear,
-            outputs=[question, *outputs, *others],
-            cancels=ask_events,
+        launcher_btn.click(add_launcher, outputs=[launcher_note, launcher_btn], queue=False)
+        app.load(launcher_view, outputs=[launcher_note, launcher_btn], queue=False)
+
+        setup_events = dict(outputs=setup_outputs, concurrency_limit=None, show_progress="hidden")
+        next_btn.click(do_next, inputs=mode, **setup_events)
+        yes_btn.click(approve, inputs=mode, **setup_events)
+        no_btn.click(refuse, inputs=mode, **setup_events)
+        pick.input(picked, inputs=[pick, mode], **setup_events)
+        timer.tick(render_setup, inputs=mode, **setup_events)
+        start_btn.click(
+            finish,
+            inputs=mode,
+            outputs=[setup_view, main_view, timer, status_top, status_bottom, farm_picker,
+                     messy_link],
             queue=False,
         )
-        status_bottom = gr.HTML(bottom_html)
-        app.load(status_panels, outputs=[status_top, status_bottom])
-
-        gr.HTML(
-            f'<p class="pf-muted" style="text-align:center;margin-top:8px">'
-            f"Precision Farm {escape(__version__)} &middot; runs entirely on this computer "
-            "&middot; looks back at your records, never predicts or recommends "
-            f"&middot; {history_link_html()}</p>"
-        )
+        view_outputs = [setup_view, main_view, mode, *setup_outputs]
+        messy_btn.click(open_messy, outputs=view_outputs, queue=False)
+        messy_link.click(open_messy, outputs=view_outputs, queue=False)
+        app.load(first_view, outputs=[*view_outputs, farm_picker, messy_link],
+                 concurrency_limit=None, show_progress="hidden")
     return app
+
+
+def _build_main(app: gr.Blocks, ask, pools: FarmPools, empty: AnswerView) -> tuple:
+    """The grower app itself: the farm picker, question box, answer and
+    panels. Returns what setup updates: the two prerequisite lines, the farm
+    picker, and the link to the messy-records walk-through."""
+    top_status, bottom_html = status_panels()
+    status_top = gr.HTML(top_status)
+
+    with gr.Row(equal_height=False):
+        with gr.Column(scale=5, min_width=320):
+            gr.HTML('<p class="pf-h">Whose records?</p>')
+            farm_picker = gr.Radio(
+                choices=[(f.label, f.key) for f in FARMS.values()],
+                value=DEFAULT_FARM,
+                show_label=False,
+                container=False,
+                elem_classes="pf-farm-picker",
+            )
+            messy_link = gr.Button(
+                f"{FARMS['farm2'].label}\n(See how they're onboarded)", size="sm", visible=False,
+                elem_classes="pf-messy-link", elem_id="pf-messy-link",
+            )
+            gr.HTML('<p class="pf-h" style="margin-top:14px">Ask a question</p>')
+            # One line that grows to four: Enter asks, Shift+Enter starts a
+            # new line. (With lines=2, Gradio made Enter a new line and
+            # Shift+Enter send -- the opposite of every chat box.)
+            question = gr.Textbox(
+                show_label=False,
+                placeholder=f"e.g. {EXAMPLES[0][1][0]}",
+                lines=1,
+                max_lines=4,
+                autofocus=True,
+                elem_id="pf-question",
+            )
+            ask_btn = gr.Button(ASK_LABEL, variant="primary", elem_id="pf-ask")
+            # Pressed through "New subject" in the answer card (see
+            # NEW_SUBJECT_JS); never shown itself.
+            clear_btn = gr.Button("Clear", elem_id="pf-clear", elem_classes="pf-hidden")
+            example_buttons: list[tuple[gr.Button, str]] = []
+            # One folded row holds the question types; each type folds
+            # again over its questions.
+            with gr.Accordion(
+                EXAMPLES_LABEL, open=False, elem_classes="pf-example-types"
+            ):
+                for heading, qs in EXAMPLES:
+                    with gr.Accordion(
+                        f"{heading} ({len(qs)})",
+                        open=False,
+                        elem_classes=["pf-example-group", example_group_class(heading)],
+                    ):
+                        with gr.Column(elem_classes="pf-examples-group"):
+                            for q in qs:
+                                b = gr.Button(q, size="sm", elem_classes="pf-example")
+                                example_buttons.append((b, q))
+        with gr.Column(scale=7, min_width=340):
+            answer = gr.HTML(empty.answer_html, elem_id="pf-answer")
+            followup_heading = gr.HTML(
+                '<p class="pf-eyebrow" style="margin-top:12px">Ask next</p>'
+                '<p class="pf-muted">About the same field and year, unless you name '
+                "another.</p>",
+                visible=False,
+            )
+            with gr.Column(elem_classes="pf-followups-group"):
+                followup_buttons = [
+                    gr.Button("", elem_classes="pf-example pf-next", visible=False)
+                    for _ in range(MAX_SUGGESTIONS)
+                ]
+
+    # Folded to one line each, under the answer; hidden until there is one.
+    with gr.Row(equal_height=False, visible=False) as details_row:
+        with gr.Column(scale=4, min_width=300, elem_classes="pf-panel"):
+            checks = gr.HTML(checks_panel_html(empty), elem_id="pf-checks")
+        with gr.Column(scale=6, min_width=320, elem_classes="pf-panel"):
+            figures = gr.HTML(numbers_panel_html(empty), elem_id="pf-numbers")
+
+    # Follow-up context: the last verified answer's field, season and
+    # question type. Per browser tab; Clear resets it.
+    context_state = gr.State(None)
+    # The question last sent and the context it was sent with, so asking
+    # the same question again repeats it exactly (see context_for).
+    last_ask = gr.State(None)
+    panels = [answer, checks, figures, details_row]
+    outputs = [*panels, context_state, followup_heading, *followup_buttons, last_ask]
+    inputs = [question, context_state, farm_picker, last_ask]
+    tickets = SessionTickets()
+
+    def ask_in_tab(q, ctx, farm_key, last, request: gr.Request):
+        session = request.session_hash or ""
+        ticket = tickets.current(session)
+        used = context_for(q, ctx, last)
+        result = ask(q, used, farm_key)
+        if tickets.current(session) != ticket:  # Clear was pressed meanwhile
+            return [gr.skip()] * len(outputs)
+        asked = (q or "").strip()
+        new_last = {"question": asked, "context": used} if asked else None
+        return [*result, new_last]
+
+    # While a question is being answered, the box and every control
+    # that would ask another question are locked, and the button says
+    # so. Before this, a second click was silently dropped (Gradio ignores a click while
+    # that button's last one is still running), and an example or a new
+    # question typed meanwhile left the box showing one question and the
+    # answer panel another.
+    ask_controls = [
+        ask_btn,
+        question,
+        farm_picker,
+        *(b for b, _ in example_buttons),
+        *followup_buttons,
+    ]
+
+    def lock():
+        return [gr.update(value=BUSY_LABEL, interactive=False)] + [
+            gr.update(interactive=False) for _ in ask_controls[1:]
+        ]
+
+    def unlock():
+        return [gr.update(value=ASK_LABEL, interactive=True)] + [
+            gr.update(interactive=True) for _ in ask_controls[1:]
+        ]
+
+    ask_events = []
+    busy = BusyTabs()
+
+    def claim(request: gr.Request):
+        # Raising stops the rest of this event's chain; invisible, because
+        # the grower already sees "Looking it up..." for the first one.
+        if not busy.claim(request.session_hash or ""):
+            raise gr.Error("Already answering a question", visible=False,
+                           print_exception=False)
+
+    def release(request: gr.Request):
+        busy.release(request.session_hash or "")
+        return unlock()
+
+    def ask_chain(trigger, fill=None, fill_inputs=None, fill_outputs=None, js=None):
+        """claim -> (put the question in the box) -> lock -> ask -> unlock."""
+        event = trigger(claim, queue=False, js=js)
+        if fill is not None:
+            event = event.success(fill, inputs=fill_inputs, outputs=fill_outputs, queue=False)
+        asked = event.success(lock, outputs=ask_controls, queue=False).success(
+            ask_in_tab, inputs=inputs, outputs=outputs
+        )
+        ask_events.append(asked)
+        asked.then(release, outputs=ask_controls, queue=False)
+
+    # The two ways a typed question is sent, exactly once each: the
+    # button, and Enter in the box. Typing, clicking away or pasting
+    # sends nothing. LOCK_NOW_JS greys both out in the browser at once,
+    # before the server's lock arrives.
+    ask_chain(ask_btn.click, js=LOCK_NOW_JS)
+    ask_chain(question.submit, js=LOCK_NOW_JS)
+
+    def switch_farm(farm_key: str, current_question: str):
+        # Start the other farm's servers now, and drop the follow-up
+        # context: it described an answer from the other farm's records.
+        pools.warm(_farm_key(farm_key))
+        return None, None
+
+    # Then ask the same question again, so the two farms' answers can be
+    # compared directly; with an empty box, just reset the panels.
+    # .input, not .change: only a grower's own pick asks again.
+    ask_chain(
+        farm_picker.input,
+        fill=switch_farm,
+        fill_inputs=[farm_picker, question],
+        fill_outputs=[context_state, last_ask],
+    )
+    for b, q in example_buttons:
+        ask_chain(b.click, fill=lambda q=q: q, fill_outputs=question)
+    for b in followup_buttons:
+        # The button's own label is the question it asks.
+        ask_chain(b.click, fill=lambda label: label, fill_inputs=b, fill_outputs=question)
+
+    # Registered after every ask above, so it cancels all of them.
+    others = [c for c in ask_controls if c is not question]
+
+    def clear(request: gr.Request):
+        tickets.bump(request.session_hash or "")
+        busy.release(request.session_hash or "")
+        unlocked = dict(zip(map(id, ask_controls), unlock()))
+        return (
+            gr.update(value="", interactive=True),
+            *_panels(empty_view(), answered=False),
+            None,
+            *_followup_updates([]),
+            None,
+            *(unlocked[id(c)] for c in others),
+        )
+
+    clear_btn.click(
+        clear,
+        outputs=[question, *outputs, *others],
+        cancels=ask_events,
+        queue=False,
+    )
+    status_bottom = gr.HTML(bottom_html)
+    app.load(status_panels, outputs=[status_top, status_bottom])
+
+    gr.HTML(
+        f'<p class="pf-muted" style="text-align:center;margin-top:8px">'
+        f"Precision Farm {escape(__version__)} &middot; runs entirely on this computer "
+        "&middot; looks back at your records, never predicts or recommends "
+        f"&middot; {history_link_html()}</p>"
+    )
+    return status_top, status_bottom, farm_picker, messy_link
 
 
 def add_history_route(server, audit_log_path: Path) -> None:
@@ -593,18 +853,73 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     return p.parse_args(argv)
 
 
+def port_in_use_message(host: str, port: int) -> str | None:
+    """None if the app can listen on `port`; otherwise what to do instead.
+    Checked before anything starts, so a second copy of the app stops at
+    once, with this, instead of a traceback."""
+    import socket
+
+    with socket.socket() as s:
+        # As the server itself binds: a port with only closed connections
+        # left over (just after a restart) is free; a listening one isn't.
+        s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        try:
+            s.bind((host, port))
+            return None
+        except OSError:
+            pass
+    return (
+        f"Port {port} is already in use, so farm-web can't start.\n"
+        f"Most likely farm-web is already running: open http://127.0.0.1:{port}, or stop\n"
+        "it (Ctrl+C in its terminal) and start it again. To run a second copy:\n"
+        f"  uv run --project web farm-web --port {port + 1}"
+    )
+
+
+def already_running(port: int) -> bool:
+    """Is Precision Farm itself the thing on `port`? (Asks its /config.)"""
+    import json
+    import urllib.request
+
+    try:
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/config", timeout=3) as r:
+            return json.load(r).get("title") == "Precision Farm"
+    except Exception:  # noqa: BLE001 -- anything else on the port, or nothing
+        return False
+
+
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
-    # Start Farm 1's MCP servers now, while the page opens, so the first
-    # question doesn't wait for them (about 7 s once, instead of about 4 s per
-    # question). Farm 2's start the first time someone picks it.
+    host = "0.0.0.0" if args.lan else "127.0.0.1"
+    if (busy := port_in_use_message(host, args.port)) is not None:
+        # Opened twice (say, the desktop icon double-clicked again): show the
+        # one that's running instead of an error.
+        if already_running(args.port):
+            print(f"Precision Farm is already open: http://127.0.0.1:{args.port}")
+            if not args.no_browser:
+                import webbrowser
+
+                webbrowser.open(f"http://127.0.0.1:{args.port}")
+            return 0
+        print(busy)
+        return 1
     pools = FarmPools(args.audit_log)
-    pools.warm(DEFAULT_FARM)
     # Load Gemma in the background too, so the first question doesn't wait
     # for it. Best effort: if Ollama is down, the first question says so.
     threading.Thread(target=warm_up, args=(DEFAULT_MODEL,), daemon=True).start()
-    app = build_app(args.audit_log, pools)
-    host = "0.0.0.0" if args.lan else "127.0.0.1"
+    setup = make_setup(args.audit_log, pools)
+    # Check whether both farms' records are loaded now, in the background,
+    # so the page opens straight onto the app (or setup) without waiting.
+    setup.prime()
+
+    # Get the example farm (Farm 1) ready while the page opens: make its
+    # records if this is a new computer, then start its MCP servers, so the
+    # first question doesn't wait for them (about 7 s once, instead of about
+    # 4 s per question). Servers start only once the records exist; any
+    # earlier, each would fail to read files that aren't there yet. Farm 2's
+    # start the first time someone picks it.
+    threading.Thread(target=setup.start_example_farm, daemon=True).start()
+    app = build_app(args.audit_log, pools, setup)
     if args.lan:
         print(
             "LAN mode: anyone on this network can open the app at "
@@ -617,14 +932,17 @@ def main(argv: list[str] | None = None) -> int:
         share=False,
         inbrowser=not args.no_browser,
         footer_links=[],
-        head=NEW_SUBJECT_JS,
+        head=NEW_SUBJECT_JS + SETUP_HELP_JS,
         ssr_mode=False,
         theme=theme(),
         css_paths=[Path(str(files("farm_web") / "static" / "theme.css"))],
         css=EXAMPLE_ICONS_CSS,
     )
     add_history_route(app.app, args.audit_log)
-    app.block_thread()
+    try:
+        app.block_thread()  # the first Ctrl+C closes the server
+    except KeyboardInterrupt:  # a second one while it closes: just stop
+        pass
     return 0
 
 

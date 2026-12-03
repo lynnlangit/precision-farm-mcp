@@ -269,3 +269,97 @@ def test_each_example_type_has_its_own_icon(tmp_path):
         cls = example_group_class(heading)
         assert any(cls in g.elem_classes for g in groups)
         assert f".{cls} > .label-wrap" in EXAMPLE_ICONS_CSS
+
+
+def test_without_farm_2_the_app_offers_its_walk_through(tmp_path):
+    """Setup only makes Farm 1; Farm 2 stays out of the picker, and a link
+    offers to show how messy records are onboarded."""
+    from farm_web.setup import Setup
+
+    class OnlyFarm1:
+        def tools_installed(self):
+            return True
+
+        def ollama_state(self):
+            return "running", ["gemma3:4b"]
+
+        def has_data(self, farm):
+            return farm.key == "farm1"
+
+        def is_loaded(self, farm):
+            return farm.key == "farm1"
+
+    setup = Setup(OnlyFarm1())
+    app = build_app(tmp_path / "audit.jsonl", _fake_pools(tmp_path), setup)
+    fns = {getattr(f.fn, "__name__", ""): f.fn for f in app.fns.values()}
+    setup_view, main_view, mode, *rest = fns["first_view"]()
+    assert main_view["visible"] is True
+    picker, messy_link = rest[-2:]
+    assert [k for _, k in picker["choices"]] == ["farm1"]
+    assert messy_link["visible"] is True
+
+    setup_view, main_view, mode, html, *_ = fns["open_messy"]()
+    assert setup_view["visible"] is True and mode == "messy"
+    assert "Onboarding messy records" in html and "0 of 2 done" in html
+
+
+def test_a_returning_visitor_skips_setup_and_nothing_restarts(tmp_path):
+    """Records ready: the page opens on the app, the setup timer stays off,
+    and the lookup tools aren't restarted under the servers already warming."""
+    from farm_web.setup import Setup
+
+    started: list = []
+
+    class Ready:
+        def tools_installed(self):
+            return True
+
+        def ollama_state(self):
+            return "running", ["gemma3:4b"]
+
+        def has_data(self, farm):
+            return True
+
+        def is_loaded(self, farm):
+            return True
+
+    setup = Setup(Ready(), start_farm=started.append)
+    app = build_app(tmp_path / "audit.jsonl", _fake_pools(tmp_path), setup)
+    first_view = next(
+        fn.fn for fn in app.fns.values() if getattr(fn.fn, "__name__", "") == "first_view"
+    )
+    setup_view, main_view, mode, *rest = first_view()
+    assert setup_view["visible"] is False and main_view["visible"] is True
+    timer, _launcher_row, picker, messy_link = rest[-4:]
+    assert timer.active is False
+    assert [k for _, k in picker["choices"]] == ["farm1", "farm2"]
+    assert messy_link["visible"] is False  # Farm 2 is already onboarded
+    assert setup.jobs["farm1"].state == "idle" and started == []
+
+
+def test_a_busy_port_stops_at_once_with_what_to_do(capsys):
+    import socket
+
+    with socket.socket() as taken:
+        taken.bind(("127.0.0.1", 0))
+        taken.listen()
+        port = taken.getsockname()[1]
+        assert web_app.main(["--port", str(port), "--no-browser"]) == 1
+    out = capsys.readouterr().out
+    assert f"Port {port} is already in use" in out and f"--port {port + 1}" in out
+    assert web_app.port_in_use_message("127.0.0.1", port) is None  # free again
+
+
+def test_opening_it_twice_shows_the_running_one(capsys, monkeypatch):
+    import socket
+
+    opened = []
+    monkeypatch.setattr(web_app, "already_running", lambda port: True)
+    monkeypatch.setattr("webbrowser.open", opened.append)
+    with socket.socket() as taken:
+        taken.bind(("127.0.0.1", 0))
+        taken.listen()
+        port = taken.getsockname()[1]
+        assert web_app.main(["--port", str(port)]) == 0
+    assert "already open" in capsys.readouterr().out
+    assert opened == [f"http://127.0.0.1:{port}"]
