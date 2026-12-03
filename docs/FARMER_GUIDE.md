@@ -165,7 +165,7 @@ fails says why and offers **Try again**.
 | Install the tools | Click **Install the tools**. It downloads what Precision Farm needs (everything except Ollama and its model), once, into the Precision Farm folder. Needs the internet; about a minute |
 | Start Ollama | Ollama runs the AI model on your laptop. If it isn't installed, the step links to [ollama.com/download](https://ollama.com/download): install it, then click **I've installed Ollama**. If it's installed but not running, **Start Ollama** starts it |
 | Download the AI model | `gemma3:4b`, about 3.3 GB, once, with a progress bar. You can carry on with the next steps while it downloads |
-| Get the example farm ready | Nothing to click: as soon as the app opens it makes Farm 1's example records and starts the tools that look things up in them, once the tools are installed. No internet needed. About a minute the first time, seconds after that |
+| Get the example farm ready | Nothing to click: as soon as the tools are installed it makes Farm 1's example records and starts the tools that look things up in them. No internet needed. About a minute the first time, seconds after that |
 
 Then **Start asking**, with Farm 1. Next time, the app opens straight onto the question
 box. If something stops working later (Ollama isn't running, say), setup

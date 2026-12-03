@@ -58,6 +58,7 @@ class SetupEnv:
     def __init__(self, audit_log_path: Path):
         self.audit_log_path = audit_log_path
         self._tools_ok = False
+        self._tools_checked = float("-inf")
 
     # Ollama -------------------------------------------------------------
     def ollama_state(self) -> tuple[str, list[str]]:
@@ -96,9 +97,12 @@ class SetupEnv:
     def tools_installed(self) -> bool:
         """Every tool's add-ons are installed and match its lock file, so
         nothing after this step needs the internet. Asked of uv offline (a
-        few milliseconds each); once true, remembered."""
-        if not self._tools_ok:
+        tenth of a second for all seven). Once true, remembered; a "no" is
+        remembered for a few seconds, since the page asks every second."""
+        now = time.monotonic()
+        if not self._tools_ok and now - self._tools_checked > 3.0:
             self._tools_ok = all(_in_sync(p) for p in TOOL_PROJECTS)
+            self._tools_checked = now
         return self._tools_ok
 
     def install_tools(self) -> Iterator[tuple[int, int, str]]:
@@ -114,7 +118,8 @@ class SetupEnv:
             if done.returncode != 0:
                 tail = (done.stderr or done.stdout).strip().splitlines()[-2:]
                 raise RuntimeError(" ".join(tail) or f"{project.name}: exit code {done.returncode}")
-        self._tools_ok = False  # re-check
+        self._tools_ok = False
+        self._tools_checked = float("-inf")  # re-check now
         yield total, total, ""
 
     # Records ------------------------------------------------------------
@@ -463,17 +468,17 @@ class Setup:
         tools = jobs["tools"]
         tools_ok = self.env.tools_installed()
         title = "Install the tools"
-        if tools.running:
-            steps.append(Step("tools", title, RUNNING, tools.message, fraction=tools.fraction))
-        elif tools_ok:
+        if tools_ok:
             steps.append(Step("tools", title, DONE, "Installed."))
+        elif tools.running:
+            steps.append(Step("tools", title, RUNNING, tools.message, fraction=tools.fraction))
         elif tools.state == "failed":
             steps.append(Step("tools", title, FAILED, tools.message, action="Try again"))
         else:
             steps.append(Step(
                 "tools", title, NEXT,
-                "Downloads what Precision Farm needs to run: the example records and the "
-                "tools that look things up in them. Needs the internet, once; about a minute.",
+                "Downloads the add-ons Precision Farm needs to make the example farm and look "
+                "things up in records. Needs the internet, once; about a minute.",
                 action="Install the tools",
             ))
 
