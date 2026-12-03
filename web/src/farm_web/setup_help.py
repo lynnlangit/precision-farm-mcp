@@ -32,12 +32,19 @@ def _cmd(text: str) -> str:
     )
 
 
+_EASIEST = (
+    "Easiest: click <strong>Add a desktop icon</strong> at the bottom of this page. Next "
+    "time, double-click the <strong>Precision Farm</strong> icon. Or, by hand:"
+)
+
+
 def _open_app_again(system: str) -> list[str]:
     folder = str(REPO_ROOT)
     go_to_folder = _cmd(f'cd "{folder}"')
     start = _cmd("uv run --project web farm-web")
     if system == "mac":
         return [
+            _EASIEST,
             "Open the <strong>Terminal</strong> app: hold <kbd>⌘ Command</kbd> and press "
             "<kbd>Space</kbd>, type <strong>Terminal</strong>, then press <kbd>Return</kbd>. "
             "A plain window opens where you type instructions for the computer.",
@@ -50,6 +57,7 @@ def _open_app_again(system: str) -> list[str]:
         ]
     if system == "windows":
         return [
+            _EASIEST,
             "Open <strong>PowerShell</strong>: click the <strong>Start</strong> button, type "
             "<strong>PowerShell</strong>, then press <kbd>Enter</kbd>. A plain window opens "
             "where you type instructions for the computer.",
@@ -61,6 +69,7 @@ def _open_app_again(system: str) -> list[str]:
             "it). When you're done, close it.",
         ]
     return [
+        _EASIEST,
         "Open the <strong>Terminal</strong> app: on most computers, press <kbd>Ctrl</kbd> + "
         "<kbd>Alt</kbd> + <kbd>T</kbd>. A plain window opens where you type instructions "
         "for the computer.",

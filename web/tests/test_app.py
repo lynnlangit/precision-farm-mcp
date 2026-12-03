@@ -330,7 +330,7 @@ def test_a_returning_visitor_skips_setup_and_nothing_restarts(tmp_path):
     )
     setup_view, main_view, mode, *rest = first_view()
     assert setup_view["visible"] is False and main_view["visible"] is True
-    timer, picker, messy_link = rest[-3:]
+    timer, _launcher_row, picker, messy_link = rest[-4:]
     assert timer.active is False
     assert [k for _, k in picker["choices"]] == ["farm1", "farm2"]
     assert messy_link["visible"] is False  # Farm 2 is already onboarded
@@ -348,3 +348,18 @@ def test_a_busy_port_stops_at_once_with_what_to_do(capsys):
     out = capsys.readouterr().out
     assert f"Port {port} is already in use" in out and f"--port {port + 1}" in out
     assert web_app.port_in_use_message("127.0.0.1", port) is None  # free again
+
+
+def test_opening_it_twice_shows_the_running_one(capsys, monkeypatch):
+    import socket
+
+    opened = []
+    monkeypatch.setattr(web_app, "already_running", lambda port: True)
+    monkeypatch.setattr("webbrowser.open", opened.append)
+    with socket.socket() as taken:
+        taken.bind(("127.0.0.1", 0))
+        taken.listen()
+        port = taken.getsockname()[1]
+        assert web_app.main(["--port", str(port)]) == 0
+    assert "already open" in capsys.readouterr().out
+    assert opened == [f"http://127.0.0.1:{port}"]

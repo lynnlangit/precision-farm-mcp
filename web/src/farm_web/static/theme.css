@@ -432,3 +432,9 @@ button.pf-messy-link {
 }
 .pf-copy:hover { border-color: var(--pf-wheat); }
 .pf-help a, .pf-step-detail a { padding: 0 !important; }
+
+/* Desktop icon offer, under the setup steps */
+.pf-launcher { align-items: center; gap: 0.6rem; margin-top: 0.4rem; flex-wrap: nowrap; }
+.pf-launcher > * { flex: 0 1 auto !important; min-width: 0 !important; }
+.pf-launcher-note { margin: 0; color: var(--pf-ink-soft); font-size: 0.92rem; }
+#pf-launcher { flex: 0 0 auto !important; width: auto !important; }

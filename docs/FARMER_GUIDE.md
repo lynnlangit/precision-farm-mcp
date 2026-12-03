@@ -145,9 +145,13 @@ Pick your computer:
 Comfortable with git? `git clone https://github.com/lynnlangit/precision-farm-mcp.git`
 works instead of the ZIP, and makes updates easier.
 
-To open the app again another day, repeat steps 2, 4 and 5. The page also
-shows how, with the exact lines to copy, under **How to open Precision Farm
-again next time**.
+To open the app again another day, the easiest way is the desktop icon:
+click **Add a desktop icon** at the bottom of the setup page, then next
+time double-click **Precision Farm** on your desktop (on Linux, it's also in
+your apps list). A window with text opens first; leave it open while you
+use the app. Double-clicking it again while the app is open just brings the
+page back. Or repeat steps 2, 4 and 5: the page shows how, with the exact
+lines to copy, under **How to open Precision Farm again next time**.
 
 ## Step 1: Finish setup in the browser
 
@@ -225,8 +229,8 @@ Prefer the terminal? Every step has a command in
 uv run --project web farm-web
 ```
 
-A browser tab opens at `http://127.0.0.1:7860` (the first time, on setup:
-see Step 1). "Prerequisites loaded: 4 of 4" at the bottom (6 of 6 with Farm 2)
+Or double-click the **Precision Farm** desktop icon. A browser tab opens at
+`http://127.0.0.1:7860` (the first time, on setup: see Step 1). "Prerequisites loaded: 4 of 4" at the bottom (6 of 6 with Farm 2)
 means Ollama, the model and the farms are ready (click it for the list).
 
 ![The web app answering "Was the Marginal Eighty a bad field or just a bad year?" for Farm 1](images/farm-web-answer.png)

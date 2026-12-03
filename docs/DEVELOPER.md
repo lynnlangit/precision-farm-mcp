@@ -19,7 +19,11 @@ tested is in [VERIFICATION.md](VERIFICATION.md).
 ## Setup from the terminal
 
 `farm-web` walks a new computer through setup in the browser
-(`farm_web/setup.py`). The same steps, by hand:
+(`farm_web/setup.py`). Its **Add a desktop icon** button (`farm_web/launcher.py`)
+writes a file that runs `uv run --project web farm-web` in this folder with uv's
+full path: `~/Desktop/Precision Farm.command` on Mac, `Precision Farm.bat` on the
+Windows desktop, and `~/.local/share/applications/precision-farm.desktop` (plus a
+copy on the desktop) on Linux. The same steps, by hand:
 
 ```bash
 # Every project's add-ons (the web app's are already there); after this,
@@ -80,7 +84,7 @@ uv run --project host farm-cli --version
 |---|---|
 | `farm-ingest` | Confirms names, field changes and column mappings once, with a human present |
 | `farm-preflight` | Checks uv, Ollama, the model, the data and ingest, then runs a live query |
-| `farm-web` | The grower web app (`--port`, `--lan`, `--no-browser`) |
+| `farm-web` | The grower web app (`--port`, `--lan`, `--no-browser`). If it's already running on that port, it opens the browser on it and exits |
 | `farm-cli` | One question in the terminal; `--intent` skips the model; `--model phi4-mini` uses another Ollama model (developers only, see [MODELS.md](MODELS.md)) |
 | `farm-evals` | Grades the 15 eval questions (plus 4 on Farm 1) against the answer key for each `--models` you list, side by side ([MODELS.md](MODELS.md)) |
 | `farm-metrics` | Governance report from the audit log (`--out` writes it to a file) |

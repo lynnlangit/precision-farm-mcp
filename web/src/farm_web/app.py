@@ -37,7 +37,7 @@ from farm_host.preflight_cli import (  # noqa: E402
     farm_checks,
 )
 
-from . import __version__  # noqa: E402
+from . import __version__, launcher  # noqa: E402
 from .banner import BANNER_HTML  # noqa: E402
 from .history import HISTORY_PATH, history_link_html, history_page, new_session_id  # noqa: E402
 from .icons import EXAMPLE_ICONS, label_icons_css  # noqa: E402
@@ -431,6 +431,12 @@ def build_app(
             messy_btn = gr.Button(
                 f"Optional: {MESSY_LABEL}", visible=False, elem_id="pf-setup-messy"
             )
+            # A desktop icon, so next time is one double-click, no terminal.
+            with gr.Row(elem_classes="pf-launcher") as launcher_row:
+                launcher_note = gr.HTML()
+                launcher_btn = gr.Button(
+                    "Add a desktop icon", size="sm", visible=False, elem_id="pf-launcher"
+                )
             timer = gr.Timer(1.0, active=False)
 
         with gr.Column(visible=False) as main_view:
@@ -439,7 +445,8 @@ def build_app(
             )
 
         setup_outputs = [
-            setup_html, next_btn, q_view, q_html, yes_btn, no_btn, pick, start_btn, messy_btn, timer
+            setup_html, next_btn, q_view, q_html, yes_btn, no_btn, pick, start_btn, messy_btn, timer,
+            launcher_row,
         ]
 
         def render_setup(current: str = "setup", auto: bool = True) -> list:
@@ -473,6 +480,7 @@ def build_app(
                 ),
                 gr.update(visible=complete and not messy and not setup.messy_ready()),
                 gr.Timer(active=auto and (setup.busy or not complete)),
+                gr.update(visible=not messy),  # the desktop icon offer: setup only
             ]
 
         def app_extras(farm: str | None = None) -> list:
@@ -521,6 +529,35 @@ def build_app(
             farm = "farm2" if current == "messy" and setup.messy_ready() else None
             return [gr.update(visible=False), gr.update(visible=True), gr.Timer(active=False),
                     *status_panels(), *app_extras(farm)]
+
+        def launcher_view(message: str = "") -> list:
+            there = launcher.exists()
+            if message:
+                note = f'<p class="pf-launcher-note">{message}</p>'
+            elif there:
+                note = (
+                    '<p class="pf-launcher-note">Next time, double-click <strong>'
+                    f"{launcher.NAME}</strong> on your desktop to open it.</p>"
+                )
+            else:
+                note = (
+                    '<p class="pf-launcher-note">Next time, open Precision Farm with one '
+                    "double-click, without typing anything:</p>"
+                )
+            return [note, gr.update(visible=not there)]
+
+        def add_launcher() -> list:
+            try:
+                done = launcher.create()
+            except Exception as e:  # noqa: BLE001 -- shown on the page
+                return launcher_view(
+                    f"Couldn't add the icon ({escape(str(e))}). The step-by-step help under "
+                    "the first step shows how to open Precision Farm by hand."
+                )
+            return launcher_view(f"✓ {done} Next time, double-click it to open Precision Farm.")
+
+        launcher_btn.click(add_launcher, outputs=[launcher_note, launcher_btn], queue=False)
+        app.load(launcher_view, outputs=[launcher_note, launcher_btn], queue=False)
 
         setup_events = dict(outputs=setup_outputs, concurrency_limit=None, show_progress="hidden")
         next_btn.click(do_next, inputs=mode, **setup_events)
@@ -839,10 +876,31 @@ def port_in_use_message(host: str, port: int) -> str | None:
     )
 
 
+def already_running(port: int) -> bool:
+    """Is Precision Farm itself the thing on `port`? (Asks its /config.)"""
+    import json
+    import urllib.request
+
+    try:
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/config", timeout=3) as r:
+            return json.load(r).get("title") == "Precision Farm"
+    except Exception:  # noqa: BLE001 -- anything else on the port, or nothing
+        return False
+
+
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
     host = "0.0.0.0" if args.lan else "127.0.0.1"
     if (busy := port_in_use_message(host, args.port)) is not None:
+        # Opened twice (say, the desktop icon double-clicked again): show the
+        # one that's running instead of an error.
+        if already_running(args.port):
+            print(f"Precision Farm is already open: http://127.0.0.1:{args.port}")
+            if not args.no_browser:
+                import webbrowser
+
+                webbrowser.open(f"http://127.0.0.1:{args.port}")
+            return 0
         print(busy)
         return 1
     pools = FarmPools(args.audit_log)
