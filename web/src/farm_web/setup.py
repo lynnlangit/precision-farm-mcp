@@ -4,10 +4,14 @@ The terminal part is only: install uv, get the code, run farm-web. The page
 then walks through the rest, one button at a time, with a progress bar:
 
     1. Install uv and open this page   (done, or you wouldn't see it)
-    2. Start Ollama                    (detected; started from here if installed)
-    3. Download the AI model           (ollama pull, with a live progress bar)
-    4. Make Farm 1's example records   (generate + auto-approve: example data only)
-    5. Start the lookup tools          (the six MCP servers; slow only the first time)
+    2. Install the tools               (uv sync for the generator and six servers; asks first)
+    3. Start Ollama                    (detected; started from here if installed)
+    4. Download the AI model           (ollama pull, with a bar and the time left)
+    5. Get the example farm ready      (by itself, offline: generate, auto-approve
+                                        ingest, start its lookup tools)
+
+Before each download, a pre-flight check: enough free space (a hard stop,
+with "Check again"), enough memory and an internet connection (warnings).
 
 Then, optionally, "See how messy records are onboarded": Farm 2's records
 are made and farm-ingest's questions about them are asked on the page.
@@ -27,6 +31,7 @@ import platform
 import queue
 import re
 import shutil
+import socket
 import subprocess
 import threading
 import time
@@ -92,6 +97,47 @@ class SetupEnv:
 
         for p in ollama.Client().pull(model, stream=True):
             yield p.status or "", p.completed, p.total
+
+    # Pre-flight ---------------------------------------------------------
+    def free_bytes(self, key: str) -> int:
+        """Free space where that step's download goes: the tools into this
+        folder, the model into Ollama's models folder."""
+        if key == "model":
+            where = Path(os.environ.get("OLLAMA_MODELS") or Path.home() / ".ollama" / "models")
+        else:
+            where = REPO_ROOT
+        while not where.exists() and where != where.parent:
+            where = where.parent  # Ollama's folder may not exist yet
+        return shutil.disk_usage(where).free
+
+    def memory_bytes(self) -> int | None:
+        """This computer's memory (RAM), or None if it can't tell."""
+        try:
+            if platform.system() == "Windows":
+                import ctypes
+
+                class _Status(ctypes.Structure):
+                    _fields_ = [("length", ctypes.c_ulong), ("load", ctypes.c_ulong),
+                                ("total", ctypes.c_ulonglong), ("avail", ctypes.c_ulonglong),
+                                ("page_total", ctypes.c_ulonglong), ("page_avail", ctypes.c_ulonglong),
+                                ("virt_total", ctypes.c_ulonglong), ("virt_avail", ctypes.c_ulonglong),
+                                ("ext", ctypes.c_ulonglong)]
+
+                status = _Status(length=ctypes.sizeof(_Status))
+                ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(status))
+                return int(status.total)
+            return os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES")
+        except (AttributeError, OSError, ValueError):
+            return None
+
+    def online(self, key: str) -> bool:
+        """Can this computer reach where that step downloads from?"""
+        host = "registry.ollama.ai" if key == "model" else "pypi.org"
+        try:
+            socket.create_connection((host, 443), timeout=3).close()
+            return True
+        except OSError:
+            return False
 
     # Tools --------------------------------------------------------------
     def tools_installed(self) -> bool:
@@ -435,6 +481,7 @@ class Step:
     detail: str = ""  # one line under the title; may hold a link (HTML)
     action: str = ""  # the button's label when this step is next
     fraction: float | None = None  # a progress bar, while running
+    warning: str = ""  # a ⚠ line from the pre-flight check
 
 
 class Setup:
@@ -456,6 +503,78 @@ class Setup:
             ).start(),
         )
         self._lock = threading.Lock()
+        self._clock = time.monotonic
+        # Pre-flight results per download step: (when checked, Preflight).
+        self._checks: dict[str, tuple[float, Preflight]] = {}
+        self._checking: set[str] = set()
+
+    # -- pre-flight ---------------------------------------------------------
+    def check(self, key: str) -> Preflight:
+        """Measures now (up to 3 s, for the internet check). Used when the
+        farmer clicks, so a download never starts on a stale answer."""
+        env = self.env
+        need = NEEDS_FREE[key]
+        free = env.free_bytes(key)
+        blocker = warning = ""
+        if free < need:
+            blocker = (
+                f"This computer has {_gb(free)} GB of free space; this needs about "
+                f"{_gb(need)} GB. Make room (empty the Trash or Recycle Bin, delete old "
+                "downloads), then click Check again."
+            )
+        if key == "model":
+            memory = env.memory_bytes()
+            if memory is not None and memory < MODEL_MEMORY:
+                warning = (
+                    f"This computer has {memory / 2**30:.0f} GB of memory; the AI model works "
+                    f"best with {MODEL_MEMORY // 2**30} GB or more. It will still work, but "
+                    "answers may be slow."
+                )
+        online = env.online(key)
+        if not online and not blocker:
+            warning = (
+                "This computer doesn't seem to be connected to the internet. Connect it "
+                "(Wi-Fi or cable) before you start." + (f" {warning}" if warning else "")
+            )
+        result = Preflight(blocker=blocker, warning=warning, online=online)
+        self._checks[key] = (self._clock(), result)
+        return result
+
+    def preflight(self, key: str) -> Preflight:
+        """The last check, for drawing the page without waiting. Re-checked in
+        the background when it's more than 10 s old; until the first check
+        is back, nothing is shown."""
+        checked, result = self._checks.get(key, (float("-inf"), Preflight()))
+        if self._clock() - checked > 10 and key not in self._checking:
+            self._checking.add(key)
+
+            def refresh():
+                try:
+                    self.check(key)
+                except Exception:  # noqa: BLE001 -- a check that can't run shows nothing
+                    pass
+                finally:
+                    self._checking.discard(key)
+
+            threading.Thread(target=refresh, daemon=True).start()
+        return result
+
+    def _with_preflight(self, step: Step) -> Step:
+        """A download step that's next (or failed): add what the pre-flight
+        check found. Too little space stops it, with Check again."""
+        if step.status not in (NEXT, FAILED):
+            return step
+        pre = self.preflight(step.key)
+        if pre.blocker:
+            return dataclasses.replace(
+                step, status=NEXT, detail=pre.blocker, action="Check again", warning=pre.warning
+            )
+        if step.status == FAILED and not pre.online:
+            return dataclasses.replace(
+                step, detail="It stopped because this computer isn't connected to the "
+                "internet. Connect it (Wi-Fi or cable), then click Try again.",
+            )
+        return dataclasses.replace(step, warning=pre.warning)
 
     # -- reading the state ------------------------------------------------
     def steps(self) -> list[Step]:
@@ -473,14 +592,16 @@ class Setup:
         elif tools.running:
             steps.append(Step("tools", title, RUNNING, tools.message, fraction=tools.fraction))
         elif tools.state == "failed":
-            steps.append(Step("tools", title, FAILED, tools.message, action="Try again"))
+            steps.append(self._with_preflight(
+                Step("tools", title, FAILED, tools.message, action="Try again")
+            ))
         else:
-            steps.append(Step(
+            steps.append(self._with_preflight(Step(
                 "tools", title, NEXT,
                 "Downloads the add-ons Precision Farm needs to make the example farm and look "
                 "things up in records. Needs the internet, once; about a minute.",
                 action="Install the tools",
-            ))
+            )))
 
         # Ollama
         if ollama_state == "running":
@@ -515,11 +636,11 @@ class Setup:
             steps.append(Step("model", "Download the AI model", WAITING, "Needs Ollama running first."))
         else:
             failed = model.state == "failed"
-            steps.append(Step(
+            steps.append(self._with_preflight(Step(
                 "model", "Download the AI model", FAILED if failed else NEXT,
                 model.message if failed else f"{MODEL}, {MODEL_SIZE}, one time.",
                 action=f"Download {MODEL} ({MODEL_SIZE.removeprefix('about ')})",
-            ))
+            )))
 
         # The example farm: made, loaded and its lookup tools started by
         # itself as soon as the app opens. Shown only so its progress (or a
@@ -636,6 +757,12 @@ class Setup:
             job = self.jobs.get(key)
             if job is None or job.running:
                 return
+            if key in NEEDS_FREE:
+                # A click on "Check again" only re-checks: the download
+                # itself still waits for its own button.
+                was_blocked = bool(self._checks.get(key, (0, Preflight()))[1].blocker)
+                if self.check(key).blocker or was_blocked:
+                    return
             target = {
                 "ollama": self._start_ollama,
                 "model": self._pull_model,
@@ -693,10 +820,15 @@ class Setup:
 
     def _pull_model(self, job: Job) -> None:
         job.message = "Connecting..."
+        speed = Speed(self._clock)
         for status, done, total in self.env.pull(MODEL):
             if total:
-                job.fraction = (done or 0) / total
-                job.message = f"Downloading: {_gb(done or 0)} of {_gb(total)} GB"
+                done = done or 0
+                job.fraction = done / total
+                left = time_left(total - done, speed.add(total, done))
+                job.message = f"Downloading: {_gb(done)} of {_gb(total)} GB" + (
+                    f" · {left}" if left else ""
+                )
             else:
                 job.message = status.capitalize() + "..."
 
@@ -728,6 +860,64 @@ class Setup:
 
 def _gb(n: int) -> str:
     return f"{n / 1e9:.1f}"
+
+
+# Free space each download needs: the model (3.3 GB) with room to unpack,
+# and the tools (about 0.5 GB of add-ons) with some to spare.
+NEEDS_FREE = {"tools": 1_000_000_000, "model": 4_000_000_000}
+# Below this much memory, gemma3:4b still runs, but slowly.
+MODEL_MEMORY = 8 * 2**30
+
+
+@dataclasses.dataclass(frozen=True)
+class Preflight:
+    blocker: str = ""  # stops the step until fixed
+    warning: str = ""  # shown, doesn't stop it
+    online: bool = True
+
+
+class Speed:
+    """Download speed over the last 15 seconds, so the time left follows
+    the connection as it speeds up or slows down. Starts again when a new
+    part of the download (a new total) begins."""
+
+    WINDOW = 15.0
+
+    def __init__(self, clock: Callable[[], float] = time.monotonic):
+        self._clock = clock
+        self._total: int | None = None
+        self._samples: list[tuple[float, int]] = []
+
+    def add(self, total: int, done: int) -> float | None:
+        """Bytes per second, or None until there's 3 seconds to go on."""
+        now = self._clock()
+        if total != self._total:
+            self._total, self._samples = total, []
+        self._samples.append((now, done))
+        while now - self._samples[0][0] > self.WINDOW:
+            self._samples.pop(0)
+        t0, d0 = self._samples[0]
+        if now - t0 < 3 or done <= d0:
+            return None
+        return (done - d0) / (now - t0)
+
+
+def time_left(remaining: int, speed: float | None) -> str:
+    """'about 12 minutes left', in words a farmer reads at a glance."""
+    if not speed:
+        return ""
+    seconds = remaining / speed
+    if seconds < 60:
+        return "less than a minute left"
+    minutes = round(seconds / 60)
+    if minutes < 60:
+        return f"about {minutes} minute{'s' if minutes != 1 else ''} left"
+    hours, minutes = divmod(minutes, 60)
+    minutes = round(minutes / 10) * 10  # "about 1 hour 20 minutes": no false precision
+    if minutes == 60:
+        hours, minutes = hours + 1, 0
+    text = f"about {hours} hour{'s' if hours != 1 else ''}"
+    return text + (f" {minutes} minutes left" if minutes else " left")
 
 
 def _mark_next(steps: list[Step]) -> list[Step]:
@@ -811,6 +1001,7 @@ def _step_row(n: int, s: Step, current: bool = False) -> str:
         f'<span class="pf-step-icon">{icon}</span>'
         f'<div class="pf-step-body"><span class="pf-step-title">{escape(s.title)}</span>'
         + (f'<span class="pf-step-detail">{detail}</span>' if detail else "")
+        + (f'<span class="pf-step-warn">⚠ {escape(s.warning)}</span>' if s.warning else "")
         + f"{bar}{help_}</div></li>"
     )
 

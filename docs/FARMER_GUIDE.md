@@ -153,6 +153,9 @@ again next time**.
 
 The first time, the app opens on **Set up Precision Farm**: five steps,
 a progress bar ("3 of 5 done"), and one button for whatever is next. The
+Before each download, the page checks there's enough free space (if not,
+it says how much to free up, with **Check again**), and warns if the
+laptop has little memory or no internet connection. The
 step you're on also opens **Step-by-step help**: plain instructions for
 your kind of computer (Mac, Windows or Linux, picked automatically), with a
 **Copy** button beside anything to paste. A
@@ -164,7 +167,7 @@ fails says why and offers **Try again**.
 | Install uv and open this page | Already done |
 | Install the tools | Click **Install the tools**. It downloads what Precision Farm needs (everything except Ollama and its model), once, into the Precision Farm folder. Needs the internet; about a minute |
 | Start Ollama | Ollama runs the AI model on your laptop. If it isn't installed, the step links to [ollama.com/download](https://ollama.com/download): install it, then click **I've installed Ollama**. If it's installed but not running, **Start Ollama** starts it |
-| Download the AI model | `gemma3:4b`, about 3.3 GB, once, with a progress bar. You can carry on with the next steps while it downloads |
+| Download the AI model | `gemma3:4b`, about 3.3 GB, once, with a progress bar and about how long is left. Needs about 4 GB free; works best with 8 GB of memory or more. You can carry on with the next steps while it downloads |
 | Get the example farm ready | Nothing to click: as soon as the tools are installed it makes Farm 1's example records and starts the tools that look things up in them. No internet needed. About a minute the first time, seconds after that |
 
 Then **Start asking**, with Farm 1. Next time, the app opens straight onto the question

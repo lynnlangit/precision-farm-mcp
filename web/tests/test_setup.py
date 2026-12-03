@@ -2,6 +2,7 @@
 no Ollama, no generator, no servers. Each step's status, the one button's
 next action, the progress count, and farm-ingest's questions asked on the page."""
 
+import re
 import threading
 import time
 
@@ -9,7 +10,7 @@ from farm_core.confirm import ConfirmationRejected, ConfirmationRequest
 
 from farm_web.setup import (
     DONE, FAILED, MODEL, NEXT, RUNNING, WAITING,
-    Setup, describe, progress_html, question_html,
+    Setup, Speed, describe, progress_html, question_html, time_left,
 )
 
 
@@ -46,6 +47,19 @@ class FakeEnv:
         self.loaded: set[str] = set()
         self.answers: dict[str, dict] = {}
         self.questions = [SPLIT, NORTH, HOM]
+
+    free = {"tools": 50_000_000_000, "model": 50_000_000_000}
+    memory = 16 * 2**30
+    is_online = True
+
+    def free_bytes(self, key):
+        return self.free[key]
+
+    def memory_bytes(self):
+        return self.memory
+
+    def online(self, key):
+        return self.is_online
 
     def tools_installed(self):
         return self.tools
@@ -313,3 +327,84 @@ def test_help_per_system():
     assert "On this" not in farm1 and "Nothing to click" in farm1
     assert "doesn't need the internet" in farm1
     assert "Install the tools" in help_html("tools", open_now=True)
+
+
+def test_too_little_space_stops_the_download_until_there_is_room():
+    env = FakeEnv(ollama="running")
+    env.free = {"tools": 50_000_000_000, "model": 2_100_000_000}
+    env.memory = 4 * 2**30
+    setup = Setup(env)
+    setup.do("model")  # the click checks first: not enough room, nothing starts
+    assert setup.jobs["model"].state == "idle" and env.pulled == []
+    step = by_key(setup)["model"]
+    assert step.status == NEXT and step.action == "Check again"
+    assert "2.1 GB of free space" in step.detail and "4.0 GB" in step.detail
+    assert "4 GB of memory" in step.warning  # a warning, not a stop
+    html = progress_html(setup.steps())
+    assert "pf-step-warn" in html and "then click Check again" in html
+
+    env.free["model"] = 50_000_000_000
+    setup.do("model")  # "Check again": only re-checks
+    assert setup.jobs["model"].state == "idle"
+    step = by_key(setup)["model"]
+    assert step.action.startswith("Download") and "memory" in step.warning
+    setup.do("model")  # now the download itself
+    wait_for(lambda: by_key(setup)["model"].status == DONE)
+
+
+def test_no_internet_is_a_warning_before_and_the_reason_after_a_failure():
+    env = FakeEnv(tools=False)
+    env.is_online = False
+    setup = Setup(env)
+    setup.check("tools")
+    step = by_key(setup)["tools"]
+    assert step.action == "Install the tools" and "connected to the internet" in step.warning
+
+    def offline():
+        raise RuntimeError("error sending request for url (https://pypi.org/simple/...)")
+        yield
+
+    env.install_tools = offline
+    setup.do("tools")
+    wait_for(lambda: by_key(setup)["tools"].status == FAILED)
+    step = by_key(setup)["tools"]
+    assert "isn't connected to the internet" in step.detail and step.action == "Try again"
+
+
+def test_time_left_follows_the_download_speed():
+    now = [0.0]
+    speed = Speed(lambda: now[0])
+    assert speed.add(3_300_000_000, 0) is None
+    now[0] = 2
+    assert speed.add(3_300_000_000, 10_000_000) is None  # under 3 s: too early to say
+    now[0] = 10
+    rate = speed.add(3_300_000_000, 50_000_000)  # 5 MB/s
+    assert rate == 5_000_000
+    assert time_left(3_250_000_000, rate) == "about 11 minutes left"
+    assert time_left(3_000_000_000, 500_000) == "about 1 hour 40 minutes left"
+    assert time_left(100_000_000, 5_000_000) == "less than a minute left"
+    assert time_left(1, None) == ""
+    # A new part of the download starts its own count.
+    now[0] = 11
+    assert speed.add(30_000, 0) is None
+
+
+def test_the_download_step_shows_time_left(monkeypatch):
+    env = FakeEnv(ollama="running")
+    gate = threading.Event()
+
+    def pull(model):
+        for i in range(5):
+            yield "pulling", i * 20_000_000, 3_300_000_000  # 4 MB/s
+        gate.wait(5)
+        env.pulled.append(model)
+
+    env.pull = pull
+    setup = Setup(env)
+    ticks = iter(range(0, 1000, 5))
+    setup._clock = lambda: float(next(ticks))
+    setup.do("model")
+    wait_for(lambda: "left" in by_key(setup)["model"].detail)
+    # 4 MB/s with 3.2 GB to go: about 13 minutes (the clock also ticks for other reads)
+    assert re.search(r"about 1[2-4] minutes left", by_key(setup)["model"].detail)
+    gate.set()

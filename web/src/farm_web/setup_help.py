@@ -148,11 +148,12 @@ def _same_everywhere(key: str) -> list[str]:
         "model": [
             "Click the <strong>Download</strong> button below. It's a big download (about "
             "3.3 GB): around 5 minutes on fast internet, up to an hour on a slow connection. "
-            "The bar shows how far along it is.",
+            "The bar shows how far along it is and about how long is left.",
             "Keep this page open and the computer on (plug a laptop in). You can carry on "
             "with the next step while it downloads.",
-            "It needs about 4 GB of free space. If it stops part-way, click <strong>Try "
-            "again</strong>: it carries on from where it stopped.",
+            "It needs about 4 GB of free space; the page checks before it starts. If it "
+            "stops part-way, click <strong>Try again</strong>: it carries on from where it "
+            "stopped.",
         ],
         "tools": [
             "Make sure this computer is connected to the internet.",

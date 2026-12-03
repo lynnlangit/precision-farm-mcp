@@ -386,6 +386,7 @@ details.pf-line-withheld .pf-checks li { color: var(--pf-loss); border-bottom: 0
 .pf-step-failed { background: var(--pf-warn-bg); }
 .pf-step-failed .pf-step-icon { border-color: var(--pf-loss); color: var(--pf-loss); }
 .pf-step-failed .pf-step-detail { color: var(--pf-warn); }
+.pf-step-warn { display: block; color: var(--pf-warn); font-size: 0.92rem; margin-top: 0.2rem; }
 .pf-question-card {
   background: var(--pf-card); border: 1px solid var(--pf-card-edge); border-radius: 14px;
   padding: 14px 18px; margin-top: 6px;
