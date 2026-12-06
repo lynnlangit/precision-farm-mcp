@@ -269,7 +269,7 @@ means Ollama, the model and the farms are ready (click it for the list).
 |---|---|
 | Pick the records | **Whose records?** Farm 1 or Farm 2. Switching asks the same question again, so you can compare. The first switch to Farm 2 takes a few seconds |
 | Ask | Type a question, then **Enter** or **Ask my records** (Shift+Enter for a new line). The button reads "Looking it up..." and the box locks until the answer arrives, so a question is never sent twice |
-| Use the map | Click a field on **Your farm** to ask whether it was a bad field or a bad year. After an answer, click a year in the red and green strip to ask whether any part of that field lost money that season |
+| Use the map | Click a field on **Your farm** to ask the same question you just asked, about that field ("What did I put on Coulee Field in 2023?" becomes "What did I put on East 80 in 2023?"). With nothing asked yet, it asks whether the field was a bad field or a bad year. Click a year in the red and green strip to ask the same question about that year |
 | Use an example | Open **Example questions (5 types)**, pick a type, tap a question |
 | Ask a follow-up | Type "What about East 80?" or "And in 2023?", or tap an **Ask next** button. **Talking about:** shows the field, season and question it answered. Every follow-up is looked up and checked from scratch |
 | Start over | **↺ New subject** on the Talking about line forgets the field and year and clears the answer |

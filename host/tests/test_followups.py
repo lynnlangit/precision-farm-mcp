@@ -195,3 +195,49 @@ def test_suggestions_after_weather_soil_and_inputs():
         _ok(QueryIntent.FIELD_SOIL, {"field_name": "Coulee Field", "awc_in": 6.93},
             field_name="Coulee Field")
     )[0] == "Did I put the same nitrogen on Coulee Field every year?"
+
+
+# --- What a click on the web app's farm map asks ------------------------------
+
+from farm_host.followups import map_question  # noqa: E402
+
+
+def _ctx(intent, field="Coulee Field", season=None):
+    return FollowUpContext(field_name=field, season=season, intent=intent)
+
+
+def test_a_field_click_asks_the_same_question_about_the_clicked_field():
+    ctx = _ctx(QueryIntent.APPLIED_INPUTS, season=2023)
+    assert map_question(ctx, "Elevator Forty-Depot Forty") == (
+        "What did I put on Elevator Forty-Depot Forty in 2023?"
+    )
+    assert map_question(_ctx(QueryIntent.NITROGEN_HISTORY), "East 80") == (
+        "Did I put the same nitrogen on East 80 every year?"
+    )
+    assert map_question(_ctx(QueryIntent.YIELD_RECONCILIATION, season=2019), "N 80") == (
+        "Do the yield monitor and scale tickets agree on N 80 in 2019?"
+    )
+    assert map_question(_ctx(QueryIntent.FIELD_SOIL), "West 120") == (
+        "How much water does West 120's soil hold?"
+    )
+
+
+def test_no_context_or_a_whole_farm_question_falls_back_to_bad_field_or_bad_year():
+    bad = "Was East 80 a bad field or just a bad year?"
+    assert map_question(None, "East 80") == bad
+    assert map_question(_ctx(QueryIntent.WHICH_FIELDS_MADE_MONEY, field=None), "East 80") == bad
+    assert map_question(_ctx(QueryIntent.SEASON_WEATHER, field=None, season=2018), "East 80") == bad
+
+
+def test_a_year_click_asks_the_same_question_about_that_year():
+    ctx = _ctx(QueryIntent.APPLIED_INPUTS, season=2023)
+    assert map_question(ctx, "Coulee Field", 2024) == "What did I put on Coulee Field in 2024?"
+    # No as-applied log that year: a question every season can answer instead.
+    assert map_question(ctx, "Coulee Field", 2018) == (
+        "Do the yield monitor and scale tickets agree on Coulee Field in 2018?"
+    )
+    bad = _ctx(QueryIntent.BAD_FIELD_OR_BAD_YEAR)
+    assert map_question(bad, "Coulee Field", 2024) == "Is any part of Coulee Field losing money in 2024?"
+    assert map_question(bad, "Coulee Field", 2017) == (
+        "Do the yield monitor and scale tickets agree on Coulee Field in 2017?"
+    )

@@ -219,3 +219,55 @@ def suggest_followups(result: AnswerResult) -> list[str]:
     seen: set[str] = set()
     unique = [q for q in out if not (q in seen or seen.add(q))]
     return unique[:MAX_SUGGESTIONS]
+
+
+# Question types about one field and one season, and the templates that ask
+# them; and those about one field across every season. Used by the web app's
+# farm map, so a click asks the question already on the table about the
+# field (or year) that was clicked.
+_FIELD_SEASON_TEMPLATES = {
+    QueryIntent.ZONE_PROFITABILITY: _zones,
+    QueryIntent.YIELD_RECONCILIATION: _yield_check,
+    QueryIntent.COST_RECONCILIATION: _seed_cost,
+    QueryIntent.APPLIED_INPUTS: _applied,
+}
+_FIELD_TEMPLATES = {
+    QueryIntent.BAD_FIELD_OR_BAD_YEAR: _bad_field,
+    QueryIntent.EXPLAIN_SHORTFALL: lambda f: f"Why was {f} a bad year?",
+    QueryIntent.FIELD_SOIL: _soil,
+    QueryIntent.NITROGEN_HISTORY: _nitrogen,
+}
+# Season-by-season lookups that need as-applied logs (the newest four seasons).
+_NEEDS_AS_APPLIED = frozenset(
+    {QueryIntent.ZONE_PROFITABILITY, QueryIntent.COST_RECONCILIATION, QueryIntent.APPLIED_INPUTS}
+)
+
+
+def map_question(
+    context: FollowUpContext | None, field: str, season: int | None = None
+) -> str:
+    """The question a click on the farm map asks: the same kind of question
+    as the one being talked about, about the field that was clicked.
+
+    `season` is the year clicked on the season strip; without one (a field
+    click) the season being talked about carries over. A question type
+    that isn't about one field (which fields made money, a season's
+    weather) falls back to "bad field or bad year?", and so does no context
+    at all. A season-by-season question about a year the records can't
+    answer it for asks the nearest one that can."""
+    intent = context.intent if context is not None else None
+    if intent in _FIELD_SEASON_TEMPLATES:
+        year = season if season is not None else context.season
+        if year is None:
+            year = SEASONS[-1]
+        if intent not in _NEEDS_AS_APPLIED or year in _AS_APPLIED_SEASONS:
+            return _FIELD_SEASON_TEMPLATES[intent](field, year)
+        # An as-applied lookup about a year with no log: ask whether the
+        # yield records agree instead, which every season can answer.
+        return _yield_check(field, year)
+    if season is not None:
+        # A year clicked while the question covers every season.
+        return _zones(field, season) if season in _AS_APPLIED_SEASONS else _yield_check(field, season)
+    if intent in _FIELD_TEMPLATES:
+        return _FIELD_TEMPLATES[intent](field)
+    return _bad_field(field)

@@ -393,3 +393,18 @@ def test_the_season_strip_leads_the_answer():
     assert "pf-season-strip" in html
     assert html.index("pf-season-strip") < html.index("Calculated from your records")
     assert "pf-season-strip" not in build_view(_result()).answer_html
+
+
+def test_the_season_strip_asks_the_answers_own_question_type():
+    from farm_model.query_schema import QueryIntent, QueryObject
+
+    seasons = [{"season": 2024, "profit": -5.0, "profit_per_acre": -0.1, "lost_money": True}]
+    field_map = {"season": 2023, "fields": [], "selected": {
+        "name": "Coulee Field", "season": 2023, "seasons": seasons, "yield": None}}
+    from dataclasses import replace
+
+    result = replace(_result(field_map=field_map), query=QueryObject(
+        intent=QueryIntent.APPLIED_INPUTS, field_name="Coulee Field", season=2023
+    ))
+    html = build_view(result).answer_html
+    assert 'data-ask="What did I put on Coulee Field in 2024?"' in html

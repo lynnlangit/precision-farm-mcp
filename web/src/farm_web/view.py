@@ -18,7 +18,7 @@ from farm_host.cli import REPO_ROOT as _REPO_ROOT
 from farm_host.cli import AnswerResult
 from farm_host.examples import EXAMPLES_LABEL
 from farm_host.farms import Farm
-from farm_host.followups import TOPIC_LABELS, resolved_label
+from farm_host.followups import TOPIC_LABELS, next_context, resolved_label
 from farm_model.query_schema import FollowUpContext
 
 from .icons import EXAMPLE_ICONS, icon_svg
@@ -412,7 +412,7 @@ def _answer_html(result: AnswerResult) -> str:
         '<div class="pf-answer">',
         resolved,
         '<p class="pf-eyebrow">Your answer</p>',
-        season_strip_html(result.field_map),
+        season_strip_html(result.field_map, next_context(result, None)),
         '<div class="pf-line pf-line-verified">',
         f'<span class="pf-tag pf-tag-verified">{icon_svg("calculator")}Calculated from your records</span>',
         f'<p class="pf-lead">{escape(n.lead)}</p>',

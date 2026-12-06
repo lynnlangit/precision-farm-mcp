@@ -83,3 +83,14 @@ def test_names_are_escaped():
     html = map_card_html({"season": 2025, "fields": odd, "selected": None})
     assert "<40>" not in html and "&lt;40&gt;" in html
 
+
+
+def test_clicks_ask_the_question_being_talked_about():
+    from farm_model.query_schema import FollowUpContext, QueryIntent
+
+    ctx = FollowUpContext(field_name="Coulee Field", season=2023, intent=QueryIntent.APPLIED_INPUTS)
+    html = map_card_html(_map(), ctx)
+    assert 'data-ask="What did I put on Marginal Eighty in 2023?"' in html
+    assert "bad field or just a bad year" not in html
+    strip = season_strip_html(_map(_selected()), ctx)
+    assert 'data-ask="What did I put on Marginal Eighty in 2024?"' in strip
