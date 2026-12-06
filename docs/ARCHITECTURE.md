@@ -80,28 +80,36 @@ sequenceDiagram
 
     rect rgb(246, 233, 200)
     Note over W,S: When the app opens (once)
-    W->>S: Start Farm 1's six servers in the background (about 7 s)
+    W->>AI: Load Gemma in the background, so the first question doesn't wait for it
+    W->>W: First run only: the setup page instead of the app,<br/>until Farm 1's records are made and loaded
+    W->>S: Start Farm 1's six servers in the background, once its records exist (about 7 s)
     S->>S: Load the farm's records into an in-memory DuckDB copy
     Note over S: Servers stay running, so each lookup takes about 0.2 s
+    W->>S: Whole-farm map (field-registry field_map)
+    S-->>W: Every field's outline from the boundary file, drawn by code (no AI)
     end
 
     rect rgb(232, 240, 228)
     Note over G,S: "Whose records?" picker (optional)
-    G->>W: Pick Farm 1 (clean records) or Farm 2 (messy records)
+    G->>W: Pick Farm 1 (clean records) or Farm 2 (messy records,<br/>listed once its records are onboarded on the setup page)
     W->>S: Start that farm's servers, the first time it is picked
     W->>W: Forget the follow-up context (it came from the other farm)
     W->>W: Ask the same question again, so the two farms can be compared
     end
 
     Note over G,C: Asking a question
-    G->>W: Type a question and press Enter or "Ask my records",<br/>or tap an example or an "Ask next" button
+    G->>W: Type a question and press Enter or "Ask my records",<br/>or tap an example, an "Ask next" button, or a field or year on the map
+    Note over W: A map click asks, in code, the question being talked about<br/>about the clicked field (or year), or "bad field or bad year?" when there is none
     W->>W: Send it once, then lock the box and buttons ("Looking it up...") until the answer is shown
     W->>H: The question + which farm + follow-up context<br/>(last field, season, question type)
+    alt "What can I ask?"
+        H-->>W: The 5 question types with one example each, written by code — no AI, nothing looked up
+    end
     H->>AI: Turn this question into ONE lookup
     AI-->>H: Question type + field + season (structured JSON)
     alt AI not running
         H-->>W: "Couldn't reach the local model" and the farm-preflight command — nothing is looked up
-    else Question out of scope, or a field/season the question (or follow-up context) never named
+    else Question out of scope, a season outside the records,<br/>or a field or season the question (or follow-up context) never named
         H-->>W: Polite "I couldn't look that up" — nothing is looked up
     end
     H->>H: Plain code checks the lookup. Years the question didn't name are never used: "last five years" becomes the latest 5 known seasons, in code
@@ -126,14 +134,16 @@ sequenceDiagram
     S-->>H: One entry per file or spreadsheet tab (never shown to the AI or the checks)
     H->>S: Field outlines, yield grid and profit by season for the map (field-registry field_map)
     S-->>H: Map data, drawn by the web app's code (never shown to the AI or the checks)
-    H-->>W: Answer + checks + numbers + source + the records list
-    W-->>G: Answer with farm badge, "How we checked it" and<br/>"The numbers behind it" (with "Show the records") folded to one line each (checks open if one failed)
+    H-->>W: Answer + checks + numbers + source + the records list + the map data
+    W-->>G: Farm map with the asked-about field's yield grid, and the answer card:<br/>farm badge, profit-by-season strip, green calculated sentence, blue AI sentence
+    W-->>G: "How we checked it" and "The numbers behind it" (with "Show the records")<br/>folded to one line each (checks open if one failed)
+    Note over W: A refusal shows the whole-farm map, nothing picked out
 
     rect rgb(232, 236, 246)
     Note over G,W: Follow-ups
     W->>W: Remember field, season and question type (only from a verified answer)
     W-->>G: Up to 3 "Ask next" buttons — each is a full new question, checked from scratch
-    G->>W: "New subject" (on the "Talking about:" line) forgets the context<br/>and starts over (an answer still on its way is dropped)
+    G->>W: "New subject" (on the "Talking about:" line) forgets the context,<br/>redraws the whole-farm map and starts over (an answer still on its way is dropped)
     Note over G,W: Asking the same question again repeats it exactly,<br/>not as a follow-up to its own answer
     end
 ```

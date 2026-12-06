@@ -162,7 +162,7 @@ class FarmPools:
                 self._pools[farm_key] = self._factory(FARMS[farm_key])
             return self._pools[farm_key]
 
-    def farm_map(self, farm_key: str) -> str:
+    def farm_map(self, farm_key: str, context: FollowUpContext | None = None) -> str:
         """The whole-farm map card (nothing selected), for the page before
         the first answer, after New subject, and beside a refusal. Waits for
         the farm's servers; the placeholder card if they can't be reached."""
@@ -170,7 +170,7 @@ class FarmPools:
             data = self.get(farm_key).run(lambda fleet: fetch_field_map(fleet))
         except Exception:  # noqa: BLE001 -- the map is extra
             data = None
-        return map_card_html(data)
+        return map_card_html(data, context)
 
     def warm(self, farm_key: str) -> None:
         """Start that farm's servers in the background, if not started yet."""
@@ -360,7 +360,7 @@ def make_ask(
                 *_panels(empty_view(), answered=False),
                 _context_dump(context),
                 *_followup_updates([]),
-                pools.farm_map(farm.key),
+                pools.farm_map(farm.key, context),
             )
         try:
             # Runs on the pool's event loop, against servers that are already
@@ -393,7 +393,9 @@ def make_ask(
         # The map beside the answer: the asked-about field picked out, or
         # the whole farm when the answer has no map of its own (a refusal).
         map_html = (
-            map_card_html(result.field_map) if result.field_map else pools.farm_map(farm.key)
+            map_card_html(result.field_map, new_context)
+            if result.field_map
+            else pools.farm_map(farm.key, new_context)
         )
         return (
             *_panels(view),

@@ -2,9 +2,11 @@
 
 Drawn here, in code, from field-registry.field_map (boundary files and
 yield-monitor readings) -- never by the AI, and nothing on it is a sentence
-the AI wrote. Every field is a link: clicking one asks "bad field or bad
-year?" about it; clicking a year in the season strip asks whether any part
-of that field lost money that season. The page script (MAP_CLICK_JS) puts
+the AI wrote. Every field is a link: clicking one asks the question being
+talked about (what was applied in 2023, say) about that field instead, or
+"bad field or bad year?" when there is none; clicking a year in the season
+strip asks it about that year (see farm_host.followups.map_question). The
+page script (MAP_CLICK_JS) puts
 the question in the box and asks it, the same as an example button.
 """
 
@@ -12,6 +14,9 @@ from __future__ import annotations
 
 import math
 from html import escape
+
+from farm_host.followups import map_question
+from farm_model.query_schema import FollowUpContext
 
 MAP_WIDTH = 560
 _PAD = 26
@@ -24,12 +29,15 @@ EMPTY_MAP_HTML = (
 )
 
 
-def field_question(name: str) -> str:
-    return f"Was {name} a bad field or just a bad year?"
+def field_question(name: str, context: FollowUpContext | None = None) -> str:
+    """What clicking a field asks: the question being talked about, about
+    that field (see farm_host.followups.map_question)."""
+    return map_question(context, name)
 
 
-def season_question(name: str, season: int) -> str:
-    return f"Is any part of {name} losing money in {season}?"
+def season_question(name: str, season: int, context: FollowUpContext | None = None) -> str:
+    """What clicking a year on the season strip asks, about that year."""
+    return map_question(context, name, season)
 
 
 def _yield_colour(value: float, lo: float, hi: float) -> str:
@@ -138,7 +146,7 @@ def _yield_cells(grid: dict, x0: float, y0: float, x1: float, y1: float) -> str:
     return "".join(out)
 
 
-def map_svg(field_map: dict) -> str:
+def map_svg(field_map: dict, context: FollowUpContext | None = None) -> str:
     fields = field_map["fields"]
     if not fields:
         return ""
@@ -159,7 +167,7 @@ def map_svg(field_map: dict) -> str:
         tip = f'{f["name"]}: {f["acres"]:,.0f} ac of {f["crop"]} in {field_map["season"]}'
         parts.append(
             f'<g class="pf-map-field{" pf-map-selected" if is_sel else ""}" tabindex="0" '
-            f'role="button" data-ask="{escape(field_question(f["name"]))}">'
+            f'role="button" data-ask="{escape(field_question(f["name"], context))}">'
             f"<title>{escape(tip)}. Click to ask about it.</title>"
             f'<rect x="{x0:.1f}" y="{y0:.1f}" width="{x1 - x0:.1f}" height="{y1 - y0:.1f}" '
             'class="pf-map-box"/>'
@@ -218,20 +226,22 @@ def _legend(field_map: dict) -> str:
     )
 
 
-def map_card_html(field_map: dict | None) -> str:
+def map_card_html(field_map: dict | None, context: FollowUpContext | None = None) -> str:
     """The map card: eyebrow, the map, its legend, and how to use it."""
     if not field_map or not field_map.get("fields"):
         return EMPTY_MAP_HTML
     return (
         '<div class="pf-map-card">'
         f'<p class="pf-eyebrow">Your farm · {field_map["season"]} boundary file</p>'
-        f"{map_svg(field_map)}{_legend(field_map)}"
+        f"{map_svg(field_map, context)}{_legend(field_map)}"
         '<p class="pf-map-hint">Click any field to ask about it. Drawn from your records, '
         "not by the AI.</p></div>"
     )
 
 
-def season_strip_html(field_map: dict | None) -> str:
+def season_strip_html(
+    field_map: dict | None, context: FollowUpContext | None = None
+) -> str:
     """Profit per acre, season by season, for the field on the map: red for
     a loss, green for a profit. Empty when no field is selected."""
     selected = (field_map or {}).get("selected")
@@ -248,7 +258,7 @@ def season_strip_html(field_map: dict | None) -> str:
         current = " pf-season-current" if s["season"] == selected.get("season") else ""
         squares.append(
             f'<button type="button" class="pf-season pf-season-{"loss" if s["lost_money"] else "profit"}'
-            f'{current}" data-ask="{escape(season_question(name, s["season"]))}" '
+            f'{current}" data-ask="{escape(season_question(name, s["season"], context))}" '
             f'title="{escape(tip)}"><span>{s["season"]}</span></button>'
         )
     losses = sum(1 for s in selected["seasons"] if s["lost_money"])
