@@ -363,3 +363,28 @@ def test_opening_it_twice_shows_the_running_one(capsys, monkeypatch):
         assert web_app.main(["--port", str(port)]) == 0
     assert "already open" in capsys.readouterr().out
     assert opened == [f"http://127.0.0.1:{port}"]
+
+
+def test_the_terminal_says_plainly_that_the_app_is_open():
+    text = web_app.started_message(7860)
+    assert "Precision Farm is open in your browser: http://127.0.0.1:7860" in text
+    assert "Leave this window open" in text and "share=True" not in text
+    assert "Open http://127.0.0.1:7861 in your browser" in web_app.started_message(
+        7861, browser=False
+    )
+
+
+def test_main_page_offers_the_desktop_icon_until_it_is_current(monkeypatch):
+    state = {"exists": False, "outdated": False}
+    monkeypatch.setattr(web_app.launcher, "exists", lambda: state["exists"])
+    monkeypatch.setattr(web_app.launcher, "outdated", lambda: state["outdated"])
+    row, _note, btn = web_app.main_launcher_view()
+    assert row["visible"] and btn["value"] == "Add a desktop icon"
+    state.update(exists=True, outdated=True)
+    row, note, btn = web_app.main_launcher_view()
+    assert row["visible"] and btn["value"] == "Update the desktop icon" and "newer" in note
+    state["outdated"] = False
+    row, _note, btn = web_app.main_launcher_view()
+    assert not row["visible"] and not btn["visible"]
+    row, note, btn = web_app.main_launcher_view("✓ Added")
+    assert row["visible"] and "✓ Added" in note and not btn["visible"]

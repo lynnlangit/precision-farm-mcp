@@ -40,3 +40,27 @@ def test_linux_icon_goes_in_the_apps_list_and_on_the_desktop(tmp_path, monkeypat
 def test_the_uv_path_is_written_in_full():
     text = launcher.script("mac", uv="/Users/someone/.local/bin/uv")
     assert '"/Users/someone/.local/bin/uv" run --project web farm-web' in text
+
+
+def test_mac_icon_opens_a_clean_titled_window():
+    text = launcher.script("mac", uv="uv")
+    assert "]0;Precision Farm" in text  # Terminal's window title
+    assert text.index("clear") < text.index("farm-web")
+
+
+def test_mac_icon_gets_the_precision_farm_picture(tmp_path, monkeypatch):
+    calls = []
+    monkeypatch.setattr(launcher.shutil, "which", lambda name: f"/usr/bin/{name}")
+    monkeypatch.setattr(launcher.subprocess, "run", lambda cmd, **kw: calls.append(cmd))
+    launcher.create("mac", tmp_path)
+    (picture,) = [c for c in calls if c[0] == "osascript"]
+    assert picture[-2:] == [str(launcher.ICON), str(tmp_path / "Precision Farm.command")]
+    assert launcher.ICON.exists()
+
+
+def test_an_icon_from_an_older_version_is_outdated(tmp_path):
+    assert not launcher.outdated("mac", tmp_path)  # none yet
+    launcher.create("mac", tmp_path)
+    assert not launcher.outdated("mac", tmp_path)
+    (tmp_path / "Precision Farm.command").write_text("#!/bin/bash\nuv run --project web farm-web\n")
+    assert launcher.outdated("mac", tmp_path)
