@@ -16,6 +16,55 @@ tested is in [VERIFICATION.md](VERIFICATION.md).
 - `farm-web --lan` shares the app on the local Wi-Fi. It is local only
   otherwise.
 
+## Setup from the terminal
+
+`farm-web` walks a new computer through setup in the browser
+(`farm_web/setup.py`). Its **Add a desktop icon** button (`farm_web/launcher.py`)
+writes a file that runs `uv run --project web farm-web` in this folder with uv's
+full path: `~/Desktop/Precision Farm.command` on Mac, `Precision Farm.bat` on the
+Windows desktop, and `~/.local/share/applications/precision-farm.desktop` (plus a
+copy on the desktop) on Linux. The same steps, by hand:
+
+```bash
+# Every project's add-ons (the web app's are already there); after this,
+# nothing but `ollama pull` needs the internet
+uv sync --project generator
+for s in servers/mcp-*; do uv sync --project "$s"; done
+
+ollama pull gemma3:4b
+
+# Farm 2 (messy records): generate, then confirm each name and mapping once
+uv run --project generator python -m farm_data_gen.cli --seed 42 --out data/synthetic
+uv run --project host farm-ingest
+
+# Farm 1 (clean records): generate and auto-approve (example data only)
+uv run --project generator python -m farm_data_gen.cli --seed 42 --clean --out data/synthetic-clean
+uv run --project host farm-ingest --auto-approve-synthetic-only \
+  --data-dir data/synthetic-clean --confirm-store data/confirmed_mappings_clean.json
+
+uv run --project host farm-preflight   # checks everything above
+```
+
+The setup page uses the same code: the generator's own command, farm-ingest's
+`run_ingest` for Farm 1, and farm-ingest's `ConfirmationGate` for Farm 2's
+questions, so the confirmed-mappings file and the audit events are the same
+either way. "Install the tools" runs `uv sync` for the generator and the six
+servers (it's done when `uv sync --dry-run --offline` says "Would make no
+changes" for each); everything after it runs with `UV_OFFLINE=1`. Once the
+tools are installed, `farm-web` makes Farm 1 by itself (generate,
+auto-approve ingest, then start its servers), so setup proper is Ollama, the
+tools, Ollama, the model and waiting for Farm 1; it shows until Farm 1's records
+are fully confirmed (every question a fresh ingest would ask is answered).
+Farm 2 is the optional "See how messy records are onboarded" walk-through,
+offered when setup finishes and under the farm picker until Farm 2 is
+confirmed; the picker lists Farm 2 only after that.
+
+To go through setup again, stop `farm-web` and run `scripts/reset_setup.sh`:
+it deletes both farms' generated records and saved answers (`-y` skips the
+prompt, `--audit` also deletes the question log, `--tools` also deletes the
+installed tools so "Install the tools" runs again). Ollama and the model are
+left alone; quit Ollama to see the "Start Ollama" step.
+
 ## farm-cli
 
 `farm-cli` is the developers' interface. It answers through the same code
@@ -35,10 +84,11 @@ uv run --project host farm-cli --version
 |---|---|
 | `farm-ingest` | Confirms names, field changes and column mappings once, with a human present |
 | `farm-preflight` | Checks uv, Ollama, the model, the data and ingest, then runs a live query |
-| `farm-web` | The grower web app (`--port`, `--lan`, `--no-browser`) |
+| `farm-web` | The grower web app (`--port`, `--lan`, `--no-browser`). If it's already running on that port, it opens the browser on it and exits |
 | `farm-cli` | One question in the terminal; `--intent` skips the model; `--model phi4-mini` uses another Ollama model (developers only, see [MODELS.md](MODELS.md)) |
 | `farm-evals` | Grades the 15 eval questions (plus 4 on Farm 1) against the answer key for each `--models` you list, side by side ([MODELS.md](MODELS.md)) |
 | `farm-metrics` | Governance report from the audit log (`--out` writes it to a file) |
+| `scripts/reset_setup.sh` | Deletes both example farms' records and saved answers, so `farm-web` opens on setup again (`-y`, `--audit`, `--tools`) |
 | `scripts/probe_narration.py` | Asks questions through the real model and prints what each check did |
 | `scripts/run_evals.py` | Asks every [eval question](EVAL_QUESTIONS.md) through the real model and writes `data/eval_results.md`: expected answer, tool called and actual answer side by side (`1 7 F2` runs just those; `--farm farm1`; `--model`; `--out`) |
 
