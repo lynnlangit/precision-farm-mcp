@@ -24,6 +24,16 @@ from pathlib import Path
 from farm_host.farms import REPO_ROOT
 
 NAME = "Precision Farm"
+ICON = Path(__file__).resolve().parent / "static" / "icon.png"
+
+# Mac: put the Precision Farm picture on the icon file, with the AppKit call
+# Finder's "Get Info > paste a picture" uses. osascript ships with every Mac.
+_SET_ICON_JS = (
+    'ObjC.import("AppKit");'
+    "function run(argv) {"
+    " return $.NSWorkspace.sharedWorkspace.setIconForFileOptions("
+    "$.NSImage.alloc.initWithContentsOfFile(argv[0]), argv[1], 0); }"
+)
 
 
 def _uv() -> str:
@@ -77,6 +87,19 @@ def exists(system: str | None = None, desktop: Path | None = None) -> bool:
     return path is not None and path.exists()
 
 
+def outdated(system: str | None = None, desktop: Path | None = None) -> bool:
+    """Is there an icon from an older version (different contents)? The
+    main page offers to update it."""
+    system = system or _system()
+    path = launcher_path(system, desktop)
+    if path is None or not path.exists():
+        return False
+    try:
+        return path.read_text(encoding="utf-8") != script(system)
+    except (OSError, UnicodeDecodeError):
+        return False
+
+
 def script(system: str, repo: Path = REPO_ROOT, uv: str | None = None) -> str:
     """The icon file's contents."""
     uv = uv or _uv()
@@ -84,6 +107,10 @@ def script(system: str, repo: Path = REPO_ROOT, uv: str | None = None) -> str:
         return (
             "#!/bin/bash\n"
             "# Opens Precision Farm. Made by its setup page; delete it any time.\n"
+            # Window title, and a clean window: no "Last login" or the
+            # command Terminal typed, only the app's own plain message.
+            f"printf '\\033]0;{NAME}\\007'\n"
+            "clear\n"
             f'cd "{repo}" || exit 1\n'
             f'"{uv}" run --project web farm-web\n'
         )
@@ -96,7 +123,7 @@ def script(system: str, repo: Path = REPO_ROOT, uv: str | None = None) -> str:
             # If it stops with a message, keep the window open to read it.
             "if errorlevel 1 pause\r\n"
         )
-    icon = repo / "web" / "src" / "farm_web" / "static" / "icon.png"
+    icon = ICON
     return (
         "[Desktop Entry]\n"
         "Type=Application\n"
@@ -129,6 +156,15 @@ def create(system: str | None = None, desktop: Path | None = None) -> str:
         subprocess.run(
             ["xattr", "-d", "com.apple.quarantine", str(path)], capture_output=True, check=False
         )
+    if system == "mac" and shutil.which("osascript") and ICON.exists():
+        # Best effort: without it the icon is a plain page, and still works.
+        try:
+            subprocess.run(
+                ["osascript", "-l", "JavaScript", "-e", _SET_ICON_JS, str(ICON), str(path)],
+                capture_output=True, check=False, timeout=15,
+            )
+        except (OSError, subprocess.TimeoutExpired):
+            pass
     if system != "linux":
         return f"Added <strong>{NAME}</strong> to your desktop."
     # Linux: it's in the apps list; a copy on the desktop too, if there is one.

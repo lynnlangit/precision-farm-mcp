@@ -486,4 +486,7 @@ button.pf-messy-link {
 .pf-launcher { align-items: center; gap: 0.6rem; margin-top: 0.4rem; flex-wrap: nowrap; }
 .pf-launcher > * { flex: 0 1 auto !important; min-width: 0 !important; }
 .pf-launcher-note { margin: 0; color: var(--pf-ink-soft); font-size: 0.92rem; }
-#pf-launcher { flex: 0 0 auto !important; width: auto !important; }
+#pf-launcher, #pf-launcher-main { flex: 0 0 auto !important; width: auto !important; }
+/* Main page: the desktop icon offer, small and centred under the footer line. */
+.pf-launcher-main { justify-content: center !important; margin-top: 0; }
+.pf-launcher-main > * { flex: 0 0 auto !important; width: auto !important; }

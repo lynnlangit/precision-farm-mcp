@@ -831,7 +831,45 @@ def _build_main(app: gr.Blocks, ask, pools: FarmPools, empty: AnswerView) -> tup
         "&middot; looks back at your records, never predicts or recommends "
         f"&middot; {history_link_html()}</p>"
     )
+    # The setup page's desktop icon offer, for people who skipped setup
+    # (their records were already in) or have an icon from an older version.
+    with gr.Row(visible=False, elem_classes="pf-launcher pf-launcher-main") as icon_row:
+        icon_note = gr.HTML()
+        icon_btn = gr.Button("", size="sm", elem_id="pf-launcher-main")
+
+    def add_icon() -> list:
+        try:
+            done = launcher.create()
+        except Exception as e:  # noqa: BLE001 -- shown on the page
+            return main_launcher_view(f"Couldn't add the icon ({escape(str(e))}).")
+        return main_launcher_view(f"✓ {done} Next time, double-click it to open Precision Farm.")
+
+    icon_outputs = [icon_row, icon_note, icon_btn]
+    icon_btn.click(add_icon, outputs=icon_outputs, queue=False)
+    app.load(main_launcher_view, outputs=icon_outputs, queue=False)
     return status_top, status_bottom, farm_picker, messy_link, farm_map
+
+
+def main_launcher_view(message: str = "") -> list:
+    """[row, note, button] for the main page's desktop icon offer: hidden
+    when the icon is there and current, "Update" when it's from an older
+    version, "Add" when there's none; a message after a click."""
+    note = '<p class="pf-launcher-note">{}</p>'
+    if message:
+        return [gr.update(visible=True), note.format(message), gr.update(visible=False)]
+    if launcher.outdated():
+        return [
+            gr.update(visible=True),
+            note.format("A newer desktop icon is ready, with the Precision Farm picture:"),
+            gr.update(value="Update the desktop icon", visible=True),
+        ]
+    if launcher.exists():
+        return [gr.update(visible=False), "", gr.update(visible=False)]
+    return [
+        gr.update(visible=True),
+        note.format("Open Precision Farm with one double-click next time:"),
+        gr.update(value="Add a desktop icon", visible=True),
+    ]
 
 
 def add_history_route(server, audit_log_path: Path) -> None:
@@ -923,6 +961,21 @@ def port_in_use_message(host: str, port: int) -> str | None:
     )
 
 
+def started_message(port: int, browser: bool = True) -> str:
+    """What the terminal window says once the app is up. Often the window
+    the desktop icon opened, so plain words, not Gradio's developer lines."""
+    url = f"http://127.0.0.1:{port}"
+    first = (
+        f"Precision Farm is open in your browser: {url}"
+        if browser
+        else f"Precision Farm is running. Open {url} in your browser."
+    )
+    return (
+        f"{first}\n"
+        "Leave this window open while you use it. Close it (or press Ctrl+C) to stop."
+    )
+
+
 def already_running(port: int) -> bool:
     """Is Precision Farm itself the thing on `port`? (Asks its /config.)"""
     import json
@@ -984,7 +1037,9 @@ def main(argv: list[str] | None = None) -> int:
         theme=theme(),
         css_paths=[Path(str(files("farm_web") / "static" / "theme.css"))],
         css=EXAMPLE_ICONS_CSS,
+        quiet=True,  # Gradio's own lines are for developers; ours follows
     )
+    print(started_message(args.port, browser=not args.no_browser))
     add_history_route(app.app, args.audit_log)
     try:
         app.block_thread()  # the first Ctrl+C closes the server

@@ -23,7 +23,12 @@ tested is in [VERIFICATION.md](VERIFICATION.md).
 writes a file that runs `uv run --project web farm-web` in this folder with uv's
 full path: `~/Desktop/Precision Farm.command` on Mac, `Precision Farm.bat` on the
 Windows desktop, and `~/.local/share/applications/precision-farm.desktop` (plus a
-copy on the desktop) on Linux. The same steps, by hand:
+copy on the desktop) on Linux. On a Mac it also gets the Precision Farm picture
+(`static/icon.png`, drawn by `scripts/make_icon.py`, set with `osascript`). The
+main page offers the same button when there's no icon, or **Update the desktop
+icon** when the file differs from today's `launcher.script()`. `farm-web` starts
+Gradio with `quiet=True` and prints one plain line instead (`started_message`).
+The same steps, by hand:
 
 ```bash
 # Every project's add-ons (the web app's are already there); after this,

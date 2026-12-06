@@ -203,9 +203,11 @@ opens straight onto the question box. If something stops working later
 doing.
 
 **Opening it again another day:** at the bottom of the setup screen, click
-**Add a desktop icon**. Next time, double-click **Precision Farm** on your
-desktop (on Linux, it's also in your apps list). A terminal window opens
-first; leave it open while you use the app. Without the icon, repeat steps
+**Add a desktop icon** (missed it? the same button is at the bottom of the
+main page). Next time, double-click **Precision Farm** on your desktop (on
+Linux, it's also in your apps list). A small window opens first and says
+"Precision Farm is open in your browser"; leave it open while you use the
+app, and close it to stop. Without the icon, repeat steps
 2, 5 and 6 of Step 1 (skip installing uv: that's once). The setup screen
 also shows how, under **How to open Precision Farm again next time**.
 
