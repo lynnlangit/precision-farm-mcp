@@ -62,5 +62,7 @@ jobs:
           uv run --project host farm-ingest --auto-approve-synthetic-only --data-dir data/synthetic-clean --confirm-store data/confirmed_mappings_clean.json
       - name: host tests that don't call the model
         run: uv run --project host pytest -q -n 4 host/tests -m "not eval_nl and not ollama"
+      - name: web app tests (no browser)
+        run: uv run --project web pytest -q web/tests
       - name: architecture doc matches servers/
         run: uv run --project core pytest -q docs/test_architecture_doc.py

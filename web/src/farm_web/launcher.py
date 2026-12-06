@@ -121,9 +121,11 @@ def create(system: str | None = None, desktop: Path | None = None) -> str:
     # newline="" keeps the Windows file's \r\n as written.
     path.write_text(text, encoding="utf-8", newline="")
     path.chmod(0o755)
-    if system == "mac":
+    if system == "mac" and shutil.which("xattr"):
         # A file this app writes shouldn't be marked as downloaded, but if
         # it is, the Mac would refuse to open it with a scary warning.
+        # (xattr is on every Mac; the check lets the Mac icon be written
+        # and tested on Linux and Windows too.)
         subprocess.run(
             ["xattr", "-d", "com.apple.quarantine", str(path)], capture_output=True, check=False
         )
