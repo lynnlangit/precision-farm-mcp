@@ -42,6 +42,8 @@ flowchart TD
     Checks -->|"only if every check passes"| Answer
     Checks --> Records["Records behind the answer<br/>field-registry records_behind, web app only —<br/>fetched after the checks, never seen by Gemma"]
     Records --> Answer
+    Checks --> FarmMap["Farm map<br/>field-registry field_map, web app only —<br/>drawn by code after the checks, never seen by Gemma"]
+    FarmMap --> Answer
 ```
 
 Gemma touches a question at exactly two points: parsing it into a
@@ -122,6 +124,8 @@ sequenceDiagram
     H->>H: Write every step to the audit log (the terminal also adds a "therefore" line, the web card does not)
     H->>S: Which files, tabs and rows did that lookup read? (field-registry records_behind)
     S-->>H: One entry per file or spreadsheet tab (never shown to the AI or the checks)
+    H->>S: Field outlines, yield grid and profit by season for the map (field-registry field_map)
+    S-->>H: Map data, drawn by the web app's code (never shown to the AI or the checks)
     H-->>W: Answer + checks + numbers + source + the records list
     W-->>G: Answer with farm badge, "How we checked it" and<br/>"The numbers behind it" (with "Show the records") folded to one line each (checks open if one failed)
 
@@ -167,6 +171,7 @@ What each piece is and where it lives. What growers see is in
 | Grower web app (`farm-web`) | Built | `web/`. Thin Gradio layer over `farm_host.cli.answer_question`, so it can't drift from the CLI or evals. Local only unless `--lan` |
 | Persistent servers | Built | `host/server_pool.py`. Six servers start once (about 7 s), then about 0.2 s per lookup. Restart the app after regenerating data |
 | Farm picker | Built | `host/farms.py`. Farm 1 = `data/synthetic-clean` (clean), Farm 2 = `data/synthetic` (messy); one server pool per farm via `FARM_DATA_DIR`/`FARM_CONFIRM_STORE` |
+| Farm map | Built | `core/field_map.py`, `web/farmmap.py`. Field outlines from the boundary files (bounding boxes, normalized to lon/lat on ingest), the asked-about field's yield-monitor grid and profit by season; inline SVG, no basemap, works offline. Clicking a field or a year asks a question. Fetched after the checks, never shown to the AI |
 | "Show the records" | Built | `core/records_behind.py`, `host/records.py`. Files, tabs and rows behind each answer; fetched after the checks, never shown to the AI. File formats: [YOUR_RECORDS.md](YOUR_RECORDS.md) |
 | Follow-ups | Built | `host/followups.py`. Only the last verified answer's field, season and question type carry over |
 | Template-first narration (`narrate_verified`) | Built | `model/narrator.py`, `model/verification.py`. Template sentence leads; one AI try (`max_attempts=1`), kept only if all 9 checks pass |

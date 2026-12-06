@@ -134,6 +134,20 @@ async def test_records_behind_lists_the_files_through_mcp():
     assert unknown["code"] == "not_found"
 
 
+async def test_field_map_through_mcp():
+    async with MCPFleet(["field-registry"]) as fleet:
+        farm = (await fleet.call("field-registry", "field_map")).data
+        one = (await fleet.call(
+            "field-registry", "field_map", field_name="Marginal Eighty", season=2024
+        )).data
+        unknown = (await fleet.call("field-registry", "field_map", field_name="Back Forty")).data
+    assert farm["season"] == 2025 and farm["selected"] is None and len(farm["fields"]) == 11
+    assert one["selected"]["name"] == "Marginal Eighty" and one["season"] == 2024
+    assert one["selected"]["yield"]["point_count"] > 0
+    assert len(one["selected"]["seasons"]) == 10
+    assert unknown["code"] == "not_found"
+
+
 async def test_yield_reconciliation_matches_direct():
     direct = reconcile_yield_vs_scale(DIRECT_SNAPSHOT.con)
     match = next(r for r in direct if r.field_name == "Coulee Field" and r.season == 2021)

@@ -437,3 +437,38 @@ def test_east_80_shows_the_ai_sentence_withheld(box):
     box.idle()
     playwright_api.expect(box.answer).to_contain_text("AI sentence withheld")
     assert len(box.sent()) == 1
+
+
+# --- The farm map ---------------------------------------------------------------
+
+MAP_FIELD = "Was Marginal Eighty a bad field or just a bad year?"
+MAP_SEASON = "Is any part of Marginal Eighty losing money in 2024?"
+
+
+def test_the_whole_farm_is_on_the_map_before_any_question(box):
+    fields = box.page.locator("#pf-map .pf-map-field")
+    playwright_api.expect(fields.first).to_be_visible(timeout=ANSWER_TIMEOUT_MS)
+    assert fields.count() == 11  # every field in the latest boundary file
+    assert box.page.locator("#pf-map .pf-map-selected").count() == 0
+    assert box.sent() == []  # drawing the map asks nothing
+
+
+def test_clicking_a_field_asks_about_it_once(box):
+    field = box.page.locator('#pf-map .pf-map-field[data-ask*="Marginal Eighty"]')
+    field.wait_for(timeout=ANSWER_TIMEOUT_MS)
+    field.click()
+    box.settle()
+    assert [r["question"] for r in box.sent()] == [MAP_FIELD]
+    assert box.text.input_value() == MAP_FIELD  # the box shows what was asked
+    playwright_api.expect(box.page.locator("#pf-map .pf-map-selected")).to_have_count(1)
+    playwright_api.expect(box.answer.locator(".pf-season")).to_have_count(10)
+
+
+def test_clicking_a_year_asks_about_that_season_once(box):
+    box.page.locator('#pf-map .pf-map-field[data-ask*="Marginal Eighty"]').click()
+    box.settle()
+    box.sent()
+    box.answer.locator('.pf-season[data-ask*="2024"]').click()
+    box.settle()
+    assert [r["question"] for r in box.sent()] == [MAP_SEASON]
+    playwright_api.expect(box.page.locator("#pf-map .pf-eyebrow")).to_contain_text("2024")

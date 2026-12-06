@@ -25,7 +25,7 @@ from pathlib import Path  # noqa: E402
 import gradio as gr  # noqa: E402
 
 from farm_core.audit import AuditLog  # noqa: E402
-from farm_host.cli import DEFAULT_AUDIT_LOG, AnswerResult, answer_question  # noqa: E402
+from farm_host.cli import DEFAULT_AUDIT_LOG, AnswerResult, answer_question, fetch_field_map  # noqa: E402
 from farm_host.examples import EXAMPLES, EXAMPLES_LABEL  # noqa: E402 -- shared with the "What can I ask?" answer
 from farm_host.farms import DEFAULT_FARM, FARMS  # noqa: E402
 from farm_host.followups import MAX_SUGGESTIONS, next_context, suggest_followups  # noqa: E402
@@ -39,6 +39,7 @@ from farm_host.preflight_cli import (  # noqa: E402
 
 from . import __version__  # noqa: E402
 from .banner import BANNER_HTML  # noqa: E402
+from .farmmap import MAP_CLICK_JS, map_card_html  # noqa: E402
 from .history import HISTORY_PATH, history_link_html, history_page, new_session_id  # noqa: E402
 from .icons import EXAMPLE_ICONS, label_icons_css  # noqa: E402
 from farm_model.narrator import DEFAULT_MODEL  # noqa: E402
@@ -154,6 +155,16 @@ class FarmPools:
             if farm_key not in self._pools:
                 self._pools[farm_key] = self._factory(FARMS[farm_key])
             return self._pools[farm_key]
+
+    def farm_map(self, farm_key: str) -> str:
+        """The whole-farm map card (nothing selected), for the page before
+        the first answer, after New subject, and beside a refusal. Waits for
+        the farm's servers; the placeholder card if they can't be reached."""
+        try:
+            data = self.get(farm_key).run(lambda fleet: fetch_field_map(fleet))
+        except Exception:  # noqa: BLE001 -- the map is extra
+            data = None
+        return map_card_html(data)
 
     def warm(self, farm_key: str) -> None:
         """Start that farm's servers in the background, if not started yet."""
@@ -281,6 +292,7 @@ def make_ask(
                 *_panels(empty_view(), answered=False),
                 _context_dump(context),
                 *_followup_updates([]),
+                pools.farm_map(farm.key),
             )
         try:
             # Runs on the pool's event loop, against servers that are already
@@ -310,10 +322,18 @@ def make_ask(
             )
         new_context = next_context(result, context)
         view = with_farm(with_subject(build_view(result), new_context), farm)
+        # The map beside the answer: the asked-about field picked out, or
+        # the whole farm when the answer has no map of its own (a refusal).
+        map_html = (
+            map_card_html(result.field_map)
+            if result.field_map
+            else pools.farm_map(farm.key)
+        )
         return (
             *_panels(view),
             _context_dump(new_context),
             *_followup_updates(suggest_followups(result)),
+            map_html,
         )
 
     return ask
@@ -331,8 +351,11 @@ def build_app(
         top_status, bottom_html = status_panels()
         status_top = gr.HTML(top_status)
 
-        with gr.Row(equal_height=False):
-            with gr.Column(scale=5, min_width=320):
+        # The question across the top; under it the farm map (the picture
+        # first) and the answer beside it, the way CellGemma puts the cell in
+        # the middle and the text around it.
+        with gr.Row(equal_height=False, elem_classes="pf-ask-row"):
+            with gr.Column(scale=3, min_width=240):
                 gr.HTML('<p class="pf-h">Whose records?</p>')
                 farm_picker = gr.Radio(
                     choices=[(f.label, f.key) for f in FARMS.values()],
@@ -341,22 +364,32 @@ def build_app(
                     container=False,
                     elem_classes="pf-farm-picker",
                 )
-                gr.HTML('<p class="pf-h" style="margin-top:14px">Ask a question</p>')
+            with gr.Column(scale=7, min_width=320):
+                gr.HTML('<p class="pf-h">Ask a question</p>')
                 # One line that grows to four: Enter asks, Shift+Enter starts a
                 # new line. (With lines=2, Gradio made Enter a new line and
                 # Shift+Enter send -- the opposite of every chat box.)
-                question = gr.Textbox(
-                    show_label=False,
-                    placeholder=f"e.g. {EXAMPLES[0][1][0]}",
-                    lines=1,
-                    max_lines=4,
-                    autofocus=True,
-                    elem_id="pf-question",
-                )
-                ask_btn = gr.Button(ASK_LABEL, variant="primary", elem_id="pf-ask")
+                with gr.Row(equal_height=True, elem_classes="pf-question-row"):
+                    question = gr.Textbox(
+                        show_label=False,
+                        placeholder=f"e.g. {EXAMPLES[0][1][0]}",
+                        lines=1,
+                        max_lines=4,
+                        autofocus=True,
+                        scale=4,
+                        elem_id="pf-question",
+                    )
+                    ask_btn = gr.Button(
+                        ASK_LABEL, variant="primary", scale=1, min_width=170, elem_id="pf-ask"
+                    )
                 # Pressed through "New subject" in the answer card (see
                 # NEW_SUBJECT_JS); never shown itself.
                 clear_btn = gr.Button("Clear", elem_id="pf-clear", elem_classes="pf-hidden")
+                # A click on the map or the season strip lands here (see
+                # farmmap.MAP_CLICK_JS); never shown.
+                map_pick = gr.Textbox(elem_id="pf-map-pick", elem_classes="pf-hidden",
+                                      show_label=False, container=False)
+                map_go = gr.Button("Ask from map", elem_id="pf-map-go", elem_classes="pf-hidden")
                 example_buttons: list[tuple[gr.Button, str]] = []
                 # One folded row holds the question types; each type folds
                 # again over its questions.
@@ -373,7 +406,10 @@ def build_app(
                                 for q in qs:
                                     b = gr.Button(q, size="sm", elem_classes="pf-example")
                                     example_buttons.append((b, q))
-            with gr.Column(scale=7, min_width=340):
+        with gr.Row(equal_height=False):
+            with gr.Column(scale=6, min_width=340):
+                farm_map = gr.HTML(map_card_html(None), elem_id="pf-map")
+            with gr.Column(scale=5, min_width=320):
                 answer = gr.HTML(empty.answer_html, elem_id="pf-answer")
                 followup_heading = gr.HTML(
                     '<p class="pf-eyebrow" style="margin-top:12px">Ask next</p>'
@@ -401,7 +437,7 @@ def build_app(
         # the same question again repeats it exactly (see context_for).
         last_ask = gr.State(None)
         panels = [answer, checks, figures, details_row]
-        outputs = [*panels, context_state, followup_heading, *followup_buttons, last_ask]
+        outputs = [*panels, context_state, followup_heading, *followup_buttons, farm_map, last_ask]
         inputs = [question, context_state, farm_picker, last_ask]
         tickets = SessionTickets()
 
@@ -492,11 +528,14 @@ def build_app(
         for b in followup_buttons:
             # The button's own label is the question it asks.
             ask_chain(b.click, fill=lambda label: label, fill_inputs=b, fill_outputs=question)
+        # A field on the map, or a year on the season strip: its question,
+        # put in the box by the page script, asked like an example.
+        ask_chain(map_go.click, fill=lambda q: q, fill_inputs=map_pick, fill_outputs=question)
 
         # Registered after every ask above, so it cancels all of them.
         others = [c for c in ask_controls if c is not question]
 
-        def clear(request: gr.Request):
+        def clear(farm_key: str | None, request: gr.Request):
             tickets.bump(request.session_hash or "")
             busy.release(request.session_hash or "")
             unlocked = dict(zip(map(id, ask_controls), unlock()))
@@ -505,18 +544,22 @@ def build_app(
                 *_panels(empty_view(), answered=False),
                 None,
                 *_followup_updates([]),
+                pools.farm_map(_farm_key(farm_key)),
                 None,
                 *(unlocked[id(c)] for c in others),
             )
 
         clear_btn.click(
             clear,
+            inputs=[farm_picker],
             outputs=[question, *outputs, *others],
             cancels=ask_events,
             queue=False,
         )
         status_bottom = gr.HTML(bottom_html)
         app.load(status_panels, outputs=[status_top, status_bottom])
+        # The whole farm, as soon as its records are loaded.
+        app.load(lambda k: pools.farm_map(_farm_key(k)), inputs=[farm_picker], outputs=[farm_map])
 
         gr.HTML(
             f'<p class="pf-muted" style="text-align:center;margin-top:8px">'
@@ -617,7 +660,7 @@ def main(argv: list[str] | None = None) -> int:
         share=False,
         inbrowser=not args.no_browser,
         footer_links=[],
-        head=NEW_SUBJECT_JS,
+        head=NEW_SUBJECT_JS + MAP_CLICK_JS,
         ssr_mode=False,
         theme=theme(),
         css_paths=[Path(str(files("farm_web") / "static" / "theme.css"))],

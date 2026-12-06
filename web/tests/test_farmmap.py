@@ -1,0 +1,85 @@
+"""The farm map beside every answer (farm_web.farmmap): drawn by code from
+the field_map lookup, every field and year a click-to-ask link."""
+
+import re
+
+from farm_web.farmmap import (
+    EMPTY_MAP_HTML,
+    field_question,
+    map_card_html,
+    season_question,
+    season_strip_html,
+)
+
+
+def _box(name, lon, lat, acres=100.0, crop="corn"):
+    return {"name": name, "acres": acres, "crop": crop, "min_lon": lon, "max_lon": lon + 0.01,
+            "min_lat": lat, "max_lat": lat + 0.006, "source_crs": "EPSG:4326"}
+
+
+FIELDS = [
+    _box("Marginal Eighty", -97.85, 47.35, 165.5, "soybean"),
+    _box("Coulee Field", -97.83, 47.35),
+    _box("South 160 North", -97.85, 47.33, 41.3),
+]
+
+
+def _map(selected=None):
+    return {"season": 2025, "fields": FIELDS, "selected": selected}
+
+
+def _selected(lost=(True,) * 3, yield_grid=True):
+    grid = {"rows": 2, "cols": 2, "cells": [[35.0, None], [40.0, 42.0]], "point_count": 30,
+            "points_outside": 0, "empty_cells": 1, "min": 35.0, "max": 42.0}
+    return {
+        "name": "Marginal Eighty", "season": 2025, "crop": "soybean", "acres": 165.5,
+        "yield": grid if yield_grid else None,
+        "seasons": [{"season": 2023 + i, "profit": -100.0 if lo else 50.0,
+                     "profit_per_acre": -1.0 if lo else 0.5, "lost_money": lo}
+                    for i, lo in enumerate(lost)],
+    }
+
+
+def test_every_field_is_drawn_and_asks_about_itself():
+    html = map_card_html(_map())
+    assert html.count('class="pf-map-field') == len(FIELDS)
+    for f in FIELDS:
+        assert f'data-ask="{field_question(f["name"])}"' in html
+    assert "2025 boundary file" in html and "not by the AI" in html
+    assert "pf-map-selected" not in html
+
+
+def test_the_asked_about_field_shows_its_yield_grid():
+    html = map_card_html(_map(_selected()))
+    assert html.count("pf-map-selected") == 1
+    assert html.count("bu/ac</title>") == 3  # three filled squares
+    assert "Too few yield readings here" in html  # and one left grey
+    assert "1 grey square had too few readings" in html
+    assert "2025 soybean yield" in html
+
+
+def test_a_field_without_yield_readings_says_so():
+    html = map_card_html(_map(_selected(yield_grid=False)))
+    assert "No yield monitor readings for Marginal Eighty in 2025" in html
+
+
+def test_nothing_to_draw_shows_the_placeholder():
+    assert map_card_html(None) == EMPTY_MAP_HTML
+    assert map_card_html({"season": 2025, "fields": [], "selected": None}) == EMPTY_MAP_HTML
+
+
+def test_the_season_strip_marks_losses_and_asks_about_each_year():
+    html = season_strip_html(_map(_selected(lost=(True, False, True))))
+    assert html.count("pf-season-loss") == 2 and html.count("pf-season-profit") == 1
+    assert "lost money in 2 of 3" in html
+    for season in (2023, 2024, 2025):
+        assert f'data-ask="{season_question("Marginal Eighty", season)}"' in html
+    assert len(re.findall(r"pf-season-current", html)) == 1
+    assert season_strip_html(_map()) == "" and season_strip_html(None) == ""
+
+
+def test_names_are_escaped():
+    odd = [_box('Back <40> "lot"', -97.85, 47.35)]
+    html = map_card_html({"season": 2025, "fields": odd, "selected": None})
+    assert "<40>" not in html and "&lt;40&gt;" in html
+

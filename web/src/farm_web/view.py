@@ -22,6 +22,7 @@ from farm_host.followups import TOPIC_LABELS, resolved_label
 from farm_model.query_schema import FollowUpContext
 
 from .icons import EXAMPLE_ICONS, icon_svg
+from .farmmap import season_strip_html
 
 # The checks a model-written sentence must pass before a grower sees it, in
 # the order the narrator runs them. Labels are plain language on purpose:
@@ -411,6 +412,7 @@ def _answer_html(result: AnswerResult) -> str:
         '<div class="pf-answer">',
         resolved,
         '<p class="pf-eyebrow">Your answer</p>',
+        season_strip_html(result.field_map),
         '<div class="pf-line pf-line-verified">',
         f'<span class="pf-tag pf-tag-verified">{icon_svg("calculator")}Calculated from your records</span>',
         f'<p class="pf-lead">{escape(n.lead)}</p>',

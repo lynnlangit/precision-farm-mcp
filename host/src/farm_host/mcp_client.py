@@ -68,6 +68,10 @@ DETERMINISTIC_STRING_FIELDS = frozenset(
         "tab",
         "count_text",
         "which",
+        # field-registry.field_map: boundary-file field names and the CRS
+        # code each season's file declared. Drawn on the map, never narrated.
+        "name",
+        "source_crs",
     }
 )
 
