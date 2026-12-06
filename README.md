@@ -31,24 +31,22 @@ record checks catch them.
 
 ## Quick start
 
-Needs [uv](https://astral.sh/uv) and [Ollama](https://ollama.com). The
-[Farmer Guide](docs/FARMER_GUIDE.md) explains each step.
+Three steps in a terminal; the [Farmer Guide](docs/FARMER_GUIDE.md)
+explains each one.
 
 ```bash
-ollama pull gemma3:4b
-
-# Farm 2 (messy records): generate, then confirm each name and mapping once
-uv run --project generator python -m farm_data_gen.cli --seed 42 --out data/synthetic
-uv run --project host farm-ingest
-
-# Farm 1 (clean records): generate and auto-approve (example data only)
-uv run --project generator python -m farm_data_gen.cli --seed 42 --clean --out data/synthetic-clean
-uv run --project host farm-ingest --auto-approve-synthetic-only \
-  --data-dir data/synthetic-clean --confirm-store data/confirmed_mappings_clean.json
-
-uv run --project host farm-preflight   # checks everything above
-uv run --project web farm-web          # opens http://127.0.0.1:7860
+curl -LsSf https://astral.sh/uv/install.sh | sh     # 1. install uv (Windows: see the guide)
+git clone https://github.com/lynnlangit/precision-farm-mcp.git && cd precision-farm-mcp   # 2. get the code
+uv run --project web farm-web                       # 3. open the app at http://127.0.0.1:7860
 ```
+
+The page does the rest, one button at a time, with a progress bar: install
+the tools (one click, asks first; the only download besides the model), start
+[Ollama](https://ollama.com) (or a link to install it) and download the AI
+model, while the example farm gets ready by itself, offline. Optional afterwards:
+make Farm 2's messy records and answer its questions, to see how real
+records are onboarded. The terminal commands for each step are in
+[docs/DEVELOPER.md](docs/DEVELOPER.md#setup-from-the-terminal).
 
 **What v1 doesn't do:** no yield prediction, no recommendations, no crop
 simulation, no satellite or drone imagery. It looks back at your records

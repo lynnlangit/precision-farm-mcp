@@ -18,7 +18,7 @@ Each example farm has its own folder inside the project folder:
 |---|---|
 | Farm 1 (clean records) | `data/synthetic-clean/` |
 | Farm 2 (messy records) | `data/synthetic/` |
-| Your own farm | Put your files in `data/synthetic/` in place of Farm 2's ([Step 2 of the Farmer Guide](FARMER_GUIDE.md#step-2-load-your-own-farms-data)) |
+| Your own farm | Put your files in `data/synthetic/` in place of Farm 2's ([Step 3 of the Farmer Guide](FARMER_GUIDE.md#step-3-load-your-own-farms-data)) |
 
 Inside each folder:
 
@@ -125,4 +125,4 @@ farms' files are a complete working example of every row above: when a
 heading is unclear, open the same file in `data/synthetic-clean/`.
 
 Once your files are in place, run `farm-ingest` and then `farm-web`, as
-described in [Step 2 of the Farmer Guide](FARMER_GUIDE.md#step-2-load-your-own-farms-data).
+described in [Step 3 of the Farmer Guide](FARMER_GUIDE.md#step-3-load-your-own-farms-data).

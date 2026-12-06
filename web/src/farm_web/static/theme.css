@@ -346,3 +346,95 @@ details.pf-line-withheld .pf-checks li { color: var(--pf-loss); border-bottom: 0
 .pf-records { margin: 4px 0 10px; }
 .pf-records summary { cursor: pointer; font-weight: 600; color: var(--pf-ink); }
 .pf-records .pf-table td:first-child { overflow-wrap: anywhere; }
+
+/* ---------- first-run setup ---------- */
+.pf-setup-view { max-width: 720px; margin: 8px auto 0 !important; }
+.pf-setup-h { font-family: var(--pf-serif); font-size: 1.6rem; color: var(--pf-ink); margin: 4px 0 2px; }
+.pf-setup-sub { margin-bottom: 10px; }
+.pf-setup-bar, .pf-step-bar {
+  height: 8px; border-radius: 999px; background: var(--pf-card-edge); overflow: hidden;
+}
+.pf-setup-bar > span, .pf-step-bar > span {
+  display: block; height: 100%; background: var(--pf-verified); border-radius: 999px;
+  transition: width 0.4s ease;
+}
+.pf-step-bar { height: 5px; margin-top: 6px; max-width: 360px; }
+.pf-step-bar > span { background: var(--pf-wheat); }
+.pf-step-bar-busy > span { width: 30%; animation: pf-busy 1.2s ease-in-out infinite; }
+@keyframes pf-busy { 0% { margin-left: -30%; } 100% { margin-left: 100%; } }
+.pf-steps { list-style: none; padding: 0; margin: 16px 0 6px; }
+.pf-step {
+  display: flex; gap: 12px; align-items: flex-start; padding: 10px 12px;
+  border-radius: 12px; margin-bottom: 4px;
+}
+.pf-step-icon {
+  flex: 0 0 28px; height: 28px; border-radius: 50%; display: flex; align-items: center;
+  justify-content: center; font-weight: 700; font-size: 0.9rem;
+  border: 2px solid var(--pf-card-edge); color: var(--pf-ink-soft);
+}
+.pf-step-body { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.pf-step-title { font-weight: 600; color: var(--pf-ink); }
+.pf-step-detail { color: var(--pf-ink-soft); font-size: 0.92rem; }
+.pf-step-detail a { color: var(--pf-model); font-weight: 600; }
+.pf-step-done .pf-step-icon { background: var(--pf-verified); border-color: var(--pf-verified); color: var(--pf-paper); }
+.pf-step-done .pf-step-title { color: var(--pf-ink-soft); font-weight: 500; }
+.pf-step-next, .pf-step-running { background: var(--pf-card); box-shadow: 0 0 0 2px var(--pf-wheat) inset; }
+.pf-step-next .pf-step-icon, .pf-step-running .pf-step-icon { border-color: var(--pf-wheat); color: var(--pf-wheat-deep); }
+.pf-step-running .pf-step-icon { border-top-color: transparent; animation: pf-spin 0.9s linear infinite; }
+@keyframes pf-spin { to { transform: rotate(360deg); } }
+.pf-step-waiting { opacity: 0.6; }
+.pf-step-failed { background: var(--pf-warn-bg); }
+.pf-step-failed .pf-step-icon { border-color: var(--pf-loss); color: var(--pf-loss); }
+.pf-step-failed .pf-step-detail { color: var(--pf-warn); }
+.pf-step-warn { display: block; color: var(--pf-warn); font-size: 0.92rem; margin-top: 0.2rem; }
+.pf-question-card {
+  background: var(--pf-card); border: 1px solid var(--pf-card-edge); border-radius: 14px;
+  padding: 14px 18px; margin-top: 6px;
+}
+.pf-q-title { font-size: 1.15rem; font-weight: 600; color: var(--pf-ink); margin: 2px 0 6px; }
+.pf-q-proposal { margin: 0; color: var(--pf-ink); }
+.pf-q-warn {
+  margin: 8px 0 0; padding: 6px 10px; border-radius: 8px;
+  background: var(--pf-warn-bg); color: var(--pf-warn); font-size: 0.95rem;
+}
+.pf-setup-intro { color: var(--pf-ink); margin: 2px 0 8px; line-height: 1.45; }
+/* Sized like the Farm 1 choice beside it, not a full-width button. */
+button.pf-messy-link {
+  align-self: flex-start !important; width: fit-content !important; min-width: 0 !important;
+  flex: 0 0 auto !important; margin-top: 6px; padding: 6px 12px !important;
+  border-radius: 6px !important; font-size: 16px !important; font-weight: 600 !important;
+  color: var(--pf-ink) !important; white-space: pre-line; line-height: 1.3; text-align: left;
+}
+
+/* ---------- step-by-step help under each setup step ---------- */
+.pf-help { margin-top: 6px; }
+.pf-help > summary, .pf-help-other > summary {
+  cursor: pointer; color: var(--pf-model); font-size: 0.92rem; font-weight: 600;
+}
+.pf-help-steps { margin: 6px 0 4px; padding-left: 1.3em; color: var(--pf-ink); font-size: 0.95rem; line-height: 1.5; }
+.pf-help-steps li { margin-bottom: 6px; }
+.pf-help-steps a { color: var(--pf-model); font-weight: 600; }
+.pf-help-os { margin: 8px 0 0; font-size: 0.85rem; font-weight: 700; color: var(--pf-ink-soft); text-transform: uppercase; letter-spacing: 0.04em; }
+.pf-help-other { margin-top: 4px; }
+.pf-help kbd {
+  font-family: inherit; font-size: 0.85em; padding: 1px 6px; border-radius: 4px;
+  border: 1px solid var(--pf-card-edge); background: var(--pf-paper); white-space: nowrap;
+}
+.pf-cmd { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 2px 0; }
+.pf-cmd code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.85em;
+  padding: 2px 8px; border-radius: 6px; background: var(--pf-paper); border: 1px solid var(--pf-card-edge);
+  word-break: break-all;
+}
+.pf-copy {
+  font-size: 0.8rem; font-weight: 600; padding: 2px 10px; border-radius: 6px; cursor: pointer;
+  border: 1px solid var(--pf-card-edge); background: var(--pf-card); color: var(--pf-ink);
+}
+.pf-copy:hover { border-color: var(--pf-wheat); }
+.pf-help a, .pf-step-detail a { padding: 0 !important; }
+
+/* Desktop icon offer, under the setup steps */
+.pf-launcher { align-items: center; gap: 0.6rem; margin-top: 0.4rem; flex-wrap: nowrap; }
+.pf-launcher > * { flex: 0 1 auto !important; min-width: 0 !important; }
+.pf-launcher-note { margin: 0; color: var(--pf-ink-soft); font-size: 0.92rem; }
+#pf-launcher { flex: 0 0 auto !important; width: auto !important; }
