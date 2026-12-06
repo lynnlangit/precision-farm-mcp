@@ -18,6 +18,7 @@ from farm_core.server_support import (
     provenance as _provenance,
     snapshot as _snapshot,
 )
+from farm_core import field_map as _field_map
 from farm_core import records_behind as _records
 
 mcp = FastMCP("field-registry")
@@ -154,6 +155,58 @@ def records_behind(
     )
     return RecordsBehindResult(
         records=[SourceRecord(**r) for r in records], provenance=SnapshotProvenance(**_provenance())
+    ).model_dump()
+
+
+class FieldOutline(BaseModel):
+    name: str
+    acres: float
+    crop: str
+    min_lon: float
+    max_lon: float
+    min_lat: float
+    max_lat: float
+    source_crs: str
+
+
+class FieldMapResult(BaseModel):
+    season: int
+    fields: list[FieldOutline]
+    selected: dict[str, Any] | None
+    provenance: SnapshotProvenance
+
+
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+@_confirmation_guarded
+def field_map(field_name: str | None = None, season: int | None = None) -> dict:
+    """The farm map for the grower web app: every field's outline (lon/lat
+    bounding box, whatever CRS its boundary file used) in one season, and
+    for one field its yield-monitor readings averaged into a grid and its
+    profit per acre in every season it was farmed. For drawing only: the
+    narrator never sees it.
+
+    Args:
+        field_name: One field (any spelling the records used), or omit for the whole farm.
+        season: Season year, or omit for the field's latest season (the
+            farm's latest season when no field is given).
+
+    Returns:
+        {"season", "fields": [{"name", "acres", "crop", "min_lon", "max_lon",
+        "min_lat", "max_lat", "source_crs"}, ...], "selected": {"name",
+        "season", "crop", "acres", "seasons": [...], "yield": {...} | None} |
+        None, "provenance": {...}}, or {"error": "...", "code": "not_found"}.
+    """
+    snap = _snapshot()
+    try:
+        data = _field_map.field_map(snap, field_name=field_name, season=season)
+    except _records.UnknownField as e:
+        return {"error": str(e), "code": "not_found"}
+    _audit_log().log("tool_executed", tool="field_map", field_name=field_name, season=season)
+    return FieldMapResult(
+        season=data["season"],
+        fields=[FieldOutline(**f) for f in data["fields"]],
+        selected=data["selected"],
+        provenance=SnapshotProvenance(**_provenance()),
     ).model_dump()
 
 

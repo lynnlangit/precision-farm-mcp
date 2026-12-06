@@ -126,6 +126,10 @@ class AnswerResult:
     # Set only for a "What can I ask?" question: (question type, one example)
     # pairs, written by code. ok is True, nothing was looked up or checked.
     capabilities: tuple[tuple[str, str], ...] | None = None
+    # The farm map drawn beside the answer (web app only): field outlines,
+    # the asked-about field's yield grid and profit by season, from
+    # field-registry.field_map. Drawn by code; never seen by the narrator.
+    field_map: dict | None = None
 
 
 async def _fetch_records(fleet: MCPFleet, tool: str, args: dict, payload: dict) -> list[dict] | None:
@@ -140,6 +144,34 @@ async def _fetch_records(fleet: MCPFleet, tool: str, args: dict, payload: dict) 
     if "error" in data:
         return None
     return data.get("records")
+
+
+async def fetch_field_map(
+    fleet: MCPFleet, field_name: str | None = None, season: int | None = None
+) -> dict | None:
+    """The farm map for the web app, or None if it can't be had. Best
+    effort, like the records list: an answer never depends on it."""
+    if "field-registry" not in getattr(fleet, "sessions", {}):
+        return None
+    args = {k: v for k, v in (("field_name", field_name), ("season", season)) if v is not None}
+    try:
+        data = (await fleet.call("field-registry", "field_map", **args)).data
+    except Exception:  # noqa: BLE001 -- the map is extra; the answer stands without it
+        return None
+    if "error" in data and field_name is not None:
+        # A name the map can't place: still show the farm, nothing selected.
+        return await fetch_field_map(fleet, None, season)
+    return None if "error" in data else data
+
+
+def _map_target(query: QueryObject) -> tuple[str | None, int | None]:
+    """Which field and season the map shows for a parsed question: the
+    field asked about (if any), and the one season named, or the latest of
+    several."""
+    season = query.season
+    if season is None and query.seasons:
+        season = max(query.seasons)
+    return query.field_name, season
 
 
 def _timing_field(timings: list[dict], job: str) -> dict:
@@ -348,6 +380,7 @@ async def answer_question(
     therefore = build_therefore_line(result)
     text = f"{outcome.text}\n\n{therefore}" if therefore else outcome.text
     records = await _fetch_records(fleet, tool, args, result) if fleet is not None else None
+    field_map = await fetch_field_map(fleet, *_map_target(query)) if fleet is not None else None
     return AnswerResult(
         text=text,
         ok=True,
@@ -359,6 +392,7 @@ async def answer_question(
         narration=outcome,
         therefore=therefore,
         records=records,
+        field_map=field_map,
     )
 
 

@@ -5,6 +5,7 @@
 
 :root {
   --pf-paper: #fbf7ee;
+  --pf-page: #ffffff;
   --pf-card: #ffffff;
   --pf-card-edge: #cfbc93;
   --pf-ink: #2e2219;
@@ -36,6 +37,7 @@
 
 .dark {
   --pf-paper: #17130e;
+  --pf-page: #17130e;
   --pf-card: #221c15;
   --pf-card-edge: #3a3024;
   --pf-ink: #f3ecdd;
@@ -54,7 +56,7 @@
 }
 
 body, gradio-app, .gradio-container {
-  background: var(--pf-paper) !important;
+  background: var(--pf-page) !important;
   color: var(--pf-ink);
 }
 .gradio-container { max-width: 1180px !important; margin: 0 auto !important; }
@@ -347,6 +349,53 @@ details.pf-line-withheld .pf-checks li { color: var(--pf-loss); border-bottom: 0
 .pf-records summary { cursor: pointer; font-weight: 600; color: var(--pf-ink); }
 .pf-records .pf-table td:first-child { overflow-wrap: anywhere; }
 
+/* ---------- farm map (farmmap.py) ---------- */
+.pf-map-card {
+  background: var(--pf-card); border: 1px solid var(--pf-card-edge);
+  border-top: 5px solid var(--pf-prairie);
+  border-radius: 14px; padding: 16px 18px 12px;
+}
+.pf-map-svg { width: 100%; height: auto; display: block; margin: 6px 0 4px; }
+.pf-map-box { fill: var(--pf-paper); stroke: var(--pf-card-edge); stroke-width: 1.4; }
+.pf-map-field { cursor: pointer; outline: none; }
+.pf-map-field:hover .pf-map-box, .pf-map-field:focus .pf-map-box {
+  fill: var(--pf-warn-bg); stroke: var(--pf-wheat-deep); stroke-width: 2.2;
+}
+.pf-map-name { fill: var(--pf-ink); text-anchor: middle; font-weight: 600; pointer-events: none; }
+.pf-map-acres { fill: var(--pf-ink-soft); text-anchor: middle; pointer-events: none; }
+.pf-map-nodata { fill: var(--pf-card-edge); opacity: 0.55; }
+.pf-map-outline { fill: none; stroke: var(--pf-ink); stroke-width: 3; pointer-events: none; }
+.pf-map-tag rect { fill: var(--pf-ink); }
+.pf-map-tag text { fill: var(--pf-card); font-size: 12.5px; font-weight: 700; text-anchor: middle; }
+.pf-map-legend { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 0.95rem; color: var(--pf-ink-soft); }
+.pf-map-ramp {
+  display: inline-block; width: 120px; height: 10px; border-radius: 5px;
+  background: linear-gradient(90deg, rgb(178,58,44), rgb(214,164,58), rgb(74,140,60));
+}
+.pf-map-note { margin: 4px 0 0; font-size: 0.9rem; color: var(--pf-ink-soft); }
+.pf-map-hint { margin: 6px 0 0; font-size: 0.9rem; color: var(--pf-wheat-deep); font-weight: 600; }
+.dark .pf-map-hint { color: var(--pf-wheat); }
+
+/* season strip, inside the answer card */
+.pf-season-strip { margin: 2px 0 12px; }
+.pf-season-head { margin: 0 0 6px; font-size: 0.95rem; color: var(--pf-ink-soft); }
+.pf-season-row { display: flex; gap: 4px; }
+.pf-season {
+  flex: 1 1 0; min-width: 0; height: 34px; border: 0; border-radius: 6px; cursor: pointer;
+  font: inherit; font-size: 0.72rem; font-weight: 700;
+  display: flex; align-items: flex-end; justify-content: center; padding: 0 0 3px;
+}
+.pf-season-loss { background: var(--pf-loss); }
+.pf-season-profit { background: var(--pf-verified); }
+.pf-season-row .pf-season, .pf-season-row .pf-season span { color: #ffffff !important; }
+.dark .pf-season-row .pf-season, .dark .pf-season-row .pf-season span { color: #17130e !important; }
+.pf-season:hover { filter: brightness(1.12); }
+.pf-season-current { outline: 3px solid var(--pf-ink); outline-offset: 1px; }
+.pf-season-key { margin: 6px 0 0; font-size: 0.85rem; color: var(--pf-ink-soft); display: flex; align-items: center; gap: 6px; }
+.pf-key { display: inline-block; width: 12px; height: 12px; border-radius: 3px; }
+.pf-key-loss { background: var(--pf-loss); }
+.pf-key-profit { background: var(--pf-verified); margin-left: 8px; }
+.pf-question-row { gap: 10px !important; align-items: stretch; }
 /* ---------- first-run setup ---------- */
 .pf-setup-view { max-width: 720px; margin: 8px auto 0 !important; }
 .pf-setup-h { font-family: var(--pf-serif); font-size: 1.6rem; color: var(--pf-ink); margin: 4px 0 2px; }

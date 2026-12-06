@@ -29,6 +29,11 @@ PARSES: dict[str, dict] = {
         "intent": "bad_field_or_bad_year", "field_name": "East 80"},
     "was the marginal eighty a bad field or just a bad year": {
         "intent": "bad_field_or_bad_year", "field_name": "Marginal Eighty"},
+    # What a click on the farm map asks (farmmap.field_question / season_question).
+    "was marginal eighty a bad field or just a bad year": {
+        "intent": "bad_field_or_bad_year", "field_name": "Marginal Eighty"},
+    "is any part of marginal eighty losing money in 2024": {
+        "intent": "zone_profitability", "field_name": "Marginal Eighty", "season": 2024},
     "was south 160 south a bad field or just a bad year": {
         "intent": "bad_field_or_bad_year", "field_name": "South 160 South"},
     "which fields made money in the last five years": {

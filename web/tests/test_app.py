@@ -71,7 +71,7 @@ def test_ask_carries_context_and_offers_follow_ups(monkeypatch, tmp_path):
     ask = make_ask(tmp_path / "audit.jsonl", _fake_pools(tmp_path))
 
     out = ask("Was east 80 a bad field or just a bad year?", None)
-    answer_html, _, _, _, state, heading, *buttons = out
+    answer_html, _, _, _, state, heading, *buttons, map_html = out
     assert seen == [None]  # a first question has no context
     assert state == {"field_name": "East 80", "season": None, "intent": "bad_field_or_bad_year"}
     # What a follow-up builds on is shown once, in the answer card's
@@ -88,7 +88,7 @@ def test_ask_carries_context_and_offers_follow_ups(monkeypatch, tmp_path):
     assert out[4] == state
     # The refusal card still says what's remembered, so it can be dropped.
     assert "Talking about:</span> East 80" in out[0] and "pf-newsub" in out[0]
-    assert out[5]["visible"] is False and not any(b["visible"] for b in out[6:])
+    assert out[5]["visible"] is False and not any(b["visible"] for b in out[6:-1])
 
 
 def _check(name, ok):
@@ -237,8 +237,8 @@ def test_enter_sends_and_every_way_of_asking_locks_the_controls(tmp_path):
     # it was the other way round.
     assert box.lines == 1 and box.max_lines == 4
     fns = [d.fn.__name__ for d in app.fns.values() if d.fn is not None]
-    # button, Enter, farm switch, 14 examples, 3 "Ask next" buttons
-    assert fns.count("ask_in_tab") == 2 + 1 + 14 + 3
+    # button, Enter, farm switch, 14 examples, 3 "Ask next" buttons, the map
+    assert fns.count("ask_in_tab") == 2 + 1 + 14 + 3 + 1
     # each one claims its tab first, locks the controls, and releases them after
     n = fns.count("ask_in_tab")
     assert fns.count("claim") == fns.count("lock") == fns.count("release") == n

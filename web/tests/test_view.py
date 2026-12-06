@@ -383,3 +383,13 @@ def test_unmatched_question_points_to_the_example_list():
     # Not for refusals that already say what to fix.
     html = build_view(AnswerResult(text="no", ok=False, refusal_kind="model_unreachable")).answer_html
     assert "Not sure what to ask?" not in html
+
+
+def test_the_season_strip_leads_the_answer():
+    seasons = [{"season": 2020, "profit": -5.0, "profit_per_acre": -0.1, "lost_money": True}]
+    field_map = {"season": 2020, "fields": [], "selected": {
+        "name": "East 80", "season": 2020, "seasons": seasons, "yield": None}}
+    html = build_view(_result(field_map=field_map)).answer_html
+    assert "pf-season-strip" in html
+    assert html.index("pf-season-strip") < html.index("Calculated from your records")
+    assert "pf-season-strip" not in build_view(_result()).answer_html

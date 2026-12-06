@@ -269,6 +269,7 @@ means Ollama, the model and the farms are ready (click it for the list).
 |---|---|
 | Pick the records | **Whose records?** Farm 1 or Farm 2. Switching asks the same question again, so you can compare. The first switch to Farm 2 takes a few seconds |
 | Ask | Type a question, then **Enter** or **Ask my records** (Shift+Enter for a new line). The button reads "Looking it up..." and the box locks until the answer arrives, so a question is never sent twice |
+| Use the map | Click a field on **Your farm** to ask whether it was a bad field or a bad year. After an answer, click a year in the red and green strip to ask whether any part of that field lost money that season |
 | Use an example | Open **Example questions (5 types)**, pick a type, tap a question |
 | Ask a follow-up | Type "What about East 80?" or "And in 2023?", or tap an **Ask next** button. **Talking about:** shows the field, season and question it answered. Every follow-up is looked up and checked from scratch |
 | Start over | **↺ New subject** on the Talking about line forgets the field and year and clears the answer |
@@ -277,6 +278,8 @@ Each answer has labelled parts:
 
 | Part | What it is |
 |---|---|
+| **Your farm** (map) | Every field from your boundary file. The field you asked about is picked out and coloured by what the yield monitor recorded that season, red (low) to green (high) for that field. Grey squares had too few readings. Drawn by code from your files, not by the AI |
+| **Profit by season** (strip) | One square per season the field was farmed: red lost money, green made money. Hover for the dollars per acre |
 | **Calculated from your records** (green) | Plain arithmetic on your files, written by code. Always first |
 | **Added by the AI, then checked** (blue) | At most one AI sentence, one try, shown only if it passes all 9 checks |
 | **AI sentence withheld** | The sentence failed a check. **See what it wrote** shows what it tried to say and which check stopped it; **How we checked it** opens by itself |
