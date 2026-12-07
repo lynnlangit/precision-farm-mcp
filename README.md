@@ -21,9 +21,9 @@ on your own laptop. Never a prediction, never a guess, never sent anywhere.
 
 | Part | Written by | What it means |
 |---|---|---|
-| **Your farm** (map) and **profit by season** (strip) | Code, not the AI | Every field from your boundary file; the one you asked about coloured by its yield readings, and red or green squares for each season's loss or profit. Click a field or a year to ask about it. |
+| The map, the **yield** box and **profit by season** (strip) | Code, not the AI | Every field from your boundary file, tinted by crop; the one you asked about outlined, its yield readings in a labelled box under the map, and red or green squares for each season's loss or profit. Click a field or a year to ask about it. |
 | **Calculated from your records** (green) | Code, not the AI | Plain arithmetic on your files. Always comes first. |
-| **Added by the AI, then checked** (blue) | Gemma 3 4B, running locally in Ollama | At most one sentence, one try. Shown only if it passes all 9 checks; otherwise withheld, and **See what it wrote** shows what it tried to say. |
+| **Added by the AI, then checked** (blue) | Gemma 3 4B, running locally in Ollama | At most one sentence, one try. Shown only if it passes all 9 checks; otherwise withheld, and **How we checked it** shows what it tried to say, struck out. |
 | **How we checked it** / **The numbers behind it** | Code | The 9 checks, the exact figures, and **Show the records**: every file, tab and row used, so you can check by hand. |
 
 The web app comes with two made-up North Dakota example farms: **Farm 1**

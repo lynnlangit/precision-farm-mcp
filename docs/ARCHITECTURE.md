@@ -90,7 +90,7 @@ sequenceDiagram
     end
 
     rect rgb(232, 240, 228)
-    Note over G,S: "Whose records?" picker (optional)
+    Note over G,S: Farm 1 / Farm 2 switch (optional)
     G->>W: Pick Farm 1 (clean records) or Farm 2 (messy records,<br/>listed once its records are onboarded on the setup page)
     W->>S: Start that farm's servers, the first time it is picked
     W->>W: Forget the follow-up context (it came from the other farm)
@@ -98,7 +98,7 @@ sequenceDiagram
     end
 
     Note over G,C: Asking a question
-    G->>W: Type a question and press Enter or "Ask my records",<br/>or tap an example, an "Ask next" button, or a field or year on the map
+    G->>W: Type a question and press Enter or "Ask",<br/>or tap an example, a suggested next question, or a field or year on the map
     Note over W: A map click asks, in code, the question being talked about<br/>about the clicked field (or year), or "bad field or bad year?" when there is none
     W->>W: Send it once, then lock the box and buttons ("Looking it up...") until the answer is shown
     W->>H: The question + which farm + follow-up context<br/>(last field, season, question type)

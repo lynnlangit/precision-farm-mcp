@@ -224,8 +224,8 @@ differs.
 ### Optional: see how messy records are onboarded (Farm 2)
 
 Setup only makes Farm 1. To add Farm 2, click **Optional: See how messy
-records are onboarded** when setup finishes, or **Farm 2 · messy records (See how they're
-onboarded)** under **Whose records?** in the app. It takes about
+records are onboarded** when setup finishes, or **Farm 2 · messy (see how it's
+onboarded)** beside Farm 1 in the app's top bar. It takes about
 two minutes: the page makes Farm 2's records, then asks 14 quick questions
 about what it can't be sure of, one at a time. This is the only time the
 tool asks you anything, and it's what loading your own records looks like.
@@ -269,24 +269,25 @@ means Ollama, the model and the farms are ready (click it for the list).
 
 | To | Do this |
 |---|---|
-| Pick the records | **Whose records?** Farm 1 or Farm 2. Switching asks the same question again, so you can compare. The first switch to Farm 2 takes a few seconds |
-| Ask | Type a question, then **Enter** or **Ask my records** (Shift+Enter for a new line). The button reads "Looking it up..." and the box locks until the answer arrives, so a question is never sent twice |
-| Use the map | Click a field on **Your farm** to ask the same question you just asked, about that field ("What did I put on Coulee Field in 2023?" becomes "What did I put on East 80 in 2023?"). With nothing asked yet, it asks whether the field was a bad field or a bad year. Click a year in the red and green strip to ask the same question about that year |
-| Use an example | Open **Example questions (5 types)**, pick a type, tap a question |
-| Ask a follow-up | Type "What about East 80?" or "And in 2023?", or tap an **Ask next** button. **Talking about:** shows the field, season and question it answered. Every follow-up is looked up and checked from scratch |
+| Pick the records | The **Farm 1 · clean / Farm 2 · messy** switch in the top bar. Switching asks the same question again, so you can compare. The first switch to Farm 2 takes a few seconds |
+| Ask | Type a question, then **Enter** or **Ask** (Shift+Enter for a new line). The button reads "Looking it up..." and the box locks until the answer arrives, so a question is never sent twice |
+| Use the map | Click a field on the map to ask the same question you just asked, about that field ("What did I put on Coulee Field in 2023?" becomes "What did I put on East 80 in 2023?"). With nothing asked yet, it asks whether the field was a bad field or a bad year. Click a year in the red and green strip to ask the same question about that year |
+| Use an example | Open **Example questions (5 types)**, on the right under the question box, pick a type, tap a question |
+| Ask a follow-up | Type "What about East 80?" or "And in 2023?", or tap one of the suggested questions under the answer. **Talking about:** shows the field, season and question it answered. Every follow-up is looked up and checked from scratch |
 | Start over | **↺ New subject** on the Talking about line forgets the field and year and clears the answer |
 
 Each answer has labelled parts:
 
 | Part | What it is |
 |---|---|
-| **Your farm** (map) | Every field from your boundary file. The field you asked about is picked out and coloured by what the yield monitor recorded that season, red (low) to green (high) for that field. Grey squares had too few readings. Drawn by code from your files, not by the AI |
-| **Profit by season** (strip) | One square per season the field was farmed: red lost money, green made money. Hover for the dollars per acre |
+| The map | Every field from your boundary file, tinted by the crop it grew (key under the map). The field you asked about is outlined. Drawn by code from your files, not by the AI |
+| **Yield** box (under the map) | The asked-about field's yield-monitor readings: each square is one patch of the field, red (low) to green (high) for that field. Grey squares had too few readings |
+| **Profit by season** (strip, under the sentences) | One square per season ('16 to '25) the field was farmed: red lost money, green made money. Hover for the dollars per acre |
 | **Calculated from your records** (green) | Plain arithmetic on your files, written by code. Always first |
 | **Added by the AI, then checked** (blue) | At most one AI sentence, one try, shown only if it passes all 9 checks |
-| **AI sentence withheld** | The sentence failed a check. **See what it wrote** shows what it tried to say and which check stopped it; **How we checked it** opens by itself |
+| **AI sentence withheld** | The sentence failed a check. **How we checked it** opens by itself and shows what it tried to say, struck out, and the check that stopped it; the checks it passed fold under one line |
 | **How we checked it** | The 9 checks, folded to a summary such as "All 9 passed" |
-| **The numbers behind it** | The exact figures, and **Where it came from**: the lookup used and **Show the records**, every file, tab and row behind the answer, so you can check it by hand ([how](YOUR_RECORDS.md#show-the-records-behind-an-answer)) |
+| **The numbers behind it** | The exact figures, and **Where it came from** (one more click): the lookup used and **Show the records**, every file, tab and row behind the answer, so you can check it by hand ([how](YOUR_RECORDS.md#show-the-records-behind-an-answer)) |
 
 ![Below the answer, opened: How we checked it (all 9 checks passed) and The numbers behind it (the figures and where they came from)](images/farm-web-checks.png)
 

@@ -22,7 +22,7 @@ from farm_host.followups import TOPIC_LABELS, next_context, resolved_label
 from farm_model.query_schema import FollowUpContext
 
 from .icons import EXAMPLE_ICONS, icon_svg
-from .farmmap import season_strip_html
+from .farmmap import answer_heading_html, season_strip_html
 
 # The checks a model-written sentence must pass before a grower sees it, in
 # the order the narrator runs them. Labels are plain language on purpose:
@@ -291,8 +291,7 @@ def empty_view() -> AnswerView:
     return AnswerView(
         answer_html=(
             '<div class="pf-answer pf-answer-empty">'
-            '<p class="pf-eyebrow">Your answer</p>'
-            "<p>Ask about one of your fields, or tap an example question. "
+            "<p>Click a field on the map, or type a question above. "
             "Answers come only from your own records.</p></div>"
         ),
         checks_html=_EMPTY_CHECKS,
@@ -367,8 +366,8 @@ def _capabilities_html(result: AnswerResult, resolved: str) -> str:
         f"<p>I answer {len(result.capabilities or ())} kinds of questions about your own "
         "records. One example of each:</p>"
         f'<ul class="pf-capabilities">{items}</ul>'
-        f'<p class="pf-muted">More examples are under \u201c{escape(EXAMPLES_LABEL)}\u201d, below '
-        "the Ask button. I only look back at your records: I don't predict, recommend, "
+        f'<p class="pf-muted">More examples are under \u201c{escape(EXAMPLES_LABEL)}\u201d, under '
+        "the question box. I only look back at your records: I don't predict, recommend, "
         "or explain terms.</p></div>"
     )
 
@@ -392,7 +391,7 @@ def _answer_html(result: AnswerResult) -> str:
         }.get(result.refusal_kind or "", "No answer this time")
         examples_hint = (
             '<p class="pf-examples-hint">Not sure what to ask? Open '
-            f"<strong>{escape(EXAMPLES_LABEL)}</strong> below the Ask button.</p>"
+            f"<strong>{escape(EXAMPLES_LABEL)}</strong> under the question box.</p>"
             if result.refusal_kind in _POINT_TO_EXAMPLES
             else ""
         )
@@ -411,8 +410,7 @@ def _answer_html(result: AnswerResult) -> str:
     parts = [
         '<div class="pf-answer">',
         resolved,
-        '<p class="pf-eyebrow">Your answer</p>',
-        season_strip_html(result.field_map, next_context(result, None)),
+        answer_heading_html(result.field_map),
         '<div class="pf-line pf-line-verified">',
         f'<span class="pf-tag pf-tag-verified">{icon_svg("calculator")}Calculated from your records</span>',
         f'<p class="pf-lead">{escape(n.lead)}</p>',
@@ -426,23 +424,20 @@ def _answer_html(result: AnswerResult) -> str:
             "</div>",
         ]
     elif n.rejected_texts:
-        # Folded: the blocked sentence is never part of the answer, and is
-        # shown only to someone who opens "See what it wrote".
-        failed = n.failed_checks[-1] if n.failed_checks else ()
-        reasons = "".join(
-            f'<li><span class="pf-mark" aria-hidden="true">&#10007;</span>'
-            f"{escape(_CHECK_LABELS.get(name, name))}</li>"
-            for name in failed
-        )
+        # One line: the blocked sentence is never part of the answer. What
+        # it said, and the check that stopped it, are in "How we checked
+        # it" just below, which opens by itself.
+        failed = len(set(n.failed_checks[-1])) if n.failed_checks else 1
         parts += [
-            '<details class="pf-line pf-line-withheld">',
-            '<summary><span class="pf-tag pf-tag-withheld">AI sentence withheld</span> '
-            "<span>It failed a check, so it isn't part of your answer.</span> "
-            '<span class="pf-see">See what it wrote</span></summary>',
-            f"<blockquote>{escape(n.rejected_texts[-1])}</blockquote>",
-            f'<p class="pf-muted">Stopped because:</p><ul class="pf-checks fail">{reasons}</ul>',
-            "</details>",
+            '<div class="pf-line pf-line-withheld">',
+            f'<span class="pf-tag pf-tag-withheld">{icon_svg("ai-checked")}AI sentence withheld</span>',
+            f"<p>It failed {failed} of {len(CHECKS)} checks, so it isn't part of your answer. "
+            "What it wrote is under <strong>How we checked it</strong>.</p>",
+            "</div>",
         ]
+    # Profit season by season, after the sentences: the strip shows the
+    # pattern the green sentence states.
+    parts.append(season_strip_html(result.field_map, next_context(result, None)))
     # The terminal's "Therefore:" line (result.therefore) is left off the
     # card: it restates the calculated answer, and the card's job is to show
     # growers which sentence is arithmetic and which is the AI's.
@@ -469,6 +464,30 @@ def _check_list(failed: tuple[str, ...] | list[str]) -> str:
     return '<ul class="pf-checks">' + "".join(items) + "</ul>"
 
 
+def _failed_and_passed(failed: tuple[str, ...] | list[str]) -> str:
+    """The failed checks in full, then the passed ones folded to one line."""
+    failed = tuple(failed)
+    bad = [
+        f'<li class="fail"><span class="pf-mark" aria-hidden="true">&#10007;</span>'
+        f"{escape(_CHECK_LABELS.get(name, name))}</li>"
+        for name in dict.fromkeys(failed)
+    ]
+    good = [
+        f'<li class="pass"><span class="pf-mark" aria-hidden="true">&#10003;</span>'
+        f"{escape(label)}</li>"
+        for name, label in CHECKS
+        if name not in failed
+    ]
+    out = '<ul class="pf-checks">' + "".join(bad) + "</ul>"
+    if good:
+        out += (
+            f'<details class="pf-passed"><summary>{len(good)} other check'
+            f'{"s" if len(good) != 1 else ""} passed</summary>'
+            '<ul class="pf-checks">' + "".join(good) + "</ul></details>"
+        )
+    return out
+
+
 def _checks_html(result: AnswerResult) -> str:
     n = result.narration
     if not result.ok or n is None:
@@ -490,25 +509,25 @@ def _checks_html(result: AnswerResult) -> str:
         )
         out.append(_check_list(()))
     elif n.rejected_texts:
+        # What it wrote, struck out, and only the check(s) that stopped it;
+        # the ones it passed fold away under one line.
         tries = len(n.rejected_texts)
-        out.append(
-            '<p class="pf-verdict pf-warn">The AI\'s sentence was withheld: it failed '
-            + ("a check" if tries == 1 else f"a check on all {tries} tries")
-            + ", so you only see the answer calculated from your records.</p>"
-        )
+        for i, (failed, text) in enumerate(zip(n.failed_checks, n.rejected_texts), start=1):
+            if tries > 1:
+                out.append(f'<p class="pf-try">Try {i} of {tries}</p>')
+            out.append(f'<blockquote class="pf-struck">{escape(text)}</blockquote>')
+            out.append(_failed_and_passed(failed))
+        return "".join(out)
     else:
         out.append(
             '<p class="pf-verdict pf-ok">The AI had nothing to add, so you see only the '
             "answer calculated from your records.</p>"
         )
 
-    # When the sentence was withheld, every rejected attempt is open, with the
-    # full checklist, so the failed check is visible without a click. When a
-    # later try passed, the rejected ones stay folded away.
-    withheld = n.context is None
+    # When a later try passed, the rejected ones stay folded away.
     for i, (failed, text) in enumerate(zip(n.failed_checks, n.rejected_texts), start=1):
         out.append(
-            f'<details class="pf-rejected"{" open" if withheld else ""}>'
+            '<details class="pf-rejected">'
             f"<summary>Try {i}: what the AI wrote, and why it was blocked</summary>"
             f"<blockquote>{escape(text)}</blockquote>{_check_list(failed)}"
             "</details>"
@@ -650,7 +669,7 @@ def _checks_summary(result: AnswerResult) -> tuple[str, str, bool]:
         return f"All {len(CHECKS)} passed{on_try} \u00b7 AI sentence shown", "ok", False
     if n.rejected_texts:
         failed = len(set(n.failed_checks[-1])) if n.failed_checks else 1
-        return f"{failed} of {len(CHECKS)} failed \u00b7 AI sentence withheld", "warn", True
+        return f"{failed} of {len(CHECKS)} failed", "warn", True
     return "The AI added nothing", "muted", False
 
 
@@ -717,7 +736,7 @@ def _fold(
 def checks_panel_html(view: AnswerView) -> str:
     """ "How we checked it", folded to one line; open when a check failed."""
     # The "every one of these" line only where there is a list to point at.
-    has_list = 'class="pf-checks"' in view.checks_html
+    has_list = 'class="pf-checks"' in view.checks_html and "pf-struck" not in view.checks_html
     return _fold(
         "How we checked it",
         "shield-check",
@@ -733,8 +752,9 @@ def numbers_panel_html(view: AnswerView) -> str:
     """ "The numbers behind it" with "Where it came from" inside, folded."""
     body = (
         view.figures_html
-        + '<p class="pf-h pf-h-small">Where it came from</p>'
+        + '<details class="pf-records pf-where"><summary>Where it came from</summary>'
         + view.source_html
+        + "</details>"
     )
     return _fold(
         "The numbers behind it",
@@ -747,20 +767,11 @@ def numbers_panel_html(view: AnswerView) -> str:
     )
 
 
-def farm_badge_html(farm: Farm) -> str:
-    return (
-        f'<p class="pf-farm-badge pf-farm-{escape(farm.key)}">'
-        f"<strong>{escape(farm.name)}</strong> \u00b7 {escape(farm.records)}</p>"
-    )
-
-
 def with_farm(view: AnswerView, farm: Farm) -> AnswerView:
-    """Marks the answer with the farm whose records it came from, so an
-    answer can never be mistaken for the other farm's."""
+    """Marks the answer with the farm whose records it came from. The farm
+    switch at the top of the page shows which farm is picked, so the mark
+    is an attribute on the card, not another badge to read."""
     html = view.answer_html
-    if html.startswith("<div"):  # inside the answer card, above everything else
-        end = html.index(">") + 1
-        html = html[:end] + farm_badge_html(farm) + html[end:]
-    else:
-        html = farm_badge_html(farm) + html
+    if html.startswith("<div"):
+        html = f'<div data-farm="{escape(farm.key)}"' + html[len("<div"):]
     return dataclass_replace(view, answer_html=html)
