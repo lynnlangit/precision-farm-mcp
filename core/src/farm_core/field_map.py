@@ -123,6 +123,7 @@ def field_map(
         seasons = [
             {
                 "season": s,
+                "crop": rec.crop,
                 "profit": rec.profit,
                 "profit_per_acre": rec.profit_per_acre,
                 "lost_money": rec.profit < 0,

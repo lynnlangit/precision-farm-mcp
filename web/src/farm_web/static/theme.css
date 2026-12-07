@@ -357,6 +357,20 @@ details.pf-line-withheld .pf-checks li { color: var(--pf-loss); border-bottom: 0
 }
 .pf-map-svg { width: 100%; height: auto; display: block; margin: 6px 0 4px; }
 .pf-map-box { fill: var(--pf-paper); stroke: var(--pf-card-edge); stroke-width: 1.4; }
+/* crop tints: the field's box on the map and its swatch in the key */
+.pf-crop-corn { --pf-crop: #f3dc8f; }
+.pf-crop-soybean { --pf-crop: #cfe0b0; }
+.pf-crop-other { --pf-crop: var(--pf-paper); }
+.dark .pf-crop-corn { --pf-crop: #5a4a1a; }
+.dark .pf-crop-soybean { --pf-crop: #34472a; }
+.pf-map-box.pf-crop-corn, .pf-map-box.pf-crop-soybean, .pf-map-box.pf-crop-other { fill: var(--pf-crop); }
+.pf-key.pf-crop-corn, .pf-key.pf-crop-soybean, .pf-key.pf-crop-other {
+  background: var(--pf-crop); border: 1px solid var(--pf-card-edge);
+}
+.pf-map-crops { display: flex; align-items: center; gap: 6px 12px; flex-wrap: wrap; margin: 2px 0 6px; font-size: 0.95rem; color: var(--pf-ink-soft); }
+.pf-map-crops > span:first-child { font-weight: 600; color: var(--pf-ink); }
+.pf-crop-item { display: inline-flex; align-items: center; gap: 5px; }
+.pf-crop-line { margin: 0 0 8px; font-size: 1rem; color: var(--pf-ink); display: flex; align-items: center; gap: 7px; }
 .pf-map-field { cursor: pointer; outline: none; }
 .pf-map-field:hover .pf-map-box, .pf-map-field:focus .pf-map-box {
   fill: var(--pf-warn-bg); stroke: var(--pf-wheat-deep); stroke-width: 2.2;
@@ -381,10 +395,13 @@ details.pf-line-withheld .pf-checks li { color: var(--pf-loss); border-bottom: 0
 .pf-season-head { margin: 0 0 6px; font-size: 0.95rem; color: var(--pf-ink-soft); }
 .pf-season-row { display: flex; gap: 4px; }
 .pf-season {
-  flex: 1 1 0; min-width: 0; height: 34px; border: 0; border-radius: 6px; cursor: pointer;
+  flex: 1 1 0; min-width: 0; height: 40px; border: 0; border-radius: 6px; cursor: pointer;
   font: inherit; font-size: 0.72rem; font-weight: 700;
-  display: flex; align-items: flex-end; justify-content: center; padding: 0 0 3px;
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding: 0 0 3px;
 }
+.pf-season small { font-size: 0.62rem; font-weight: 600; line-height: 1; opacity: 0.9; }
+.pf-season-row .pf-season small { color: #ffffff !important; }
+.dark .pf-season-row .pf-season small { color: #17130e !important; }
 .pf-season-loss { background: var(--pf-loss); }
 .pf-season-profit { background: var(--pf-verified); }
 .pf-season-row .pf-season, .pf-season-row .pf-season span { color: #ffffff !important; }
