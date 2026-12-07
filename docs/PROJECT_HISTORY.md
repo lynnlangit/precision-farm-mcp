@@ -94,6 +94,15 @@ One PR per step, merged in order. The eval fix plan was P0–P5.
 | #45 | Gold "What that means" line removed from the answer card (`farm-cli` keeps "Therefore:") |
 | #46 | New README hero screenshot; "What you see in every answer" as a table |
 | #47 | A few meaningful icons: answer labels, the two folded panels, and each example question type |
+| #48, #49 | Docs review 3: Farmer Guide in tables, facts checked against the code, new screenshots, `docs/README.md` |
+| #50, #51 | Question flow page (`/history`): every question read back from the audit log, mapped over one run or all time |
+| #52 | "What can I ask?" answered by code; raw errors never shown to growers |
+| #53–#55 | Comparing models (`farm-evals`, `farm-cli --model`, [MODELS.md](MODELS.md)); faster Gemma (kept loaded, warmed up, sentence capped) |
+| #56 | Setup in the browser: a new computer needs three terminal commands, the page does the rest |
+| #57–#59 | Farm map beside every answer (CellGemma-style); clicking a field or year asks the question being talked about |
+| #60, #61 | Web unit tests in the PR check; desktop icon with the Precision Farm picture, offered on the main page |
+| #62 | Fields tinted by crop on the map |
+| #63 | Decluttered web app: one slim top bar, the map leads, the yield grid in a labelled box, answer first, one footer line |
 
 ## Where to resume
 

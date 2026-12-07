@@ -262,7 +262,7 @@ uv run --project web farm-web
 ```
 
 Or double-click the **Precision Farm** desktop icon. A browser tab opens at
-`http://127.0.0.1:7860` (the first time, on setup: see Step 2). "Prerequisites loaded: 4 of 4" at the bottom (6 of 6 with Farm 2)
+`http://127.0.0.1:7860` (the first time, on setup: see Step 2). "Prerequisites loaded: 4 of 4" in the footer line at the bottom (6 of 6 with Farm 2)
 means Ollama, the model and the farms are ready (click it for the list).
 
 ![The web app answering "Was Marginal Eighty a bad field or just a bad year?" for Farm 1, with the farm map and the profit-by-season strip](images/farm-web-answer.png)
@@ -289,7 +289,7 @@ Each answer has labelled parts:
 | **How we checked it** | The 9 checks, folded to a summary such as "All 9 passed" |
 | **The numbers behind it** | The exact figures, and **Where it came from** (one more click): the lookup used and **Show the records**, every file, tab and row behind the answer, so you can check it by hand ([how](YOUR_RECORDS.md#show-the-records-behind-an-answer)) |
 
-![Below the answer, opened: How we checked it (all 9 checks passed) and The numbers behind it (the figures and where they came from)](images/farm-web-checks.png)
+![East 80 on Farm 1: the calculated sentence, the AI sentence withheld, and How we checked it opened by itself, showing what the AI wrote struck out and the one check it failed, with the 8 passed checks folded](images/farm-web-checks.png)
 
 **Two questions worth trying:**
 
@@ -335,7 +335,7 @@ hand the first time.
    `data/audit.jsonl` (your confirmations and the question log). Both are
    recreated.
 3. Start the app (or restart it): `uv run --project web farm-web`, then
-   click **Farm 2 · messy records (See how they're onboarded)**. It asks about
+   click **Farm 2 · messy (see how it's onboarded)** in the top bar. It asks about
    your field names and columns, once. Then ask away. (In the terminal,
    `uv run --project host farm-ingest` asks the same questions.)
 

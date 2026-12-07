@@ -44,8 +44,8 @@ them.
 
 ## Show the records behind an answer
 
-Under each answer, open **The numbers behind it**. **Where it came from**
-names the farm folder and how many files and tabs this answer used.
+Under each answer, open **The numbers behind it**, then **Where it came from**,
+which names the farm folder and how many files and tabs this answer used.
 **Show the records** lists each one:
 
 | Column | What it tells you |

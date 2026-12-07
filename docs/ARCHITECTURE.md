@@ -8,7 +8,7 @@ flowchart TD
     Farmer(("Farmer"))
 
     Farmer -->|"once, interactively,<br/>per new/changed data"| Ingest["farm-ingest"]
-    Farmer -->|"any question, in the browser"| Web["farm-web<br/>local web app for growers<br/>Farm 1 / Farm 2 picker, follow-ups"]
+    Farmer -->|"any question, in the browser"| Web["farm-web<br/>local web app for growers<br/>Farm 1 / Farm 2 switch, follow-ups"]
     Dev(("Developer")) -->|"any question, in the terminal"| CLI["farm-cli"]
 
     Ingest --> Gate["ConfirmationGate<br/>propose → human confirms → persist"]
@@ -135,14 +135,14 @@ sequenceDiagram
     H->>S: Field outlines, yield grid and profit by season for the map (field-registry field_map)
     S-->>H: Map data, drawn by the web app's code (never shown to the AI or the checks)
     H-->>W: Answer + checks + numbers + source + the records list + the map data
-    W-->>G: Farm map with the asked-about field's yield grid, and the answer card:<br/>farm badge, profit-by-season strip, green calculated sentence, blue AI sentence
-    W-->>G: "How we checked it" and "The numbers behind it" (with "Show the records")<br/>folded to one line each (checks open if one failed)
+    W-->>G: Farm map with the asked-about field outlined and its yield grid in a labelled box under it,<br/>and the answer: green calculated sentence, blue AI sentence (or one "withheld" line), profit-by-season strip
+    W-->>G: "How we checked it" and "The numbers behind it" (with "Show the records")<br/>folded to one line each under the answer. Checks open if one failed,<br/>showing the struck-out sentence and only the failed check
     Note over W: A refusal shows the whole-farm map, nothing picked out
 
     rect rgb(232, 236, 246)
     Note over G,W: Follow-ups
     W->>W: Remember field, season and question type (only from a verified answer)
-    W-->>G: Up to 3 "Ask next" buttons — each is a full new question, checked from scratch
+    W-->>G: Up to 3 suggested next questions — each is a full new question, checked from scratch
     G->>W: "New subject" (on the "Talking about:" line) forgets the context,<br/>redraws the whole-farm map and starts over (an answer still on its way is dropped)
     Note over G,W: Asking the same question again repeats it exactly,<br/>not as a follow-up to its own answer
     end
@@ -180,8 +180,8 @@ What each piece is and where it lives. What growers see is in
 | Weather, soil and as-applied questions | Built | `core/field_conditions.py`. Nitrogen always in lb N/ac (UAN 32% converted from gal/ac); records, never causes |
 | Grower web app (`farm-web`) | Built | `web/`. Thin Gradio layer over `farm_host.cli.answer_question`, so it can't drift from the CLI or evals. Local only unless `--lan` |
 | Persistent servers | Built | `host/server_pool.py`. Six servers start once (about 7 s), then about 0.2 s per lookup. Restart the app after regenerating data |
-| Farm picker | Built | `host/farms.py`. Farm 1 = `data/synthetic-clean` (clean), Farm 2 = `data/synthetic` (messy); one server pool per farm via `FARM_DATA_DIR`/`FARM_CONFIRM_STORE` |
-| Farm map | Built | `core/field_map.py`, `web/farmmap.py`. Field outlines from the boundary files (bounding boxes, normalized to lon/lat on ingest), the asked-about field's yield-monitor grid and profit by season; inline SVG, no basemap, works offline. Clicking a field or a year asks a question. Fetched after the checks, never shown to the AI |
+| Farm switch | Built | `host/farms.py`. Farm 1 = `data/synthetic-clean` (clean), Farm 2 = `data/synthetic` (messy); one server pool per farm via `FARM_DATA_DIR`/`FARM_CONFIRM_STORE` |
+| Farm map | Built | `core/field_map.py`, `web/farmmap.py`. Field outlines from the boundary files (bounding boxes, normalized to lon/lat on ingest) tinted by crop, the asked-about field's yield-monitor grid (in a labelled box under the map) and profit by season; inline SVG, no basemap, works offline. Clicking a field or a year asks a question. Fetched after the checks, never shown to the AI |
 | "Show the records" | Built | `core/records_behind.py`, `host/records.py`. Files, tabs and rows behind each answer; fetched after the checks, never shown to the AI. File formats: [YOUR_RECORDS.md](YOUR_RECORDS.md) |
 | Follow-ups | Built | `host/followups.py`. Only the last verified answer's field, season and question type carry over |
 | Template-first narration (`narrate_verified`) | Built | `model/narrator.py`, `model/verification.py`. Template sentence leads; one AI try (`max_attempts=1`), kept only if all 9 checks pass |

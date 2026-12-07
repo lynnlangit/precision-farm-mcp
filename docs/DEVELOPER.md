@@ -57,12 +57,12 @@ either way. "Install the tools" runs `uv sync` for the generator and the six
 servers (it's done when `uv sync --dry-run --offline` says "Would make no
 changes" for each); everything after it runs with `UV_OFFLINE=1`. Once the
 tools are installed, `farm-web` makes Farm 1 by itself (generate,
-auto-approve ingest, then start its servers), so setup proper is Ollama, the
+auto-approve ingest, then start its servers), so setup proper is the
 tools, Ollama, the model and waiting for Farm 1; it shows until Farm 1's records
 are fully confirmed (every question a fresh ingest would ask is answered).
 Farm 2 is the optional "See how messy records are onboarded" walk-through,
-offered when setup finishes and under the farm picker until Farm 2 is
-confirmed; the picker lists Farm 2 only after that.
+offered when setup finishes and beside Farm 1 in the top bar's farm switch
+until Farm 2 is confirmed; the switch lists Farm 2 only after that.
 
 To go through setup again, stop `farm-web` and run `scripts/reset_setup.sh`:
 it deletes both farms' generated records and saved answers (`-y` skips the
