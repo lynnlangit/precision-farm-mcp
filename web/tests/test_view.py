@@ -110,26 +110,29 @@ def test_withheld_sentence_is_flagged_in_the_answer_and_its_failed_check_is_open
             )
         )
     )
-    # The answer card says a sentence was withheld; the last try is shown
-    # only inside a folded "See what it wrote", never as part of the answer.
+    # The answer card says, in one line, that a sentence was withheld; the
+    # sentence itself is never part of the answer card.
     assert "Added by the AI" not in view.answer_html
     assert "AI sentence withheld" in view.answer_html
-    assert '<details class="pf-line pf-line-withheld">' in view.answer_html  # folded
-    assert "See what it wrote" in view.answer_html
-    assert "Weather caused it." in view.answer_html.split("<blockquote>")[1]
-    assert "hail" not in view.answer_html  # only the last try
-    assert "agrees with the verified answer" in view.answer_html  # why it was stopped
-    # Its panel opens by itself, with the failed count on its folded line.
+    assert "It failed 2 of 9 checks" in view.answer_html
+    assert "Weather caused it." not in view.answer_html and "hail" not in view.answer_html
+    # "How we checked it" opens by itself, with the failed count on its line.
     assert view.checks_open is True
-    assert view.checks_summary == "2 of 9 failed \u00b7 AI sentence withheld"
+    assert view.checks_summary == "2 of 9 failed"
     assert view.checks_tone == "warn"
-    # The checks panel shows both tries, open, each with the full checklist.
-    assert "withheld: it failed a check on all 2 tries" in view.checks_html
-    assert view.checks_html.count('<details class="pf-rejected" open>') == 2
+    # It shows each try struck out, with only the checks that stopped it;
+    # the ones it passed fold away under one line.
+    assert view.checks_html.count('<blockquote class="pf-struck">') == 2
     assert "It lost money because of hail." in view.checks_html
+    assert "Weather caused it." in view.checks_html
+    assert "Try 2 of 2" in view.checks_html
     assert view.checks_html.count('class="fail"') == 3
     assert view.checks_html.count('class="pass"') == 2 * len(CHECKS) - 3
+    assert "8 other checks passed" in view.checks_html and "7 other checks passed" in view.checks_html
     assert "name a cause your records don" in view.checks_html
+    assert view.checks_html.index("name a cause your records don") < view.checks_html.index(
+        "other checks passed"
+    )
 
 
 def test_rejected_try_before_a_passing_one_stays_folded():
@@ -209,16 +212,16 @@ def test_format_value():
 
 
 def test_empty_view_invites_a_question():
-    assert "tap an example question" in empty_view().answer_html
+    assert "Click a field on the map, or type a question above" in empty_view().answer_html
 
 
 def test_answer_shows_which_question_was_answered():
     html = build_view(_result()).answer_html
     assert '<div class="pf-resolved"><p><span>Talking about:</span> East 80' in html
-    assert html.index("pf-resolved") < html.index("Your answer")
+    assert html.index("pf-resolved") < html.index("Calculated from your records")
     # "New subject" sits on that line: it's there whenever there is a subject.
     assert '<button type="button" class="pf-newsub"' in html
-    assert html.index("pf-newsub") < html.index("Your answer")
+    assert html.index("pf-newsub") < html.index("Calculated from your records")
 
 
 def test_tool_refusal_also_shows_what_was_looked_up():
@@ -385,13 +388,15 @@ def test_unmatched_question_points_to_the_example_list():
     assert "Not sure what to ask?" not in html
 
 
-def test_the_season_strip_leads_the_answer():
+def test_the_season_strip_follows_the_sentences():
     seasons = [{"season": 2020, "profit": -5.0, "profit_per_acre": -0.1, "lost_money": True}]
     field_map = {"season": 2020, "fields": [], "selected": {
         "name": "East 80", "season": 2020, "seasons": seasons, "yield": None}}
     html = build_view(_result(field_map=field_map)).answer_html
     assert "pf-season-strip" in html
-    assert html.index("pf-season-strip") < html.index("Calculated from your records")
+    # The sentences lead; the strip under them shows the pattern they state.
+    assert html.index("Calculated from your records") < html.index("pf-season-strip")
+    assert html.index("pf-answer-head") < html.index("Calculated from your records")
     assert "pf-season-strip" not in build_view(_result()).answer_html
 
 

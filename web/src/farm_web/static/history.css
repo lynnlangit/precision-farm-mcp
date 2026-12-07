@@ -1,13 +1,13 @@
 /* Session history (farm_web.history): same palette as theme.css. */
-:root{--paper:#fbf7ee;--card:#fff;--edge:#cfbc93;--ink:#2e2219;--soft:#6a5a48;
+:root{--page:#fff;--paper:#fbf7ee;--card:#fff;--edge:#cfbc93;--ink:#2e2219;--soft:#6a5a48;
 --ver:#2f6b3a;--ver-bg:#e9f2e2;--model:#2f5d8a;--model-bg:#e6eef7;
 --warn:#8a5a12;--warn-bg:#fbefd6;--loss:#9c3b2b;--loss-bg:#f7e3de;
 --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif}
-@media (prefers-color-scheme:dark){:root{--paper:#17130e;--card:#221c15;--edge:#3a3024;
+@media (prefers-color-scheme:dark){:root{--page:#17130e;--paper:#17130e;--card:#221c15;--edge:#3a3024;
 --ink:#f3ecdd;--soft:#bfae95;--ver:#9fd18a;--ver-bg:#1f2c1a;--model:#9cc2ea;--model-bg:#1a2633;
 --warn:#f0c27a;--warn-bg:#33270f;--loss:#f0a08f;--loss-bg:#3a1f19}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+body{margin:0;background:var(--page);color:var(--ink);font:17px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
 .wrap{max-width:980px;margin:0 auto;padding:24px 16px 48px}
 a{color:var(--model)}
 h1{font-family:var(--serif);font-size:30px;margin:4px 0 0}

@@ -78,7 +78,7 @@ def test_ask_carries_context_and_offers_follow_ups(monkeypatch, tmp_path):
     # "Talking about:" line, with the "New subject" button beside it.
     assert "Talking about:" in answer_html and "East 80" in answer_html
     assert "pf-newsub" in answer_html
-    assert heading["visible"] is True
+    assert heading["visible"] is False  # the "Ask next" chips need no heading
     assert buttons[0]["value"] == "Why was East 80 a bad year?"
     assert all(b["visible"] for b in buttons)
 
@@ -131,15 +131,17 @@ def test_each_farm_has_its_own_servers_started_only_when_picked(monkeypatch, tmp
 
     out = ask("Was east 80 a bad field or just a bad year?", None)  # default farm
     assert made == ["farm1"]
-    assert "Farm 1" in out[0] and "clean records" in out[0]
+    # Every answer is marked with its farm (on the card, not as another
+    # badge: the farm switch in the top bar shows which one is picked).
+    assert 'data-farm="farm1"' in out[0]
 
     out = ask("Was east 80 a bad field or just a bad year?", None, "farm2")
     assert made == ["farm1", "farm2"]  # Farm 2 only once someone picks it
-    assert "Farm 2" in out[0] and "messy records" in out[0] and "Farm 1" not in out[0]
+    assert 'data-farm="farm2"' in out[0] and "farm1" not in out[0]
 
     ask("nonsense", None, "farm2")  # every answer, refusals too, names its farm
     assert made == ["farm1", "farm2"]
-    assert "Farm 2" in ask("nonsense", None, "farm2")[0]
+    assert 'data-farm="farm2"' in ask("nonsense", None, "farm2")[0]
 
 
 def test_farms_point_the_servers_at_their_own_records():

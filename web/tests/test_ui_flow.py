@@ -1,4 +1,4 @@
-"""The question box and the "Ask my records" button, driven in a real browser.
+"""The question box and the "Ask" button, driven in a real browser.
 
 What a grower can do with the box, and how many questions each action sends
 (counted from the audit log, where every question is written once):
@@ -6,7 +6,7 @@ What a grower can do with the box, and how many questions each action sends
     typing, clicking away, pasting      -> nothing
     Enter                               -> the question, once
     Shift+Enter                         -> a new line, nothing sent
-    "Ask my records"                    -> the question, once
+    "Ask"                               -> the question, once
     double click / Enter then click     -> once (controls lock while answering)
     empty or blank box                  -> nothing
     the same question again             -> asked again exactly as the first time
@@ -45,13 +45,14 @@ pytestmark = pytest.mark.ui
 playwright_api = pytest.importorskip("playwright.sync_api")
 
 from farm_host.farms import FARMS  # noqa: E402
+from farm_web.app import switch_label  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 REAL_GEMMA = os.environ.get("UI_REAL_GEMMA") == "1"
 # How long one answer may take: the stand-in takes ~2 s; gemma3:4b on a
 # laptop CPU can take much longer.
 ANSWER_TIMEOUT_MS = 240_000 if REAL_GEMMA else 60_000
-ASK_LABEL = "Ask my records"
+ASK_LABEL = "Ask"
 BUSY_LABEL = "Looking it up..."
 
 EAST_80 = "Was East 80 a bad field or just a bad year?"
@@ -194,7 +195,7 @@ def test_typing_and_clicking_away_sends_nothing(box):
     box.text.click()
     box.page.wait_for_timeout(2500)
     assert box.sent() == []
-    playwright_api.expect(box.answer).to_contain_text("Ask about one of your fields")
+    playwright_api.expect(box.answer).to_contain_text("Click a field on the map")
 
 
 def test_enter_sends_the_question_once(box):
@@ -253,7 +254,7 @@ def test_empty_or_blank_box_sends_nothing(box, text):
     box.text.press("Enter")
     box.settle()
     assert box.sent() == []
-    playwright_api.expect(box.answer).to_contain_text("Ask about one of your fields")
+    playwright_api.expect(box.answer).to_contain_text("Click a field on the map")
 
 
 def test_asking_the_same_question_again_repeats_it_exactly(box):
@@ -290,7 +291,7 @@ def test_clear_empties_everything(box):
     box.clear.click()
     box.page.wait_for_timeout(500)
     assert box.text.input_value() == ""
-    playwright_api.expect(box.answer).to_contain_text("Ask about one of your fields")
+    playwright_api.expect(box.answer).to_contain_text("Click a field on the map")
     # ...and the next question starts over: no follow-up context.
     box.sent()
     box.type("How dry was 2018?")
@@ -310,7 +311,7 @@ def test_clear_drops_an_answer_still_on_its_way(box):
     playwright_api.expect(box.ask).to_have_text(ASK_LABEL)  # unlocked at once
     box.page.wait_for_timeout(6000 if not REAL_GEMMA else 30000)  # the lookup finishes...
     assert box.text.input_value() == ""
-    playwright_api.expect(box.answer).to_contain_text("Ask about one of your fields")
+    playwright_api.expect(box.answer).to_contain_text("Click a field on the map")
     playwright_api.expect(box.answer).not_to_contain_text("Talking about:")  # ...and is dropped
 
 
@@ -343,7 +344,7 @@ def test_ask_next_button_asks_once_as_a_follow_up(box):
     box.idle()
     box.sent()
     follow = box.page.locator(".pf-followups-group button:visible").first
-    label = follow.inner_text()
+    label = follow.inner_text().strip()
     follow.click()
     box.settle()
     sent = box.sent()
@@ -357,8 +358,10 @@ def test_switching_farm_asks_the_question_again_once(box):
     box.ask.click()
     box.idle()
     box.sent()
-    box.page.get_by_text(FARMS["farm2"].label, exact=True).click()
-    playwright_api.expect(box.answer).to_contain_text("messy records", timeout=ANSWER_TIMEOUT_MS)
+    box.page.get_by_text(switch_label(FARMS["farm2"]), exact=True).click()
+    playwright_api.expect(box.answer.locator('[data-farm="farm2"]')).to_have_count(
+        1, timeout=ANSWER_TIMEOUT_MS
+    )
     box.settle()
     sent = box.sent()
     assert [r["question"] for r in sent] == [MARGINAL]
@@ -366,7 +369,7 @@ def test_switching_farm_asks_the_question_again_once(box):
 
 
 def test_switching_farm_with_an_empty_box_sends_nothing(box):
-    box.page.get_by_text(FARMS["farm2"].label, exact=True).click()
+    box.page.get_by_text(switch_label(FARMS["farm2"]), exact=True).click()
     box.settle(3000)
     assert box.sent() == []
 
@@ -430,7 +433,8 @@ def test_east_80_shows_the_ai_sentence_withheld(box):
     assert [r["question"] for r in box.sent()] == [EAST_80]
     playwright_api.expect(box.answer).to_contain_text("AI sentence withheld")
     playwright_api.expect(box.answer).to_contain_text("bad year")
-    playwright_api.expect(box.checks).to_contain_text("withheld")
+    playwright_api.expect(box.checks).to_contain_text("1 of 9 failed")
+    playwright_api.expect(box.checks).to_contain_text("other checks passed")
     # The same question typed and sent with the button gives the same result.
     box.type(EAST_80)
     box.ask.click()
@@ -471,4 +475,4 @@ def test_clicking_a_year_asks_about_that_season_once(box):
     box.answer.locator('.pf-season[data-ask*="2024"]').click()
     box.settle()
     assert [r["question"] for r in box.sent()] == [MAP_SEASON]
-    playwright_api.expect(box.page.locator("#pf-map .pf-eyebrow")).to_contain_text("2024")
+    playwright_api.expect(box.page.locator("#pf-map .pf-map-crops")).to_contain_text("in 2024")

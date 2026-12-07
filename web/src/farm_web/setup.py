@@ -950,7 +950,7 @@ MESSY_TEXT = {
     "todo": "Onboarding messy records",
     "done": "Farm 2 is ready",
     "done_sub": "Ask it the same questions as Farm 1: its checks catch the mistakes. "
-    "Switch farms any time under Whose records?",
+    "Switch farms any time with the Farm 1 / Farm 2 switch at the top.",
     "intro": "Real records are messy: a field spelled five ways, a field split in two, "
     "a spreadsheet in the wrong units. Farm 2 is the same farm as Farm 1 with those "
     "mistakes on purpose. Before answering anything, the tool asks you about each "

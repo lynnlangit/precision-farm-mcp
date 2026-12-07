@@ -62,31 +62,6 @@ body, gradio-app, .gradio-container {
 .gradio-container { max-width: 1180px !important; margin: 0 auto !important; }
 footer { opacity: 0.6; }
 
-/* ---------- banner ---------- */
-.pf-banner {
-  position: relative;
-  border-radius: 18px;
-  overflow: hidden;
-  min-height: 96px;
-  box-shadow: 0 10px 30px -18px rgba(46, 34, 25, 0.6);
-}
-.pf-banner-art { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.pf-banner-text {
-  position: relative;
-  padding: 24px 30px;
-  max-width: 640px;
-  color: #fffaf0;
-  text-shadow: 0 1px 12px rgba(10, 28, 48, 0.45);
-}
-.pf-banner h1 {
-  margin: 0;
-  font-family: var(--pf-serif);
-  font-size: clamp(1.6rem, 3vw, 2.2rem);
-  font-weight: 600;
-  line-height: 1.1;
-  color: #fffaf0;
-}
-
 /* ---------- status chips ---------- */
 .pf-status-wrap > summary {
   display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
@@ -108,9 +83,6 @@ footer { opacity: 0.6; }
 .pf-chip.bad::before { background: var(--pf-loss); }
 .pf-fixes { margin: 8px 0 0; padding-left: 18px; font-size: 0.86rem; color: var(--pf-ink-soft); }
 
-@media (max-width: 760px) {
-  .pf-banner-text { padding: 20px; }
-}
 
 /* ---------- section headings ---------- */
 .pf-h {
@@ -118,11 +90,7 @@ footer { opacity: 0.6; }
   font-size: 1.25rem; font-weight: 600; margin: 4px 0 2px; color: var(--pf-ink);
 }
 .pf-h-sub { margin: 0 0 8px; font-size: 0.95rem; color: var(--pf-ink-soft); }
-.pf-eyebrow {
-  margin: 0 0 8px; font-size: 0.74rem; font-weight: 700;
-  letter-spacing: 0.12em; text-transform: uppercase; color: var(--pf-wheat-deep);
-}
-.dark .pf-eyebrow { color: var(--pf-wheat); }
+.pf-eyebrow { margin: 0 0 8px; font-size: 1rem; font-weight: 700; color: var(--pf-ink); }
 .pf-muted { color: var(--pf-ink-soft); font-size: 0.95rem; margin: 0; }
 
 /* ---------- question box and Ask ---------- */
@@ -177,13 +145,9 @@ button.pf-next::before { content: "\2192\00a0"; color: var(--pf-wheat-deep); fon
 button.pf-example:hover { border-color: var(--pf-wheat) !important; background: var(--pf-warn-bg) !important; }
 
 /* ---------- answer card ---------- */
-.pf-answer {
-  background: var(--pf-card); border: 1px solid var(--pf-card-edge);
-  border-top: 5px solid var(--pf-wheat);
-  border-radius: 14px; padding: 18px 20px; min-height: 180px;
-}
+.pf-answer { padding: 0; }
 .pf-answer-empty p:last-child { font-family: var(--pf-serif); font-size: 1.15rem; color: var(--pf-ink-soft); }
-.pf-answer-refused { border-top-color: var(--pf-loss); }
+.pf-answer-refused { border-left: 4px solid var(--pf-loss); padding-left: 16px; }
 .pf-capabilities { list-style: none; margin: 10px 0 12px; padding: 0; }
 .pf-capabilities li {
   display: flex; flex-direction: column; gap: 2px; padding: 8px 0;
@@ -281,43 +245,15 @@ code { font-size: 0.85em; }
 .pf-note-ok { background: var(--pf-verified-bg); color: var(--pf-verified); }
 @media (max-width: 760px) {
   .gradio-container { padding: 0 12px !important; }
-  .pf-banner { min-height: 80px; }
-}
-.pf-banner-text, .pf-banner-text p, .pf-banner-text h1 { color: #fffaf0 !important; }
-@media (max-width: 760px) {
-  .pf-banner-text {
-    max-width: none;
-    background: linear-gradient(to bottom, rgba(14, 38, 62, 0.62) 55%, rgba(14, 38, 62, 0));
-  }
 }
 
 /* Farm picker (Farm 1 clean records / Farm 2 messy records) */
 .pf-farm-picker { margin-top: 4px; }
 .pf-farm-picker label { font-weight: 600; }
-.pf-farm-badge {
-  display: inline-block; margin: 0 0 10px; padding: 3px 10px; border-radius: 999px;
-  font-size: 0.85rem; color: var(--pf-ink);
-  background: var(--pf-verified-bg); border: 1px solid var(--pf-verified);
-}
-.pf-farm-badge.pf-farm-farm2 { background: var(--pf-warn-bg); border-color: var(--pf-warn); }
-
 /* ---------- a withheld AI sentence ---------- */
 .pf-line-withheld { border-left-color: var(--pf-warn); }
 .pf-line-withheld p { color: var(--pf-ink-soft); font-size: 0.95rem; }
 .pf-tag-withheld { background: var(--pf-warn-bg); color: var(--pf-warn); }
-
-/* "See what it wrote": the withheld sentence, folded inside the answer card */
-details.pf-line-withheld > summary { cursor: pointer; list-style: none; line-height: 1.6; }
-details.pf-line-withheld > summary::-webkit-details-marker { display: none; }
-details.pf-line-withheld > summary > span:nth-child(2) { color: var(--pf-ink-soft); }
-.pf-see { text-decoration: underline; font-weight: 600; color: var(--pf-warn); white-space: nowrap; }
-.pf-see::after { content: " \25B8"; }
-details[open].pf-line-withheld .pf-see::after { content: " \25BE"; }
-details.pf-line-withheld blockquote {
-  margin: 10px 0 6px; padding: 8px 12px; border-left: 3px solid var(--pf-loss);
-  background: var(--pf-warn-bg); text-decoration: line-through; text-decoration-color: var(--pf-loss);
-}
-details.pf-line-withheld .pf-checks li { color: var(--pf-loss); border-bottom: 0; }
 
 /* ---------- folded panels: one summary line, open to drill in ---------- */
 .pf-fold > summary {
@@ -350,11 +286,7 @@ details.pf-line-withheld .pf-checks li { color: var(--pf-loss); border-bottom: 0
 .pf-records .pf-table td:first-child { overflow-wrap: anywhere; }
 
 /* ---------- farm map (farmmap.py) ---------- */
-.pf-map-card {
-  background: var(--pf-card); border: 1px solid var(--pf-card-edge);
-  border-top: 5px solid var(--pf-prairie);
-  border-radius: 14px; padding: 16px 18px 12px;
-}
+.pf-map-card { padding: 0; }
 .pf-map-svg { width: 100%; height: auto; display: block; margin: 6px 0 4px; }
 .pf-map-box { fill: var(--pf-paper); stroke: var(--pf-card-edge); stroke-width: 1.4; }
 /* crop tints: the field's box on the map and its swatch in the key */
@@ -370,7 +302,6 @@ details.pf-line-withheld .pf-checks li { color: var(--pf-loss); border-bottom: 0
 .pf-map-crops { display: flex; align-items: center; gap: 6px 12px; flex-wrap: wrap; margin: 2px 0 6px; font-size: 0.95rem; color: var(--pf-ink-soft); }
 .pf-map-crops > span:first-child { font-weight: 600; color: var(--pf-ink); }
 .pf-crop-item { display: inline-flex; align-items: center; gap: 5px; }
-.pf-crop-line { margin: 0 0 8px; font-size: 1rem; color: var(--pf-ink); display: flex; align-items: center; gap: 7px; }
 .pf-map-field { cursor: pointer; outline: none; }
 .pf-map-field:hover .pf-map-box, .pf-map-field:focus .pf-map-box {
   fill: var(--pf-warn-bg); stroke: var(--pf-wheat-deep); stroke-width: 2.2;
@@ -379,29 +310,21 @@ details.pf-line-withheld .pf-checks li { color: var(--pf-loss); border-bottom: 0
 .pf-map-acres { fill: var(--pf-ink-soft); text-anchor: middle; pointer-events: none; }
 .pf-map-nodata { fill: var(--pf-card-edge); opacity: 0.55; }
 .pf-map-outline { fill: none; stroke: var(--pf-ink); stroke-width: 3; pointer-events: none; }
-.pf-map-tag rect { fill: var(--pf-ink); }
-.pf-map-tag text { fill: var(--pf-card); font-size: 12.5px; font-weight: 700; text-anchor: middle; }
 .pf-map-legend { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 0.95rem; color: var(--pf-ink-soft); }
 .pf-map-ramp {
   display: inline-block; width: 120px; height: 10px; border-radius: 5px;
   background: linear-gradient(90deg, rgb(178,58,44), rgb(214,164,58), rgb(74,140,60));
 }
 .pf-map-note { margin: 4px 0 0; font-size: 0.9rem; color: var(--pf-ink-soft); }
-.pf-map-hint { margin: 6px 0 0; font-size: 0.9rem; color: var(--pf-wheat-deep); font-weight: 600; }
-.dark .pf-map-hint { color: var(--pf-wheat); }
 
 /* season strip, inside the answer card */
 .pf-season-strip { margin: 2px 0 12px; }
-.pf-season-head { margin: 0 0 6px; font-size: 0.95rem; color: var(--pf-ink-soft); }
 .pf-season-row { display: flex; gap: 4px; }
 .pf-season {
   flex: 1 1 0; min-width: 0; height: 40px; border: 0; border-radius: 6px; cursor: pointer;
   font: inherit; font-size: 0.72rem; font-weight: 700;
   display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding: 0 0 3px;
 }
-.pf-season small { font-size: 0.62rem; font-weight: 600; line-height: 1; opacity: 0.9; }
-.pf-season-row .pf-season small { color: #ffffff !important; }
-.dark .pf-season-row .pf-season small { color: #17130e !important; }
 .pf-season-loss { background: var(--pf-loss); }
 .pf-season-profit { background: var(--pf-verified); }
 .pf-season-row .pf-season, .pf-season-row .pf-season span { color: #ffffff !important; }
@@ -507,3 +430,129 @@ button.pf-messy-link {
 /* Main page: the desktop icon offer, small and centred under the footer line. */
 .pf-launcher-main { justify-content: center !important; margin-top: 0; }
 .pf-launcher-main > * { flex: 0 0 auto !important; width: auto !important; }
+
+/* ---------- one slim top bar (title, farm switch, question, Ask) ---------- */
+.gradio-container { max-width: 1440px !important; }
+.pf-topbar {
+  align-items: center !important; gap: 14px !important; flex-wrap: nowrap !important;
+  padding: 10px 0 12px; border-bottom: 1px solid var(--pf-card-edge);
+}
+.pf-topbar > * { min-width: 0 !important; }
+.pf-topbar > .pf-topbar-title { flex: 0 0 auto !important; width: auto !important; }
+.pf-title h1 {
+  margin: 0; font-family: var(--pf-serif); font-size: 1.45rem; font-weight: 600;
+  line-height: 1.15; color: var(--pf-ink); white-space: nowrap;
+}
+.pf-title p { margin: 0; font-size: 0.82rem; color: var(--pf-ink-soft); white-space: nowrap; }
+.pf-setup-view .pf-title { margin: 6px 0 10px; }
+.pf-farm-col { flex: 0 0 auto !important; gap: 4px !important; }
+/* The farm switch: two segments, the picked one dark. */
+.pf-farm-picker .wrap { gap: 0 !important; flex-wrap: nowrap !important; }
+.pf-farm-picker label {
+  margin: 0 !important; border: 1.5px solid var(--pf-card-edge) !important; border-radius: 0 !important;
+  background: var(--pf-card) !important; padding: 9px 14px !important; white-space: nowrap;
+  font-weight: 500 !important; font-size: 0.95rem !important; box-shadow: none !important;
+}
+.pf-farm-picker label:first-child { border-radius: 10px 0 0 10px !important; }
+.pf-farm-picker label:last-child { border-radius: 0 10px 10px 0 !important; }
+.pf-farm-picker label:only-child { border-radius: 10px !important; }
+.pf-farm-picker label + label { border-left: 0 !important; }
+.pf-farm-picker label.selected { background: var(--pf-ink) !important; color: var(--pf-paper) !important; border-color: var(--pf-ink) !important; }
+.pf-farm-picker input[type="radio"] { display: none !important; }
+#pf-question { flex: 1 1 0 !important; min-width: 200px !important; width: auto !important; }
+#pf-question textarea { border: 1.5px solid var(--pf-card-edge) !important; border-radius: 10px !important; }
+#pf-ask { min-height: 48px; margin-top: 0; padding: 0 22px !important; flex: 0 0 auto !important; }
+
+/* Example questions: one small line under the bar, on the right. */
+.pf-example-types { margin-top: 2px !important; }
+.pf-example-types > .label-wrap, .pf-example-types > button {
+  justify-content: flex-end !important; gap: 6px; font-size: 1rem !important;
+  font-weight: 500 !important; color: var(--pf-model) !important;
+}
+.pf-example-types > .label-wrap > span:first-child { margin-left: auto; }
+
+/* ---------- the map leads; the answer beside it ---------- */
+.pf-main-row { gap: 32px !important; margin-top: 4px; }
+.pf-map-svg { margin: 0 0 10px; }
+.pf-map-name { font-weight: 600; }
+.pf-map-outline { stroke-width: 3.5; }
+.pf-map-crops { margin: 8px 0 0; font-size: 0.92rem; }
+.pf-map-crops > span:first-child { font-weight: 400; color: var(--pf-ink-soft); }
+.pf-yield-box {
+  display: flex; align-items: center; gap: 16px; padding: 12px 14px;
+  border: 1px solid var(--pf-card-edge); border-radius: 12px;
+}
+.pf-yield-grid { flex: none; display: block; }
+.pf-yield-box p { margin: 0; }
+.pf-yield-title { font-weight: 700; color: var(--pf-ink); }
+.pf-yield-what { font-size: 0.95rem; color: var(--pf-ink); }
+.pf-yield-box .pf-map-legend { margin-top: 2px; font-size: 0.9rem; }
+
+/* The answer: heading, green, blue (or withheld), the year strip. */
+.pf-answer-head { margin: 4px 0 10px; font-weight: 700; color: var(--pf-ink-soft); font-size: 1rem; }
+.pf-answer-empty p { font-family: var(--pf-serif); font-size: 1.2rem; color: var(--pf-ink-soft); margin: 8px 0; }
+.pf-line { padding: 4px 0 4px 18px; border-left-width: 5px; margin: 0 0 16px; }
+.pf-tag { padding: 0; background: transparent !important; font-size: 0.8rem; }
+.pf-lead { font-size: 1.5rem !important; line-height: 1.32 !important; }
+.pf-line-withheld p { color: var(--pf-ink); font-size: 1rem; }
+.pf-season-strip { margin: 4px 0 6px; }
+.pf-season { height: 34px; justify-content: center; padding: 0; font-size: 0.85rem; }
+.pf-season-key { flex-wrap: wrap; }
+.pf-key-profit { margin-left: 4px; }
+/* "Talking about": one thin line, not a box. */
+.pf-resolved { background: transparent; border: 0; padding: 0; margin: 0 0 8px; font-size: 0.95rem; color: var(--pf-ink-soft); gap: 12px; }
+.pf-resolved p { flex: 0 1 auto; }
+.pf-resolved span { color: var(--pf-ink-soft); font-weight: 400; }
+.pf-newsub {
+  border: 0; padding: 0; background: transparent; color: var(--pf-model);
+  font-weight: 600; font-size: 0.95rem;
+}
+.pf-newsub:hover { background: transparent; text-decoration: underline; }
+/* "Ask next": small chips, no heading. */
+.pf-followups-group { flex-wrap: wrap !important; gap: 8px !important; margin-top: 6px; }
+.pf-followups-group > button.pf-next {
+  flex: 0 1 auto !important; width: auto !important; min-width: 0 !important;
+  border-radius: 999px !important; padding: 6px 14px !important; font-size: 0.95rem !important;
+}
+/* The two panels: one line each, right under the answer. */
+.pf-details { gap: 0 !important; margin-top: 12px; border-top: 1px solid var(--pf-card-edge); }
+.pf-details > * { border-bottom: 1px solid var(--pf-card-edge); padding: 10px 0 !important; }
+.pf-fold-title { font-family: inherit; font-size: 1.05rem; }
+.pf-fold-chip { font-size: 0.85rem; }
+.pf-struck {
+  margin: 6px 0; padding: 8px 12px; border-left: 3px solid var(--pf-loss);
+  background: var(--pf-warn-bg); text-decoration: line-through; text-decoration-color: var(--pf-loss);
+}
+.pf-try { margin: 10px 0 0; font-size: 0.85rem; font-weight: 700; color: var(--pf-ink-soft); }
+.pf-passed { margin-top: 4px; }
+.pf-passed > summary { cursor: pointer; color: var(--pf-ink-soft); font-size: 0.95rem; }
+.pf-where { margin-top: 10px; }
+
+/* ---------- one quiet footer line ---------- */
+.pf-footer {
+  justify-content: center !important; align-items: center !important; gap: 8px !important;
+  flex-wrap: wrap !important; margin-top: 20px; padding-top: 8px;
+  border-top: 1px solid var(--pf-card-edge);
+}
+.pf-footer > * { flex: 0 0 auto !important; width: auto !important; min-width: 0 !important; }
+.pf-footer-text { margin: 0; font-size: 0.82rem; color: var(--pf-ink-soft); }
+.pf-footer .pf-status-wrap > summary { margin: 0; }
+.pf-footer .pf-launcher-note { font-size: 0.82rem; }
+.pf-footer #pf-launcher-main {
+  background: transparent !important; border: 0 !important; box-shadow: none !important;
+  color: var(--pf-model) !important; text-decoration: underline; font-size: 0.82rem !important;
+  padding: 0 !important; min-height: 0 !important;
+}
+.pf-followups-group > button.pf-next { display: inline-block !important; text-align: left !important; }
+#pf-question textarea { min-height: 48px !important; }
+.gradio-container > .main, .gradio-container .contain { padding-top: 0 !important; }
+.app { padding-top: 6px !important; }
+.pf-answer-col { gap: 8px !important; }
+.pf-resolved { display: block; }
+.pf-resolved p { display: inline; }
+.pf-resolved .pf-newsub { margin-left: 10px; }
+.pf-map-crops { display: block; line-height: 1.7; }
+.pf-map-crops .pf-crop-item { margin-right: 10px; }
+.pf-map-crops .pf-key { vertical-align: -1px; }
+.pf-footer, .pf-footer .pf-launcher-main { flex-wrap: nowrap !important; }
+.pf-footer .pf-launcher-main { gap: 4px !important; }

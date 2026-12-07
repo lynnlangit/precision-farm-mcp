@@ -38,7 +38,7 @@ from farm_host.preflight_cli import (  # noqa: E402
 )
 
 from . import __version__, launcher  # noqa: E402
-from .banner import BANNER_HTML  # noqa: E402
+from .banner import TITLE_HTML  # noqa: E402
 from .farmmap import MAP_CLICK_JS, map_card_html  # noqa: E402
 from .history import HISTORY_PATH, history_link_html, history_page, new_session_id  # noqa: E402
 from .icons import EXAMPLE_ICONS, label_icons_css  # noqa: E402
@@ -57,6 +57,11 @@ from .view import (  # noqa: E402
     with_subject,
 )
 
+
+
+def switch_label(farm) -> str:
+    """A farm's name on the switch in the top bar: "Farm 1 · clean"."""
+    return f"{farm.name} · {farm.records.split()[0]}"
 
 
 def example_group_class(heading: str) -> str:
@@ -125,7 +130,7 @@ def _panels(view: AnswerView, answered: bool = True) -> tuple:
 
 def _followup_updates(suggestions: list[str]) -> list:
     """One update for the heading, then one per suggestion button slot."""
-    heading = gr.update(visible=bool(suggestions))
+    heading = gr.update(visible=False)  # no heading any more: the chips speak for themselves
     buttons = [
         gr.update(value=suggestions[i], visible=True)
         if i < len(suggestions)
@@ -198,7 +203,7 @@ def context_for(
 ) -> dict | None:
     """The follow-up context a question is asked with.
 
-    Pressing "Ask my records" again on the question that is already
+    Pressing "Ask" again on the question that is already
     answered asks it again exactly as before -- with the context that
     question was first asked with, not as a follow-up to its own answer.
     Without this, the second press sent the parser a different prompt (the
@@ -261,7 +266,7 @@ class BusyTabs:
             self._since.pop(session, None)
 
 
-ASK_LABEL = "Ask my records"
+ASK_LABEL = "Ask"
 # The "New subject" button lives in the answer card's "Talking about:" line,
 # which is plain HTML; this passes its click on to the hidden Clear button,
 # so starting over has exactly one handler.
@@ -425,13 +430,13 @@ def build_app(
     empty = empty_view()
 
     with gr.Blocks(title="Precision Farm", analytics_enabled=False) as app:
-        gr.HTML(BANNER_HTML)
 
         # First-run setup: shown instead of the app until Farm 1's records
         # are in. Also the optional "messy records" walk-through (Farm 2).
         # Until the page has checked this computer (a moment), it says so.
         mode = gr.State("setup")  # "setup" | "messy", per browser tab
         with gr.Column(visible=True, elem_classes="pf-setup-view") as setup_view:
+            gr.HTML(TITLE_HTML)
             setup_html = gr.HTML(
                 '<div class="pf-setup"><p class="pf-setup-h">Checking this computer...</p>'
                 '<div class="pf-step-bar pf-step-bar-busy"><span></span></div></div>'
@@ -507,7 +512,7 @@ def build_app(
             """The farm picker (Farm 2 only once it's onboarded) and the
             link to its walk-through (only until then)."""
             messy_ready = setup.messy_ready()
-            choices = [(f.label, f.key) for f in FARMS.values() if f.key != "farm2" or messy_ready]
+            choices = [(switch_label(f), f.key) for f in FARMS.values() if f.key != "farm2" or messy_ready]
             value = farm if farm in [k for _, k in choices] else DEFAULT_FARM
             return [
                 gr.update(choices=choices, value=value),
@@ -613,88 +618,77 @@ def _build_main(app: gr.Blocks, ask, pools: FarmPools, empty: AnswerView) -> tup
     top_status, bottom_html = status_panels()
     status_top = gr.HTML(top_status)
 
-    # The question across the top; under it the farm map (the picture
-    # first) and the answer beside it, the way CellGemma puts the cell in
-    # the middle and the text around it.
-    with gr.Row(equal_height=False, elem_classes="pf-ask-row"):
-        with gr.Column(scale=3, min_width=240):
-            gr.HTML('<p class="pf-h">Whose records?</p>')
+    # One slim bar across the top: the title, the farm switch, the question
+    # box and Ask. Under it the example questions, folded; then the farm map
+    # (the picture leads) and the answer beside it, with its two folded
+    # panels right under it.
+    with gr.Row(equal_height=True, elem_classes="pf-topbar"):
+        gr.HTML(TITLE_HTML, elem_classes="pf-topbar-title", min_height=0)
+        with gr.Column(scale=0, min_width=0, elem_classes="pf-farm-col"):
             farm_picker = gr.Radio(
-                choices=[(f.label, f.key) for f in FARMS.values()],
+                choices=[(switch_label(f), f.key) for f in FARMS.values()],
                 value=DEFAULT_FARM,
                 show_label=False,
                 container=False,
                 elem_classes="pf-farm-picker",
             )
             messy_link = gr.Button(
-                f"{FARMS['farm2'].label}\n(See how they're onboarded)", size="sm", visible=False,
+                f"{switch_label(FARMS['farm2'])} (see how it's onboarded)", size="sm", visible=False,
                 elem_classes="pf-messy-link", elem_id="pf-messy-link",
             )
-        with gr.Column(scale=7, min_width=320):
-            gr.HTML('<p class="pf-h">Ask a question</p>')
-            # One line that grows to four: Enter asks, Shift+Enter starts a
-            # new line. (With lines=2, Gradio made Enter a new line and
-            # Shift+Enter send -- the opposite of every chat box.)
-            with gr.Row(equal_height=True, elem_classes="pf-question-row"):
-                question = gr.Textbox(
-                    show_label=False,
-                    placeholder=f"e.g. {EXAMPLES[0][1][0]}",
-                    lines=1,
-                    max_lines=4,
-                    autofocus=True,
-                    scale=4,
-                    elem_id="pf-question",
-                )
-                ask_btn = gr.Button(
-                    ASK_LABEL, variant="primary", scale=1, min_width=170, elem_id="pf-ask"
-                )
-            # Pressed through "New subject" in the answer card (see
-            # NEW_SUBJECT_JS); never shown itself.
-            clear_btn = gr.Button("Clear", elem_id="pf-clear", elem_classes="pf-hidden")
-            # A click on the map or the season strip lands here (see
-            # farmmap.MAP_CLICK_JS); never shown.
-            map_pick = gr.Textbox(elem_id="pf-map-pick", elem_classes="pf-hidden",
-                                  show_label=False, container=False)
-            map_go = gr.Button("Ask from map", elem_id="pf-map-go", elem_classes="pf-hidden")
-            example_buttons: list[tuple[gr.Button, str]] = []
-            # One folded row holds the question types; each type folds
-            # again over its questions.
+        # One line that grows to four: Enter asks, Shift+Enter starts a
+        # new line. (With lines=2, Gradio made Enter a new line and
+        # Shift+Enter send -- the opposite of every chat box.)
+        question = gr.Textbox(
+            show_label=False,
+            placeholder=f"e.g. {EXAMPLES[0][1][0]}",
+            lines=1,
+            max_lines=4,
+            autofocus=True,
+            scale=4,
+            container=False,
+            elem_id="pf-question",
+        )
+        ask_btn = gr.Button(ASK_LABEL, variant="primary", scale=0, min_width=96, elem_id="pf-ask")
+    # Pressed through "New subject" in the answer card (see
+    # NEW_SUBJECT_JS); never shown itself.
+    clear_btn = gr.Button("Clear", elem_id="pf-clear", elem_classes="pf-hidden")
+    # A click on the map or the season strip lands here (see
+    # farmmap.MAP_CLICK_JS); never shown.
+    map_pick = gr.Textbox(elem_id="pf-map-pick", elem_classes="pf-hidden",
+                          show_label=False, container=False)
+    map_go = gr.Button("Ask from map", elem_id="pf-map-go", elem_classes="pf-hidden")
+    example_buttons: list[tuple[gr.Button, str]] = []
+    # One folded line holds the question types; each type folds again
+    # over its questions.
+    with gr.Accordion(EXAMPLES_LABEL, open=False, elem_classes="pf-example-types"):
+        for heading, qs in EXAMPLES:
             with gr.Accordion(
-                EXAMPLES_LABEL, open=False, elem_classes="pf-example-types"
+                f"{heading} ({len(qs)})",
+                open=False,
+                elem_classes=["pf-example-group", example_group_class(heading)],
             ):
-                for heading, qs in EXAMPLES:
-                    with gr.Accordion(
-                        f"{heading} ({len(qs)})",
-                        open=False,
-                        elem_classes=["pf-example-group", example_group_class(heading)],
-                    ):
-                        with gr.Column(elem_classes="pf-examples-group"):
-                            for q in qs:
-                                b = gr.Button(q, size="sm", elem_classes="pf-example")
-                                example_buttons.append((b, q))
-    with gr.Row(equal_height=False):
-        with gr.Column(scale=6, min_width=340):
+                with gr.Column(elem_classes="pf-examples-group"):
+                    for q in qs:
+                        b = gr.Button(q, size="sm", elem_classes="pf-example")
+                        example_buttons.append((b, q))
+    with gr.Row(equal_height=False, elem_classes="pf-main-row"):
+        with gr.Column(scale=7, min_width=340):
             farm_map = gr.HTML(map_card_html(None), elem_id="pf-map")
-        with gr.Column(scale=5, min_width=320):
+        with gr.Column(scale=5, min_width=320, elem_classes="pf-answer-col"):
             answer = gr.HTML(empty.answer_html, elem_id="pf-answer")
-            followup_heading = gr.HTML(
-                '<p class="pf-eyebrow" style="margin-top:12px">Ask next</p>'
-                '<p class="pf-muted">About the same field and year, unless you name '
-                "another.</p>",
-                visible=False,
-            )
-            with gr.Column(elem_classes="pf-followups-group"):
+            # Kept for the follow-up plumbing; the suggestions need no heading.
+            followup_heading = gr.HTML("", visible=False)
+            with gr.Row(elem_classes="pf-followups-group"):
                 followup_buttons = [
                     gr.Button("", elem_classes="pf-example pf-next", visible=False)
                     for _ in range(MAX_SUGGESTIONS)
                 ]
-
-    # Folded to one line each, under the answer; hidden until there is one.
-    with gr.Row(equal_height=False, visible=False) as details_row:
-        with gr.Column(scale=4, min_width=300, elem_classes="pf-panel"):
-            checks = gr.HTML(checks_panel_html(empty), elem_id="pf-checks")
-        with gr.Column(scale=6, min_width=320, elem_classes="pf-panel"):
-            figures = gr.HTML(numbers_panel_html(empty), elem_id="pf-numbers")
+            # Folded to one line each, right under the answer they explain;
+            # hidden until there is one.
+            with gr.Column(visible=False, elem_classes="pf-details") as details_row:
+                checks = gr.HTML(checks_panel_html(empty), elem_id="pf-checks")
+                figures = gr.HTML(numbers_panel_html(empty), elem_id="pf-numbers")
 
     # Follow-up context: the last verified answer's field, season and
     # question type. Per browser tab; Clear resets it.
@@ -822,20 +816,23 @@ def _build_main(app: gr.Blocks, ask, pools: FarmPools, empty: AnswerView) -> tup
         cancels=ask_events,
         queue=False,
     )
-    status_bottom = gr.HTML(bottom_html)
+    # One quiet footer line: the prerequisites (opens itself at the top
+    # instead when one fails), what the app is, Question flow, and the
+    # desktop icon offer when there's no icon yet.
+    with gr.Row(elem_classes="pf-footer"):
+        status_bottom = gr.HTML(bottom_html, min_height=0)
+        gr.HTML(
+            f'<p class="pf-footer-text">Precision Farm {escape(__version__)} &middot; runs on this '
+            "computer &middot; looks back, never predicts or recommends "
+            f"&middot; {history_link_html()}</p>",
+            min_height=0,
+        )
+        # The setup page's desktop icon offer, for people who skipped setup
+        # (their records were already in) or have an icon from an older version.
+        with gr.Row(visible=False, elem_classes="pf-launcher pf-launcher-main") as icon_row:
+            icon_note = gr.HTML(min_height=0)
+            icon_btn = gr.Button("", size="sm", elem_id="pf-launcher-main")
     app.load(status_panels, outputs=[status_top, status_bottom])
-
-    gr.HTML(
-        f'<p class="pf-muted" style="text-align:center;margin-top:8px">'
-        f"Precision Farm {escape(__version__)} &middot; runs entirely on this computer "
-        "&middot; looks back at your records, never predicts or recommends "
-        f"&middot; {history_link_html()}</p>"
-    )
-    # The setup page's desktop icon offer, for people who skipped setup
-    # (their records were already in) or have an icon from an older version.
-    with gr.Row(visible=False, elem_classes="pf-launcher pf-launcher-main") as icon_row:
-        icon_note = gr.HTML()
-        icon_btn = gr.Button("", size="sm", elem_id="pf-launcher-main")
 
     def add_icon() -> list:
         try:
@@ -867,7 +864,7 @@ def main_launcher_view(message: str = "") -> list:
         return [gr.update(visible=False), "", gr.update(visible=False)]
     return [
         gr.update(visible=True),
-        note.format("Open Precision Farm with one double-click next time:"),
+        note.format("&middot;"),
         gr.update(value="Add a desktop icon", visible=True),
     ]
 
