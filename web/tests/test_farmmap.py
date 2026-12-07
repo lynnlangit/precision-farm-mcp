@@ -5,6 +5,7 @@ import re
 
 from farm_web.farmmap import (
     EMPTY_MAP_HTML,
+    crop_name,
     field_question,
     map_card_html,
     season_question,
@@ -35,7 +36,8 @@ def _selected(lost=(True,) * 3, yield_grid=True):
         "name": "Marginal Eighty", "season": 2025, "crop": "soybean", "acres": 165.5,
         "yield": grid if yield_grid else None,
         "seasons": [{"season": 2023 + i, "profit": -100.0 if lo else 50.0,
-                     "profit_per_acre": -1.0 if lo else 0.5, "lost_money": lo}
+                     "profit_per_acre": -1.0 if lo else 0.5, "lost_money": lo,
+                     "crop": ("corn", "soybean")[i % 2]}
                     for i, lo in enumerate(lost)],
     }
 
@@ -94,3 +96,28 @@ def test_clicks_ask_the_question_being_talked_about():
     assert "bad field or just a bad year" not in html
     strip = season_strip_html(_map(_selected()), ctx)
     assert 'data-ask="What did I put on Marginal Eighty in 2024?"' in strip
+
+
+def test_fields_are_tinted_by_crop_with_a_key():
+    html = map_card_html(_map())
+    assert html.count("pf-map-box pf-crop-corn") == 2
+    assert html.count("pf-map-box pf-crop-soybean") == 1
+    assert "Crops in 2025:" in html
+    assert "Corn · 2 fields" in html and "Soybeans · 1 field<" in html
+    assert "166 ac of soybeans in 2025" in html  # the hover text
+
+
+def test_a_crop_the_tool_doesnt_know_shows_as_written():
+    fields = [_box("Home Quarter", -97.85, 47.35, crop="spring wheat")]
+    html = map_card_html({"season": 2025, "fields": fields, "selected": None})
+    assert "pf-crop-other" in html and "Spring wheat · 1 field" in html
+    assert crop_name("soybean") == "Soybeans" and crop_name("corn") == "Corn"
+
+
+def test_the_answer_card_names_the_crop_and_each_years_crop():
+    html = season_strip_html(_map(_selected(lost=(True, False, True))))
+    assert "<span>Marginal Eighty grew <strong>soybeans</strong> in 2025" in html
+    assert html.count("<small>corn</small>") == 2 and html.count("<small>soy</small>") == 1
+    assert 'title="2024, soybean: made' in html
+    tag = map_card_html(_map(_selected()))
+    assert "Marginal Eighty · 166 ac · soybean" in tag

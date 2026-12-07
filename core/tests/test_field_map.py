@@ -49,6 +49,17 @@ def test_a_field_selects_its_latest_season_and_every_seasons_profit(farm_snapsho
     for s in sel["seasons"]:
         rec = farm_snapshot.profit_records[(cid, s["season"])]
         assert s["profit"] == rec.profit and s["lost_money"] == (rec.profit < 0)
+        assert s["crop"] == rec.crop
+
+
+def test_crops_rotate_and_continuous_corn_stays_corn(farm_snapshot):
+    """The crop per season, from the boundary files: Marginal Eighty
+    switches corn/soybean each year, West 120 is corn every year."""
+    crops = [s["crop"] for s in field_map(farm_snapshot, "Marginal Eighty")["selected"]["seasons"]]
+    assert set(crops) == {"corn", "soybean"}
+    assert all(a != b for a, b in zip(crops, crops[1:]))
+    west = field_map(farm_snapshot, "West 120")["selected"]["seasons"]
+    assert {s["crop"] for s in west} == {"corn"}
 
 
 def test_yield_grid_averages_the_monitor_file(farm_snapshot):

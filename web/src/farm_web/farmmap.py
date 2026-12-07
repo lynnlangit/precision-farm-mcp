@@ -53,6 +53,23 @@ def _yield_colour(value: float, lo: float, hi: float) -> str:
     return "rgb(74,140,60)"
 
 
+# How each crop reads on the page. A crop not listed (a grower's own
+# records may have wheat, say) shows as written, on a plain tint.
+_CROP_NAMES = {"corn": "Corn", "soybean": "Soybeans"}
+_CROP_TINTED = ("corn", "soybean")
+
+
+def crop_name(crop: str | None) -> str:
+    """'corn' -> 'Corn', 'soybean' -> 'Soybeans', anything else as written."""
+    crop = (crop or "").strip()
+    return _CROP_NAMES.get(crop.lower(), crop[:1].upper() + crop[1:])
+
+
+def _crop_class(crop: str | None) -> str:
+    key = (crop or "").strip().lower()
+    return f"pf-crop-{key}" if key in _CROP_TINTED else "pf-crop-other"
+
+
 def _money(value: float) -> str:
     sign = "-" if value < 0 else ""
     return f"{sign}${abs(value):,.0f}"
@@ -91,9 +108,11 @@ def _fit(lines: list[str], w: float) -> float:
     return min(13.0, w * 0.92 / (_CHAR_W * max(len(s) for s in lines)))
 
 
-def _label(name: str, acres: float, x0: float, y0: float, x1: float, y1: float) -> str:
-    """The field's name (and acres, where there's room), sized to fit its
-    box: one line, else two, else with North/South/East/West shortened."""
+def _label(
+    name: str, acres: float, x0: float, y0: float, x1: float, y1: float, crop: str = ""
+) -> str:
+    """The field's name (and acres and crop, where there's room), sized to
+    fit its box: one line, else two, else with North/South/East/West shortened."""
     w, h = x1 - x0, y1 - y0
     cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
     words = name.split()
@@ -110,18 +129,28 @@ def _label(name: str, acres: float, x0: float, y0: float, x1: float, y1: float) 
     lines, size = next(((t, f) for t, f in fitted if f >= 9.0), max(fitted, key=lambda tf: tf[1]))
     size = max(7.0, size)
     lh = size * 1.15
+    small = size * 0.85
     show_acres = h > (len(lines) + 1) * lh + 6
-    top = cy - ((len(lines) + show_acres) * lh) / 2 + size * 0.85
+    # The crop goes beside the acres when it fits, else on a line of its
+    # own when there's room, else only in the box's colour and hover text.
+    extra = [f"{acres:,.0f} ac"] if show_acres else []
+    if show_acres and crop:
+        both = f"{extra[0]} · {crop.lower()}"
+        if _CHAR_W * small * len(both) <= w * 0.92:
+            extra = [both]
+        elif h > (len(lines) + 2) * lh + 6:
+            extra.append(crop.lower())
+    top = cy - ((len(lines) + len(extra)) * lh) / 2 + size * 0.85
     out = [
         f'<text x="{cx:.1f}" y="{top + i * lh:.1f}" class="pf-map-name" '
         f'font-size="{size:.1f}">{escape(line)}</text>'
         for i, line in enumerate(lines)
     ]
-    if show_acres:
-        out.append(
-            f'<text x="{cx:.1f}" y="{top + len(lines) * lh:.1f}" class="pf-map-acres" '
-            f'font-size="{size * 0.85:.1f}">{acres:,.0f} ac</text>'
-        )
+    out += [
+        f'<text x="{cx:.1f}" y="{top + (len(lines) + i) * lh:.1f}" class="pf-map-acres" '
+        f'font-size="{small:.1f}">{escape(text)}</text>'
+        for i, text in enumerate(extra)
+    ]
     return "".join(out)
 
 
@@ -164,19 +193,19 @@ def map_svg(field_map: dict, context: FollowUpContext | None = None) -> str:
         is_sel = f["name"] == sel_name
         if is_sel:
             sel_box = (x0, y0, x1, y1)
-        tip = f'{f["name"]}: {f["acres"]:,.0f} ac of {f["crop"]} in {field_map["season"]}'
+        tip = f'{f["name"]}: {f["acres"]:,.0f} ac of {crop_name(f["crop"]).lower()} in {field_map["season"]}'
         parts.append(
             f'<g class="pf-map-field{" pf-map-selected" if is_sel else ""}" tabindex="0" '
             f'role="button" data-ask="{escape(field_question(f["name"], context))}">'
             f"<title>{escape(tip)}. Click to ask about it.</title>"
             f'<rect x="{x0:.1f}" y="{y0:.1f}" width="{x1 - x0:.1f}" height="{y1 - y0:.1f}" '
-            'class="pf-map-box"/>'
+            f'class="pf-map-box {_crop_class(f["crop"])}"/>'
         )
         grid = selected.get("yield") if is_sel else None
         if grid and grid.get("min") is not None:
             parts.append(_yield_cells(grid, x0, y0, x1, y1))
         else:
-            parts.append(_label(f["name"], f["acres"], x0, y0, x1, y1))
+            parts.append(_label(f["name"], f["acres"], x0, y0, x1, y1, f["crop"]))
         parts.append("</g>")
     if sel_box is not None:
         x0, y0, x1, y1 = sel_box
@@ -185,6 +214,8 @@ def map_svg(field_map: dict, context: FollowUpContext | None = None) -> str:
             'class="pf-map-outline"/>'
         )
         tag = f'{sel_name} · {selected.get("acres", 0):,.0f} ac'
+        if selected.get("crop"):
+            tag += f' · {selected["crop"].lower()}'
         tw = 7.2 * len(tag) + 16
         tx = min(max((x0 + x1) / 2 - tw / 2, 2), MAP_WIDTH - tw - 2)
         ty = y0 - 24 if y0 > 26 else y1 + 4
@@ -196,7 +227,30 @@ def map_svg(field_map: dict, context: FollowUpContext | None = None) -> str:
     return "".join(parts)
 
 
+def _crop_key(field_map: dict) -> str:
+    """Which crops are in which fields this season: a swatch per crop,
+    the same tint as on the map, with how many fields grew it."""
+    counts: dict[str, int] = {}
+    for f in field_map["fields"]:
+        if f.get("crop"):
+            counts[f["crop"]] = counts.get(f["crop"], 0) + 1
+    if not counts:
+        return ""
+    items = "".join(
+        f'<span class="pf-crop-item"><span class="pf-key {_crop_class(crop)}"></span>'
+        f'{escape(crop_name(crop))} · {n} field{"s" if n != 1 else ""}</span>'
+        for crop, n in sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))
+    )
+    return (
+        f'<p class="pf-map-crops"><span>Crops in {field_map["season"]}:</span>{items}</p>'
+    )
+
+
 def _legend(field_map: dict) -> str:
+    return _crop_key(field_map) + _yield_legend(field_map)
+
+
+def _yield_legend(field_map: dict) -> str:
     selected = field_map.get("selected")
     season = field_map["season"]
     if not selected:
@@ -239,6 +293,10 @@ def map_card_html(field_map: dict | None, context: FollowUpContext | None = None
     )
 
 
+# Short enough to sit under the year in a season square.
+_SHORT_CROP = {"soybean": "soy"}
+
+
 def season_strip_html(
     field_map: dict | None, context: FollowUpContext | None = None
 ) -> str:
@@ -251,19 +309,30 @@ def season_strip_html(
     squares = []
     for s in selected["seasons"]:
         verdict = "lost" if s["lost_money"] else "made"
+        crop = s.get("crop") or ""
         tip = (
-            f'{s["season"]}: {verdict} {_money(abs(s["profit_per_acre"]))}/ac '
+            f'{s["season"]}{", " + crop.lower() if crop else ""}: {verdict} '
+            f'{_money(abs(s["profit_per_acre"]))}/ac '
             f'({_money(s["profit"])} total). Click to look inside the field that year.'
         )
+        crop_tag = f'<small>{escape(_SHORT_CROP.get(crop.lower(), crop.lower()))}</small>' if crop else ""
         current = " pf-season-current" if s["season"] == selected.get("season") else ""
         squares.append(
             f'<button type="button" class="pf-season pf-season-{"loss" if s["lost_money"] else "profit"}'
             f'{current}" data-ask="{escape(season_question(name, s["season"], context))}" '
-            f'title="{escape(tip)}"><span>{s["season"]}</span></button>'
+            f'title="{escape(tip)}"><span>{s["season"]}</span>{crop_tag}</button>'
         )
     losses = sum(1 for s in selected["seasons"] if s["lost_money"])
+    crop_line = ""
+    if selected.get("crop"):
+        crop_line = (
+            f'<p class="pf-crop-line"><span class="pf-key {_crop_class(selected["crop"])}"></span>'
+            f'<span>{escape(name)} grew <strong>{escape(crop_name(selected["crop"]).lower())}</strong> '
+            f'in {selected.get("season")}</span></p>'
+        )
     return (
         '<div class="pf-season-strip">'
+        f"{crop_line}"
         f'<p class="pf-season-head">{escape(name)}, profit by season: lost money in '
         f'{losses} of {len(selected["seasons"])}</p>'
         f'<div class="pf-season-row">{"".join(squares)}</div>'
