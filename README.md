@@ -6,7 +6,7 @@ Ask a plain-English question about ten seasons of your own farm records
 (costs, yields, profit) and get an answer calculated from your own files,
 on your own laptop. Never a prediction, never a guess, never sent anywhere.
 
-![The grower web app answering "Was Marginal Eighty a bad field or just a bad year?" for Farm 1: the farm map with Marginal Eighty's yield grid, the profit-by-season strip (lost money in 10 of 10), and the real Gemma sentence shown after passing every check](docs/images/farm-web-answer.png)
+![The grower web app answering "Was the Marginal Eighty a bad field or just a bad year?" for Farm 1: the farm map with Marginal Eighty outlined and its 2025 yield in a labelled box, the green calculated sentence, the real Gemma sentence shown after passing all 9 checks, and the profit-by-season strip (lost money in all 10)](docs/images/farm-web-answer.png)
 
 ## Start here
 
