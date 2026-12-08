@@ -11,6 +11,7 @@ Start with the [project README](../README.md) for the overview and quick start.
 | [MODELS.md](MODELS.md) | Developers | Grading the eval questions with Gemma, Phi and Granite side by side (`farm-evals`), and the speed settings |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Developers | How a question flows, the 9 checks, component status |
 | [VERIFICATION.md](VERIFICATION.md) | Developers | Running the tests, what CI runs, what the tests prove |
+| [FUTURE-FINE-TUNING.md](FUTURE-FINE-TUNING.md) | Developers | Plan only: training Gemma on public North Dakota crop data, with a before/after eval |
 | [PROJECT_HISTORY.md](PROJECT_HISTORY.md) | Developers | Why it's built this way, PR by PR |
 
 Release notes are in [CHANGELOG.md](../CHANGELOG.md).
