@@ -1,0 +1,18 @@
+/* The demo's own additions to the app's page: the one line saying what it is. */
+.pf-demo-note {
+  margin: 10px 0 0;
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: var(--pf-warn-bg);
+  color: var(--pf-ink);
+  font-size: 0.92rem;
+  line-height: 1.45;
+}
+.pf-demo-note a { color: var(--pf-model); font-weight: 600; }
+.pf-farm-picker label.disabled { cursor: not-allowed; opacity: 0.6; }
+.pf-answer a { padding: 0 !important; color: var(--pf-model); font-weight: 600; }
+
+/* Something to click whose answer this demo didn't record. */
+.pf-demo-off { opacity: 0.45; }
+button.pf-demo-off { cursor: help; }
+.pf-map-field.pf-demo-off { opacity: 0.6; cursor: help; }
