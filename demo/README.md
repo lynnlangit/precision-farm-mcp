@@ -64,7 +64,7 @@ question again): its 14 example questions, "What can I ask?", and every
 field on the farm map. Then every map button on those answers (each field,
 each year on the season strip), and on the answers those lead to, until
 there's nothing new: a map button asks a templated question
-(`farm_host.followups.map_question`), so this is a fixed set, about 570
+(`farm_host.followups.map_question`), so this is a fixed set, about 600
 answers. Every map button in the demo works.
 
 The suggested next questions under an answer aren't recorded unless you add
