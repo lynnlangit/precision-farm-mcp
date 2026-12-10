@@ -21,8 +21,6 @@ import re
 import shutil
 from pathlib import Path
 
-from bs4 import BeautifulSoup, Comment
-
 from farm_host.examples import EXAMPLES_LABEL
 from farm_host.farms import REPO_ROOT
 from farm_web.view import NEW_SUBJECT_LABEL, empty_view
@@ -34,13 +32,45 @@ REPO_URL = "https://github.com/lynnlangit/precision-farm-mcp"
 
 
 def scrub(text: str) -> str:
-    """No path from the computer the page was captured on."""
-    text = text.replace(str(REPO_ROOT) + "/", "").replace(str(REPO_ROOT), ".")
+    """No path from the computer the page was captured on; the farms'
+    folders as a grower's own copy names them."""
+    root = str(REPO_ROOT)
+    text = text.replace(root + "/demo/.build/data/", "data/").replace("demo/.build/data/", "data/")
+    text = text.replace(root + "/", "").replace(root, ".")
     return re.sub(r"/(Users|home)/[^/\s\"<]+/", "~/", text)
 
 
+# What build.py and demo.js need from the app's page. Gradio draws these;
+# if an upgrade or a layout change renames one, the build stops here with
+# its name rather than publishing a demo that half works.
+NEEDED = {
+    "#pf-question textarea": "the question box",
+    "#pf-ask": "the Ask button",
+    ".pf-farm-picker label input": "the farm switch",
+    "#pf-answer .prose": "the answer panel",
+    "#pf-map .prose": "the map panel",
+    "#pf-checks .prose": "the How we checked it panel",
+    "#pf-numbers .prose": "the numbers panel",
+    ".pf-details": "the column holding the two folded panels",
+    ".pf-followups-group .pf-next": "a suggested next question button",
+    "button.pf-example": "an example question button",
+    ".pf-example-types > button.label-wrap": "the Example questions accordion",
+    "#pf-answer > [data-testid=status-tracker]": "Gradio's loading overlay",
+    ".pf-topbar": "the top bar",
+}
+
+
 def build() -> None:
+    from bs4 import BeautifulSoup, Comment  # only the build needs it (uv run --with beautifulsoup4)
+
     soup = BeautifulSoup((SHELL / "page.html").read_text(), "html.parser")
+
+    for selector, what in NEEDED.items():
+        if soup.select_one(selector) is None:
+            raise SystemExit(
+                f"The captured page has no {what} ({selector}). The app's page changed: "
+                "update scripts/demo_site/build.py and demo.js to match."
+            )
 
     # No Gradio: its scripts, preloads and app manifest go, and the
     # stylesheets are served from css/.
@@ -100,7 +130,7 @@ def build() -> None:
     topbar.insert_before(
         BeautifulSoup(
             '<p class="pf-demo-note">A demo with recorded answers from two made-up North Dakota '
-            "farms. Pick an example question or click a field on the map. To ask your own "
+            "farms. Pick one of the example questions, then switch farms to compare. To ask your own "
             "questions about your own records, "
             f'<a href="{REPO_URL}" target="_blank" rel="noopener">install Precision Farm</a>: '
             "it runs on your own computer and nothing leaves it.</p>",

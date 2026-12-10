@@ -22,8 +22,12 @@
   let manifest = null;
   const lookup = {}; // farm -> normalized question -> file
   const normalize = (q) => q.toLowerCase().replace(/[^\w\s]/g, " ").replace(/\s+/g, " ").trim();
-  const ready = fetch("answers/index.json")
-    .then((r) => r.json())
+  const getJson = (url) =>
+    fetch(url).then((r) => {
+      if (!r.ok) throw new Error(`${url}: ${r.status}`);
+      return r.json();
+    });
+  const ready = getJson("answers/index.json")
     .then((m) => {
       manifest = m;
       for (const [farm, answers] of Object.entries(m.answers)) {
@@ -31,7 +35,19 @@
         for (const [q, file] of Object.entries(answers)) lookup[farm][normalize(q)] = file;
       }
       showEmpty();
+    })
+    .catch((e) => {
+      // No answers to replay (the site is being rebuilt, or wasn't built):
+      // say so where the answer goes, rather than fail on every click.
+      slot("pf-answer").innerHTML =
+        '<div class="pf-answer pf-answer-refused"><p class="pf-eyebrow">' +
+        "The demo's recorded answers didn't load</p><p>Reload the page in a minute. If you " +
+        "built this copy yourself, build it again with <code>scripts/demo_site/make.py</code>" +
+        " (see demo/README.md).</p></div>";
+      console.warn("Precision Farm demo:", e);
+      return Promise.reject(e);
     });
+  ready.catch(() => {}); // reported above; each click checks it again
 
   const state = { farm: "farm1", subject: null, busy: false };
 
@@ -72,12 +88,26 @@
     followups.style.display = questions.length ? "" : "none";
   }
 
+  // Anything to click whose answer isn't recorded (only the example
+  // questions are, by default) is shown faded, with a tooltip; clicking it
+  // still says why there's no answer.
+  const recorded = (q, farm = state.farm) => !!(lookup[farm] || {})[normalize(q)];
+  function markUnrecorded() {
+    for (const el of document.querySelectorAll("#pf-followups .pf-next, #pf-map [data-ask], #pf-answer [data-ask]")) {
+      const q = el.dataset.question || el.getAttribute("data-ask");
+      const off = !!q && !recorded(q);
+      el.classList.toggle("pf-demo-off", off);
+      if (off) el.setAttribute("title", "Not recorded in this demo: the app itself answers it");
+    }
+  }
+
   function showEmpty() {
     slot("pf-answer").innerHTML = data.empty_answer;
     slot("pf-map").innerHTML = manifest ? manifest.empty_maps[state.farm] : "";
     setFollowups([]);
     details.style.display = "none";
     state.subject = null;
+    markUnrecorded();
   }
 
   function showAnswer(record) {
@@ -99,6 +129,7 @@
     slot("pf-map").innerHTML = record.map;
     setFollowups(record.followups);
     details.style.display = "";
+    markUnrecorded();
   }
 
   function showNotRecorded(question) {
@@ -108,7 +139,7 @@
       '<p class="pf-eyebrow">This demo has no recorded answer to that</p>' +
       `<p>The demo replays answers recorded from the app, and “${escapeHtml(question)}” ` +
       "isn't one of them. Pick one of the questions under " +
-      `<strong>${escapeHtml(data.examples_label)}</strong>, or click a field on the map.</p>` +
+      `<strong>${escapeHtml(data.examples_label)}</strong>.</p>` +
       '<p class="pf-muted">The app itself answers questions you type, about your own records, ' +
       'on your own computer. <a href="https://github.com/lynnlangit/precision-farm-mcp" ' +
       'target="_blank" rel="noopener">Install Precision Farm</a>.</p></div>';
@@ -117,6 +148,7 @@
     slot("pf-map").innerHTML = manifest.empty_maps[state.farm];
     setFollowups([]);
     details.style.display = "none";
+    markUnrecorded();
   }
 
   // ---- "Looking it up...": the app's locked controls and Gradio's overlay ----
@@ -172,14 +204,18 @@
       showEmpty();
       return;
     }
-    await ready;
+    try {
+      await ready;
+    } catch (e) {
+      return; // the answer panel already says the answers didn't load
+    }
     const started = performance.now();
     lock(true);
     pending(true, started);
     const file = (lookup[farm] || {})[normalize(question)];
     let record = null;
     try {
-      if (file) record = await fetch(`answers/${farm}/${file}`).then((r) => r.json());
+      if (file) record = await getJson(`answers/${farm}/${file}`);
     } catch (e) {
       record = null;
     }

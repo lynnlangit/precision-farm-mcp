@@ -1,34 +1,21 @@
-"""Record answers for the static demo site (demo/site, served by GitHub Pages).
+"""Answer the demo's questions through the web app's own path and save what
+the app would show: answer_question on running MCP servers (Gemma parsing
+and narrating, through gemma_replay), then farm_web.view and farm_web.farmmap
+turning each result into the app's HTML. One JSON file per answer, in
+demo/site/answers/, plus answers/index.json listing them. make.py runs this.
 
-Asks questions through the web app's own path -- answer_question on running
-MCP servers, Gemma parsing and narrating, then farm_web.view and
-farm_web.farmmap turning the result into the exact HTML the app shows -- and
-saves each answer as one JSON file. The demo page replays them.
+Which questions: every example question and "What can I ask?", on both
+farms; then, with `explore`, up to that many more of what an answer lets you
+click (its suggested next questions, the fields on its map, the years on its
+season strip), breadth first.
 
-Which questions: every example question on both farms, then, breadth first,
-everything an answer lets you click (its suggested next questions, the
-fields on its map, the years on its season strip, and the same question on
-the other farm), until --max answers are recorded. A click the demo has no
-answer for says so on the page.
-
-Every question is asked as a first question (no follow-up context). Every
-question the page can send is spelled out in full (field and season), so
-the context would only have helped Gemma read it.
-
-Needs Ollama with gemma3:4b and both example farms set up (the app's setup
-page, or docs/DEVELOPER.md). From the repo root:
-
-    uv run --project web python scripts/demo_site/record.py             # resume, up to --max
-    uv run --project web python scripts/demo_site/record.py --fresh     # start over
-
-Answers already recorded are kept, so an interrupted run resumes; --fresh
-deletes them first. Audit entries go to a temporary file, not data/audit.jsonl.
-Then build the page: scripts/demo_site/build.py.
+Every question is asked as a first question (no follow-up context): every
+question the page can send names its field and season in full, so the
+context would only have helped Gemma read it.
 """
 
 from __future__ import annotations
 
-import argparse
 import hashlib
 import html
 import json
@@ -37,6 +24,7 @@ import shutil
 import tempfile
 import time
 from collections import deque
+from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -62,9 +50,8 @@ CAPABILITY_QUESTION = "What can I ask?"
 _DATA_ASK = re.compile(r'data-ask="([^"]*)"')
 
 
-def answer_file(farm: str, question: str) -> Path:
-    digest = hashlib.sha1(f"{farm}\n{question}".encode()).hexdigest()[:16]
-    return ANSWERS / farm / f"{digest}.json"
+def answer_file(farm: str, question: str) -> str:
+    return hashlib.sha1(f"{farm}\n{question}".encode()).hexdigest()[:16] + ".json"
 
 
 def clicks(record: dict) -> list[str]:
@@ -74,17 +61,19 @@ def clicks(record: dict) -> list[str]:
 
 
 def scrub(text: str) -> str:
-    """No path from this computer goes on a public page."""
-    for root in (str(REPO_ROOT) + "/", str(REPO_ROOT), str(Path.home())):
-        text = text.replace(root, "")
-    return text
+    """No folder from this computer on a public page; the farms' folders as
+    a grower's own copy names them (data/synthetic/, not demo/.build/...)."""
+    root = str(REPO_ROOT)
+    text = text.replace(root + "/demo/.build/data/", "data/").replace("demo/.build/data/", "data/")
+    return text.replace(root + "/", "").replace(root, ".")
 
 
 class Recorder:
     def __init__(self, audit_path: Path):
         self.audit_log = AuditLog(audit_path)
-        self.audit_env = {"FARM_AUDIT_LOG": str(audit_path), "UV_OFFLINE": "1"}
+        self.audit_env = {"FARM_AUDIT_LOG": str(audit_path)}
         self.pools: dict[str, ServerPool] = {}
+        self._maps: dict[str, str] = {}
 
     def pool(self, farm_key: str) -> ServerPool:
         if farm_key not in self.pools:
@@ -95,8 +84,10 @@ class Recorder:
 
     def farm_map(self, farm_key: str) -> str:
         """The whole farm, nothing picked: the page before the first answer."""
-        data = self.pool(farm_key).run(lambda fleet: fetch_field_map(fleet))
-        return scrub(map_card_html(data, None))
+        if farm_key not in self._maps:
+            data = self.pool(farm_key).run(lambda fleet: fetch_field_map(fleet))
+            self._maps[farm_key] = scrub(map_card_html(data, None))
+        return self._maps[farm_key]
 
     def ask(self, farm_key: str, question: str) -> dict:
         """One answer, built exactly as farm_web.app.make_ask builds it."""
@@ -117,7 +108,7 @@ class Recorder:
         new_context = next_context(result, None)
         view = with_farm(with_subject(build_view(result), new_context), farm)
         map_html = (
-            map_card_html(result.field_map, new_context)
+            scrub(map_card_html(result.field_map, new_context))
             if result.field_map
             else self.farm_map(farm_key)
         )
@@ -128,7 +119,7 @@ class Recorder:
             "checks": scrub(checks_panel_html(view)),
             "numbers": scrub(numbers_panel_html(view)),
             "followups": suggest_followups(result),
-            "map": scrub(map_html),
+            "map": map_html,
             "subject": context_label(new_context) if new_context else None,
             "ok": result.ok,
         }
@@ -138,76 +129,81 @@ class Recorder:
             pool.close()
 
 
-def roots(recorder: Recorder) -> list[tuple[str, str]]:
-    """Both farms' example questions and "What can I ask?", then each field
-    on their maps."""
-    out = [(farm, q) for farm in FARMS for _, qs in EXAMPLES for q in qs]
-    out += [(farm, CAPABILITY_QUESTION) for farm in FARMS]
-    for farm in FARMS:
-        empty = recorder.farm_map(farm)
-        out += [(farm, html.unescape(q)) for q in _DATA_ASK.findall(empty)]
-    return out
+def roots() -> list[tuple[str, str]]:
+    """The questions the page offers before any answer: the example
+    questions and "What can I ask?", each on both farms (switching farms
+    asks the same question again)."""
+    questions = [q for _, qs in EXAMPLES for q in qs] + [CAPABILITY_QUESTION]
+    return [(farm, q) for q in questions for farm in FARMS]
 
 
-def write_manifest(recorder: Recorder) -> None:
-    index: dict[str, dict[str, str]] = {farm: {} for farm in FARMS}
-    for farm in FARMS:
-        for path in sorted((ANSWERS / farm).glob("*.json")):
-            record = json.loads(path.read_text())
-            index[farm][record["question"]] = path.name
-    manifest = {
-        "recorded_at": datetime.now(timezone.utc).strftime("%Y-%m-%d"),
-        "model": DEFAULT_MODEL,
-        "answers": index,
-        "empty_maps": {farm: recorder.farm_map(farm) for farm in FARMS},
-    }
-    (ANSWERS / "index.json").write_text(json.dumps(manifest, indent=1, ensure_ascii=False))
+@dataclass
+class Crawl:
+    saved: int = 0
+    refused: int = 0
+    seconds: float = 0.0
+    # (farm, question, why) for each question that couldn't be answered:
+    # no recorded Gemma reply (replay mode), or an error.
+    missing: list[tuple[str, str, str]] = field(default_factory=list)
+    unexplored: int = 0  # questions an answer offers that weren't recorded
+    roots: list[tuple[str, str]] = field(default_factory=list)
 
 
-def main() -> int:
-    p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    p.add_argument("--max", type=int, default=400, help="stop after this many answers in all")
-    p.add_argument("--fresh", action="store_true", help="delete recorded answers first")
-    args = p.parse_args()
-    if args.fresh and ANSWERS.exists():
+def crawl(replies, explore: int = 0, log=print) -> Crawl:
+    """Answer the page's own questions (roots()) into ANSWERS (emptied
+    first), then up to `explore` more that those answers let you click
+    (next questions, fields on the map, years), breadth first, and write
+    index.json. `replies` is the installed gemma_replay.Replies."""
+    if ANSWERS.exists():
         shutil.rmtree(ANSWERS)
     for farm in FARMS:
-        (ANSWERS / farm).mkdir(parents=True, exist_ok=True)
-
+        (ANSWERS / farm).mkdir(parents=True)
+    stats = Crawl()
+    start = time.monotonic()
+    index: dict[str, dict[str, str]] = {farm: {} for farm in FARMS}
     with tempfile.TemporaryDirectory() as tmp:
         recorder = Recorder(Path(tmp) / "audit.jsonl")
         try:
-            queue = deque(roots(recorder))
+            stats.roots = roots()
+            queue = deque(stats.roots)
             seen = set(queue)
-            done = 0
-            while queue and done < args.max:
+            limit = len(stats.roots) + explore
+            while queue and stats.saved + len(stats.missing) < limit:
                 farm, question = queue.popleft()
-                path = answer_file(farm, question)
-                if path.exists():
-                    record = json.loads(path.read_text())
-                else:
-                    start = time.monotonic()
-                    try:
-                        record = recorder.ask(farm, question)
-                    except Exception as e:  # noqa: BLE001 -- skip it; the page says it isn't recorded
-                        print(f"  skipped ({e}): {farm} {question}", flush=True)
-                        continue
-                    path.write_text(json.dumps(record, ensure_ascii=False))
-                    took = time.monotonic() - start
-                    mark = "ok" if record["ok"] else "refused"
-                    print(f"{done + 1:4} {took:5.1f}s {mark:7} {farm} {question}", flush=True)
-                done += 1
-                other = [(f, question) for f in FARMS if f != farm]
-                for item in [*((farm, q) for q in clicks(record)), *other]:
+                before = len(replies.missing)
+                t0 = time.monotonic()
+                try:
+                    record = recorder.ask(farm, question)
+                except Exception as e:  # noqa: BLE001 -- reported, and the page says it isn't recorded
+                    why = "no recorded Gemma reply" if len(replies.missing) > before else repr(e)
+                    stats.missing.append((farm, question, why))
+                    log(f"  missing ({why}): {farm} {question}")
+                    continue
+                if len(replies.missing) > before:  # a reply was missing but something caught it
+                    stats.missing.append((farm, question, "no recorded Gemma reply"))
+                    log(f"  missing (no recorded Gemma reply): {farm} {question}")
+                    continue
+                name = answer_file(farm, question)
+                (ANSWERS / farm / name).write_text(json.dumps(record, ensure_ascii=False))
+                index[farm][question] = name
+                stats.saved += 1
+                stats.refused += not record["ok"]
+                mark = "ok" if record["ok"] else "refused"
+                log(f"{stats.saved:5} {time.monotonic() - t0:5.1f}s {mark:7} {farm} {question}")
+                for item in [*((farm, q) for q in clicks(record)),
+                             *((f, question) for f in FARMS if f != farm)]:
                     if item not in seen:
                         seen.add(item)
                         queue.append(item)
-            print(f"{done} answers recorded; {len(queue)} more reachable but not recorded")
-            write_manifest(recorder)
+            stats.unexplored = len(queue)
+            manifest = {
+                "built": datetime.now(timezone.utc).strftime("%Y-%m-%d"),
+                "model": DEFAULT_MODEL,
+                "answers": index,
+                "empty_maps": {farm: recorder.farm_map(farm) for farm in FARMS},
+            }
+            (ANSWERS / "index.json").write_text(json.dumps(manifest, indent=1, ensure_ascii=False))
         finally:
             recorder.close()
-    return 0
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())
+    stats.seconds = time.monotonic() - start
+    return stats

@@ -107,6 +107,15 @@ sets the first two per farm, and `farm-cli --audit-log` sets the third.
 | `FARM_AUDIT_LOG` | `data/audit.jsonl` |
 | `FARM_SERVER_START_TIMEOUT` | 120 seconds (the first start builds each server's environment) |
 
+## The web demo
+
+A copy of the app runs on GitHub Pages, rebuilt from each commit by CI with
+Gemma's replies played back. Changes to the app's look or its answer logic
+need nothing. A change to what Gemma is asked needs its replies recorded:
+the **Web demo** check lists the questions; then run
+`scripts/demo_site/make.py --record` with Ollama and commit
+`demo/gemma-replies.jsonl`. Details in [demo/README.md](../demo/README.md).
+
 ## Repository layout
 
 | Path | What it is |
@@ -118,5 +127,6 @@ sets the first two per farm, and `farm-cli --audit-log` sets the third.
 | `web/` (`farm_web`) | `farm-web`, the local Gradio app for growers, a thin layer over `farm_host` |
 | `model/` (`farm_model`) | The bounded Gemma layer: question to lookup, the one added sentence, and the 9 checks |
 | `scripts/` | `probe_narration.py` and `run_evals.py`, for checking questions against the real model |
+| `scripts/demo_site/`, `demo/` | The web demo on GitHub Pages: the app's own page replaying recorded Gemma replies, rebuilt by CI on every push. See [demo/README.md](../demo/README.md) for what to do when a change needs new replies |
 | `data/` | The example farms once generated (`synthetic/`, `synthetic-clean/`), confirmed mappings and the audit log; all gitignored except `data/synthetic/README.md` |
 | `docs/` | Every doc is listed in the [README](../README.md#start-here) |

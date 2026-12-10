@@ -1,37 +1,62 @@
-# Publishes the demo (demo/site: the web app's page replaying recorded
-# answers) to GitHub Pages. The site is built and committed by hand, since
-# recording needs Gemma (see demo/README.md), so this only uploads it.
-# One-time setup: Settings > Pages > Source: GitHub Actions.
-name: Demo site
+# The web demo: the grower app's own page, answering from recorded Gemma
+# replies, rebuilt from the app as it is on every push and pull request,
+# and published to GitHub Pages from main. No Ollama: Gemma's replies are
+# played back from demo/gemma-replies.jsonl (see demo/README.md).
+#
+# One-time setup: Settings > Pages > Source: GitHub Actions. Until then the
+# deploy job fails; the build job (the useful check) still runs.
+name: Web demo
 
 on:
   push:
     branches: [main]
-    paths:
-      - "demo/site/**"
-      - ".github/workflows/pages.yml"
+    paths-ignore: ["docs/**", "**/*.md"]
+  pull_request:
+    paths-ignore: ["docs/**", "**/*.md"]
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
-  group: pages
-  cancel-in-progress: false
+  group: demo-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  deploy:
+  build:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/configure-pages@v5
+      - uses: astral-sh/setup-uv@v3
+        with:
+          enable-cache: true
+      # Fails when an example question has no recorded Gemma reply (the
+      # job summary lists them): run make.py --record locally and commit
+      # demo/gemma-replies.jsonl. Other gaps are listed but don't fail.
+      - name: Build the demo from the app (Gemma replayed)
+        run: >-
+          uv run --project web --with websockets --with beautifulsoup4
+          python scripts/demo_site/make.py --strict
+      - name: Check the demo
+        run: uv run --project web pytest -q web/tests/test_demo_site.py web/tests/test_demo_replay.py
       - uses: actions/upload-pages-artifact@v3
         with:
           path: demo/site
+
+  deploy:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    steps:
       - id: deployment
         uses: actions/deploy-pages@v4

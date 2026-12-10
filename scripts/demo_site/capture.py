@@ -5,16 +5,18 @@ opens it in headless Chrome, waits for the main view (past setup), and saves
 the drawn page plus the stylesheets it uses into demo/shell/. build.py turns
 that into the demo page. Run it again whenever the app's layout changes.
 
-Needs Google Chrome (or CHROME=/path/to/chrome) and the app running with
-both farms set up, by default on port 7860:
+make.py runs it against the app started by serve.py (Gemma replayed, the
+demo's own farms). By hand, with the app running on port 7860:
 
-    uv run --project web farm-web --no-browser &
     uv run --project web --with websockets python scripts/demo_site/capture.py [--url URL]
+
+Needs Google Chrome or Chromium (or CHROME=/path/to/it).
 """
 
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import os
 import shutil
@@ -30,9 +32,22 @@ from websockets.sync.client import connect
 from farm_host.farms import REPO_ROOT
 
 SHELL = REPO_ROOT / "demo" / "shell"
-CHROME = os.environ.get(
-    "CHROME", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+_CHROMES = (
+    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+    "/Applications/Chromium.app/Contents/MacOS/Chromium",
+    "google-chrome", "google-chrome-stable", "chromium", "chromium-browser",
+    r"C:\Program Files\Google\Chrome\Application\chrome.exe",
 )
+
+
+def find_chrome() -> str:
+    if os.environ.get("CHROME"):
+        return os.environ["CHROME"]
+    for candidate in _CHROMES:
+        found = candidate if Path(candidate).is_file() else shutil.which(candidate)
+        if found:
+            return found
+    raise SystemExit("No Chrome or Chromium found: set CHROME=/path/to/chrome")
 
 # Runs in the page once the main view is up: the page as drawn, and every
 # stylesheet it links.
@@ -58,12 +73,16 @@ class Page:
     def __init__(self, ws_url: str):
         self.ws = connect(ws_url, max_size=None).__enter__()
         self.n = 0
+        self.errors: list[str] = []  # uncaught page errors, once Runtime.enable is called
 
     def call(self, method: str, **params) -> dict:
         self.n += 1
         self.ws.send(json.dumps({"id": self.n, "method": method, "params": params}))
         while True:
             msg = json.loads(self.ws.recv())
+            if msg.get("method") == "Runtime.exceptionThrown":
+                details = msg["params"]["exceptionDetails"]
+                self.errors.append(details.get("exception", {}).get("description") or details.get("text"))
             if msg.get("id") == self.n:
                 if "error" in msg:
                     raise RuntimeError(msg["error"])
@@ -73,64 +92,64 @@ class Page:
         return self.call("Runtime.evaluate", expression=expression, returnByValue=True)["result"].get("value")
 
 
-def main() -> int:
-    p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    p.add_argument("--url", default="http://127.0.0.1:7860/")
-    p.add_argument("--port", type=int, default=9333, help="Chrome's debugging port")
-    args = p.parse_args()
-
+@contextlib.contextmanager
+def chrome(debug_port: int = 9333):
+    """Headless Chrome, as one Page to drive; closed afterwards."""
+    flags = ["--headless=new", "--disable-gpu", f"--remote-debugging-port={debug_port}",
+             "--window-size=1280,900"]
+    if os.environ.get("CI"):
+        flags.append("--no-sandbox")  # CI runners can't give Chrome its sandbox
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as profile:
-        chrome = subprocess.Popen(
-            [CHROME, "--headless=new", "--disable-gpu", f"--remote-debugging-port={args.port}",
-             f"--user-data-dir={profile}", "--window-size=1280,900", "about:blank"],
+        proc = subprocess.Popen(
+            [find_chrome(), *flags, f"--user-data-dir={profile}", "about:blank"],
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
         )
         try:
-            for _ in range(50):
+            for _ in range(100):
                 try:
-                    targets = json.load(urllib.request.urlopen(f"http://127.0.0.1:{args.port}/json"))
+                    targets = json.load(urllib.request.urlopen(f"http://127.0.0.1:{debug_port}/json"))
                     break
                 except OSError:
                     time.sleep(0.2)
             else:
                 raise SystemExit("Chrome didn't start")
             target = next(t for t in targets if t["type"] == "page")
-            page = Page(target["webSocketDebuggerUrl"])
-            page.call("Page.navigate", url=args.url)
-            for _ in range(240):
-                time.sleep(0.5)
-                if page.eval(_READY):
-                    break
-            else:
-                raise SystemExit("The main view never appeared: is setup finished?")
-            time.sleep(3)  # the farm map and the prerequisites arrive just after
-            # Gradio draws only what's showing: open the example lists and
-            # answer one example, so the follow-up buttons and the two
-            # folded panels exist too. build.py puts the page back to how it
-            # first looks.
-            page.eval(_OPEN_EXAMPLES)
-            time.sleep(1)
-            page.eval(_OPEN_GROUPS)
-            time.sleep(1)
-            page.eval("document.querySelector('button.pf-example').click()")
-            # What Gradio shows over the answer and the map while it works.
-            pending = None
-            for _ in range(40):
-                time.sleep(0.1)
-                pending = page.eval(_PENDING)
-                if pending:
-                    break
-            for _ in range(240):
-                time.sleep(0.5)
-                if page.eval(_ANSWERED):
-                    break
-            else:
-                raise SystemExit("The example question was never answered: is Ollama running?")
-            time.sleep(1)
-            snap = json.loads(page.eval(_SNAPSHOT))
+            yield Page(target["webSocketDebuggerUrl"])
         finally:
-            chrome.terminate()
-            chrome.wait(10)
+            proc.terminate()
+            proc.wait(10)
+
+
+def wait_for(page: Page, expression: str, seconds: float, failure: str, step: float = 0.25):
+    """Poll `expression` in the page until it's truthy; returns its value."""
+    for _ in range(int(seconds / step)):
+        value = page.eval(expression)
+        if value:
+            return value
+        time.sleep(step)
+    raise SystemExit(failure)
+
+
+def capture(url: str, debug_port: int = 9333) -> None:
+    """Draw the app at `url` and save it to demo/shell/."""
+    with chrome(debug_port) as page:
+        page.call("Page.navigate", url=url)
+        wait_for(page, _READY, 120, "The main view never appeared: is setup finished?")
+        time.sleep(3)  # the farm map and the prerequisites arrive just after
+        # Gradio draws only what's showing: open the example lists and
+        # answer one example, so the follow-up buttons and the two folded
+        # panels exist too. build.py puts the page back to how it first looks.
+        page.eval(_OPEN_EXAMPLES)
+        time.sleep(1)
+        page.eval(_OPEN_GROUPS)
+        time.sleep(1)
+        page.eval("document.querySelector('button.pf-example').click()")
+        # What Gradio shows over the answer and the map while it works.
+        pending = wait_for(page, _PENDING, 10, "Never saw Gradio's loading overlay", step=0.1)
+        wait_for(page, _ANSWERED, 120,
+                 "The example question was never answered: is its Gemma reply recorded?")
+        time.sleep(1)
+        snap = json.loads(page.eval(_SNAPSHOT))
 
     if SHELL.exists():
         shutil.rmtree(SHELL)
@@ -138,14 +157,21 @@ def main() -> int:
     names = []
     for href in snap["css"]:
         name = Path(href.split("?")[0]).name
-        data = urllib.request.urlopen(urljoin(args.url, href)).read()
+        data = urllib.request.urlopen(urljoin(url, href)).read()
         (SHELL / "css" / name).write_bytes(data)
         names.append(name)
     (SHELL / "page.html").write_text(snap["html"])
-    if pending:
-        (SHELL / "pending.html").write_text(pending)
+    (SHELL / "pending.html").write_text(pending)
     (SHELL / "stylesheets.json").write_text(json.dumps(names, indent=1))
     print(f"Saved the page and {len(names)} stylesheets to {SHELL.relative_to(REPO_ROOT)}/")
+
+
+def main() -> int:
+    p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    p.add_argument("--url", default="http://127.0.0.1:7860/")
+    p.add_argument("--port", type=int, default=9333, help="Chrome's debugging port")
+    args = p.parse_args()
+    capture(args.url, args.port)
     return 0
 
 

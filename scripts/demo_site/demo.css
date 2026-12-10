@@ -11,3 +11,8 @@
 .pf-demo-note a { color: var(--pf-model); font-weight: 600; }
 .pf-farm-picker label.disabled { cursor: not-allowed; opacity: 0.6; }
 .pf-answer a { padding: 0 !important; color: var(--pf-model); font-weight: 600; }
+
+/* Something to click whose answer this demo didn't record. */
+.pf-demo-off { opacity: 0.45; }
+button.pf-demo-off { cursor: help; }
+.pf-map-field.pf-demo-off { opacity: 0.6; cursor: help; }
