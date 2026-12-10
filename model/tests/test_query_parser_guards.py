@@ -226,6 +226,39 @@ def test_count_wins_over_model_picked_years(monkeypatch):
     assert result.seasons == [2023, 2024, 2025]
 
 
+def test_a_window_the_model_left_out_is_read_from_the_question(monkeypatch):
+    # gemma3:4b's actual reply to this example question (temperature 0):
+    # no years and no count. It used to fail validation and be refused.
+    _stub_chat(monkeypatch, {"intent": "which_fields_made_money", "seasons": []})
+    result = parse_question("Which fields made money in the last five years?", KNOWN_SEASONS)
+    assert not isinstance(result, ParseFailure)
+    assert result.seasons == [2021, 2022, 2023, 2024, 2025]
+
+
+@pytest.mark.parametrize(
+    ("question", "expected"),
+    [
+        ("Which fields made money over the past 3 seasons?", [2023, 2024, 2025]),
+        ("Which fields made money last year?", [2025]),
+        ("Which fields made money in the previous two harvests?", [2024, 2025]),
+        ("Which fields made money the last couple of years?", [2024, 2025]),
+    ],
+)
+def test_relative_windows_in_other_words(monkeypatch, question, expected):
+    _stub_chat(monkeypatch, {"intent": "which_fields_made_money"})
+    result = parse_question(question, KNOWN_SEASONS)
+    assert not isinstance(result, ParseFailure)
+    assert result.seasons == expected
+
+
+def test_no_window_at_all_is_still_refused(monkeypatch):
+    # Asking which years is the grower's call, not a default to assume.
+    _stub_chat(monkeypatch, {"intent": "which_fields_made_money", "seasons": []})
+    result = parse_question("Which fields made money overall?", KNOWN_SEASONS)
+    assert isinstance(result, ParseFailure)
+    assert result.kind == "invalid_output"
+
+
 def test_follow_up_may_carry_the_earlier_season_into_a_ranking(monkeypatch):
     _stub_chat(monkeypatch, {"intent": "which_fields_made_money", "seasons": [2022]})
     result = parse_question("Which fields made money that year?", KNOWN_SEASONS, context=COST_CONTEXT)

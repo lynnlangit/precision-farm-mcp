@@ -15,6 +15,7 @@ table at all.
 from __future__ import annotations
 
 import dataclasses
+import json
 import re
 from typing import Literal
 
@@ -139,6 +140,58 @@ def _named_years(question: str) -> set[int]:
     return {int(m.group(0)) for m in _YEAR.finditer(question)}
 
 
+# A relative window written in the question: "last five years", "the past 3
+# seasons", "last year". Read here, in code, like the named years above, so
+# the window doesn't depend on the model filling season_count_from_latest:
+# gemma3:4b returns {"seasons": []} for "Which fields made money in the last
+# five years?" (temperature 0, every time), which failed validation and was
+# refused -- one of the app's own example questions.
+_COUNT_WORDS = {
+    "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7,
+    "eight": 8, "nine": 9, "ten": 10, "a couple of": 2, "couple of": 2, "a few": 3,
+}
+_WINDOW = re.compile(
+    r"\b(?:last|past|previous|recent)\s+(?:(\d{1,2}|" + "|".join(_COUNT_WORDS) + r")\s+)?"
+    r"(years?|seasons?|harvests?|crops?)\b"
+)
+
+
+def _fill_stated_window(question: str, raw_output: str) -> str:
+    """which_fields_made_money with no years and no count, for a question
+    that states a window ("last five years"): put the question's own count
+    in, so it's answered rather than refused. A question with no window at
+    all is left alone and still refused (the schema requires one)."""
+    try:
+        data = json.loads(raw_output)
+    except ValueError:
+        return raw_output
+    if (
+        not isinstance(data, dict)
+        or data.get("intent") != QueryIntent.WHICH_FIELDS_MADE_MONEY.value
+        or data.get("seasons")
+        or data.get("season_count_from_latest")
+    ):
+        return raw_output
+    window = _relative_window(question)
+    if window is None:
+        return raw_output
+    return json.dumps({**data, "seasons": None, "season_count_from_latest": window})
+
+
+def _relative_window(question: str) -> int | None:
+    """The number of latest seasons a relative phrase asks about, or None.
+    "last year" / "last season" is 1; "last years" with no number isn't a
+    window."""
+    m = _WINDOW.search(question.lower())
+    if m is None:
+        return None
+    count, unit = m.group(1), m.group(2)
+    if count is None:
+        return 1 if not unit.endswith("s") else None
+    n = int(count) if count.isdigit() else _COUNT_WORDS[count]
+    return n if n > 0 else None
+
+
 def _normalize(text: str) -> str:
     return " ".join(re.sub(r"[\"'“”‘’?.,!]", " ", text.lower()).split())
 
@@ -221,7 +274,7 @@ def _keep_only_named_seasons(
         allowed.add(context.season)
     if set(query.seasons) <= allowed:
         return query
-    count = query.season_count_from_latest or len(query.seasons)
+    count = query.season_count_from_latest or _relative_window(question) or len(query.seasons)
     return query.model_copy(update={"seasons": None, "season_count_from_latest": count})
 
 
@@ -271,7 +324,7 @@ def parse_question(
 
     raw_output = response.message.content or ""
     try:
-        query = QueryObject.model_validate_json(raw_output)
+        query = QueryObject.model_validate_json(_fill_stated_window(question, raw_output))
     except (ValidationError, ValueError) as e:
         return ParseFailure(
             raw_question=question, reason=str(e), kind="invalid_output", raw_model_output=raw_output
