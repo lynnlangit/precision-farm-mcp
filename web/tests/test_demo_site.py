@@ -1,10 +1,12 @@
-"""The committed demo site (demo/site, published to GitHub Pages): every
-example question has a recorded answer on both farms, every file the page
+"""The built demo site (demo/site, published to GitHub Pages): every
+example question has a recorded answer on both farms, so does every map
+button (each field, each year on the season strip), every file the page
 loads is there, and nothing names a path on the computer it was made on.
 No model, servers or browser: it only reads files."""
 
 from __future__ import annotations
 
+import html
 import json
 import re
 
@@ -29,6 +31,27 @@ def test_every_example_is_recorded_on_both_farms():
         for _, questions in EXAMPLES:
             for q in questions:
                 assert q in answers[farm], f"{farm}: no recorded answer to {q!r}"
+
+
+def _normalize(q: str) -> str:
+    """As demo.js looks questions up."""
+    return re.sub(r"\s+", " ", re.sub(r"[^\w\s]", " ", q.lower())).strip()
+
+
+def test_every_map_button_has_an_answer():
+    m = manifest()
+    for farm, answers in m["answers"].items():
+        have = {_normalize(q) for q in answers}
+        pages = {"the farm map": m["empty_maps"][farm]}
+        for question, name in answers.items():
+            record = json.loads((SITE / "answers" / farm / name).read_text())
+            pages[question] = record["map"] + record["answer"]
+        dead = sorted(
+            {(html.unescape(q), where) for where, page in pages.items()
+             for q in re.findall(r'data-ask="([^"]*)"', page)
+             if _normalize(html.unescape(q)) not in have}
+        )
+        assert not dead, f"{farm}: {len(dead)} map buttons with no answer, e.g. {dead[:3]}"
 
 
 def test_every_listed_answer_file_exists_and_matches():

@@ -4,10 +4,14 @@ and narrating, through gemma_replay), then farm_web.view and farm_web.farmmap
 turning each result into the app's HTML. One JSON file per answer, in
 demo/site/answers/, plus answers/index.json listing them. make.py runs this.
 
-Which questions: every example question and "What can I ask?", on both
-farms; then, with `explore`, up to that many more of what an answer lets you
-click (its suggested next questions, the fields on its map, the years on its
-season strip), breadth first.
+Which questions: every example question and "What can I ask?", and every
+field on the farm map, on both farms; then everything the map buttons on
+those answers ask (each field, each year on the season strip), and on the
+map buttons of those answers, until there's nothing new: a fixed set, since
+a map button asks a templated question (farm_host.followups.map_question).
+Each question is also answered on the other farm, as the farm switch asks
+it again. With `explore`, up to that many of the suggested next questions
+too, breadth first.
 
 Every question is asked as a first question (no follow-up context): every
 question the page can send names its field and season in full, so the
@@ -54,10 +58,16 @@ def answer_file(farm: str, question: str) -> str:
     return hashlib.sha1(f"{farm}\n{question}".encode()).hexdigest()[:16] + ".json"
 
 
+def map_clicks(record: dict) -> list[str]:
+    """The questions this answer's map buttons ask: each field on the map and
+    each year on the season strip (farm_host.followups.map_question)."""
+    asks = [html.unescape(q) for q in _DATA_ASK.findall(record["map"] + record["answer"])]
+    return list(dict.fromkeys(asks))
+
+
 def clicks(record: dict) -> list[str]:
     """Every question the page lets you ask from this answer."""
-    asks = [html.unescape(q) for q in _DATA_ASK.findall(record["map"] + record["answer"])]
-    return list(dict.fromkeys([*record["followups"], *asks]))
+    return list(dict.fromkeys([*record["followups"], *map_clicks(record)]))
 
 
 def scrub(text: str) -> str:
@@ -145,15 +155,15 @@ class Crawl:
     # (farm, question, why) for each question that couldn't be answered:
     # no recorded Gemma reply (replay mode), or an error.
     missing: list[tuple[str, str, str]] = field(default_factory=list)
-    unexplored: int = 0  # questions an answer offers that weren't recorded
+    unexplored: int = 0  # suggested next questions that weren't recorded
     roots: list[tuple[str, str]] = field(default_factory=list)
 
 
-def crawl(replies, explore: int = 0, log=print) -> Crawl:
-    """Answer the page's own questions (roots()) into ANSWERS (emptied
-    first), then up to `explore` more that those answers let you click
-    (next questions, fields on the map, years), breadth first, and write
-    index.json. `replies` is the installed gemma_replay.Replies."""
+def crawl(replies, explore: int = 0, log=print, cap: int = 3000) -> Crawl:
+    """Answer the page's own questions and everything its map buttons ask
+    (see the module docstring) into ANSWERS (emptied first), plus up to
+    `explore` suggested next questions, and write index.json. `replies` is
+    the installed gemma_replay.Replies."""
     if ANSWERS.exists():
         shutil.rmtree(ANSWERS)
     for farm in FARMS:
@@ -164,12 +174,27 @@ def crawl(replies, explore: int = 0, log=print) -> Crawl:
     with tempfile.TemporaryDirectory() as tmp:
         recorder = Recorder(Path(tmp) / "audit.jsonl")
         try:
-            stats.roots = roots()
-            queue = deque(stats.roots)
-            seen = set(queue)
-            limit = len(stats.roots) + explore
-            while queue and stats.saved + len(stats.missing) < limit:
-                farm, question = queue.popleft()
+            stats.roots = roots() + [
+                (farm, html.unescape(q)) for farm in FARMS
+                for q in _DATA_ASK.findall(recorder.farm_map(farm))
+            ]
+            # Map buttons and the farm switch: always followed, to the end.
+            queue = deque(dict.fromkeys(stats.roots))
+            # Suggested next questions: only with `explore`.
+            extra: deque[tuple[str, str]] = deque()
+            # Separately: a suggested next question that's also a map button
+            # must still be followed as a map button.
+            seen = {"map": set(queue), "extra": set()}
+            while queue or (extra and explore > 0):
+                if queue:
+                    farm, question = queue.popleft()
+                else:
+                    farm, question = extra.popleft()
+                    if (farm, question) in seen["map"]:
+                        continue  # asked (or queued) as a map button
+                    explore -= 1
+                if stats.saved + len(stats.missing) >= cap:
+                    raise SystemExit(f"Over {cap} answers: is a map button asking something new every time?")
                 before = len(replies.missing)
                 t0 = time.monotonic()
                 try:
@@ -190,12 +215,16 @@ def crawl(replies, explore: int = 0, log=print) -> Crawl:
                 stats.refused += not record["ok"]
                 mark = "ok" if record["ok"] else "refused"
                 log(f"{stats.saved:5} {time.monotonic() - t0:5.1f}s {mark:7} {farm} {question}")
-                for item in [*((farm, q) for q in clicks(record)),
-                             *((f, question) for f in FARMS if f != farm)]:
-                    if item not in seen:
-                        seen.add(item)
-                        queue.append(item)
-            stats.unexplored = len(queue)
+                for kind, target, items in (
+                    ("map", queue, [*((farm, q) for q in map_clicks(record)),
+                                    *((f, question) for f in FARMS if f != farm)]),
+                    ("extra", extra, [(farm, q) for q in record["followups"]]),
+                ):
+                    for item in items:
+                        if item not in seen[kind]:
+                            seen[kind].add(item)
+                            target.append(item)
+            stats.unexplored = len([i for i in extra if i not in seen["map"]])
             manifest = {
                 "built": datetime.now(timezone.utc).strftime("%Y-%m-%d"),
                 "model": DEFAULT_MODEL,

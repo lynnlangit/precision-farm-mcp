@@ -112,8 +112,8 @@ def report(crawl: record.Crawl, replies: gemma_replay.Replies, mode: str) -> tup
         + (f", {replies.recorded} new from Gemma" if mode == "record" else ""),
         f"- **{len(crawl.missing)}** questions couldn't be answered"
         + (f", **{len(missing_examples)} of them example questions**" if missing_examples else ""),
-        f"- {crawl.unexplored} questions offered by those answers aren't recorded "
-        "(the demo says so if they're clicked; `--explore N` records them)",
+        f"- {crawl.unexplored} suggested next questions aren't recorded "
+        "(shown faded; `--explore N` records them)",
         "",
     ]
     if crawl.missing:
@@ -144,8 +144,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--prune", action="store_true",
                    help="drop recorded replies this build didn't use")
     p.add_argument("--explore", type=int, default=0, metavar="N",
-                   help="also record up to N questions the answers let you click "
-                        "(next questions, map fields, years); default 0: only the examples")
+                   help="also record up to N of the suggested next questions under the "
+                        "answers (default 0; every map button is always recorded)")
     p.add_argument("--fresh-farms", action="store_true", help="remake the demo's farms")
     p.add_argument("--no-capture", action="store_true",
                    help="reuse the last capture of the page (demo/shell/)")

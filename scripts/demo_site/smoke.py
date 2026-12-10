@@ -74,6 +74,8 @@ def smoke(site: Path = SITE) -> None:
             page.call("Page.navigate", url=f"http://127.0.0.1:{port}/")
             wait_for(page, "!!document.querySelector('#pf-map .pf-map-svg')", 20,
                      "The farm map never appeared (answers/index.json not loaded?)")
+            if _js(page, "document.querySelectorAll('#pf-map .pf-demo-off').length"):
+                raise SystemExit("A field on the farm map has no recorded answer")
 
             # An example question.
             first = _js(page, "document.querySelector('button.pf-example').textContent.trim()")
@@ -85,6 +87,12 @@ def smoke(site: Path = SITE) -> None:
                 raise SystemExit("The two folded panels didn't appear under the answer")
             if not _js(page, "document.querySelectorAll('#pf-followups .pf-next').length"):
                 raise SystemExit("No suggested next questions under the answer")
+
+            # Every map button (fields, years on the season strip) has an answer.
+            off = _js(page, "[...document.querySelectorAll('#pf-map [data-ask].pf-demo-off, "
+                            "#pf-answer [data-ask].pf-demo-off')].map(e => e.getAttribute('data-ask'))")
+            if off:
+                raise SystemExit("Map buttons with no recorded answer:\n" + "\n".join(off))
 
             # The same question on the other farm.
             html = _asked(

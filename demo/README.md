@@ -42,7 +42,8 @@ auto-approved), so every build reads the same records.
 
 To record the replies a change needs, start Ollama with `gemma3:4b` and add
 `--record`: only the requests that aren't recorded yet go to Gemma, so it
-takes a minute or two. `--prune` drops replies nothing asks for any more.
+takes a minute or two after a small change (recording everything from scratch
+takes about 35 minutes). `--prune` drops replies nothing asks for any more.
 Commit the file to `main`, so the next build needs no Gemma:
 
 ```bash
@@ -58,13 +59,17 @@ the demo's farms, `--strict` fails when an example has no answer.
 
 ## What's recorded
 
-The questions the page offers: its 14 example questions and "What can I
-ask?", each on both farms (switching farms asks the same question again),
-so 30 answers. A suggested next question, a field on the map or a year that
-leads to an answer the demo doesn't have is shown faded, with a tooltip,
-and clicking it says the demo has no recorded answer. `--explore N`
-records up to N of those too, breadth first, if you want the demo to go
-further (each new one needs its Gemma replies recorded).
+The questions the page offers, on both farms (switching farms asks the same
+question again): its 14 example questions, "What can I ask?", and every
+field on the farm map. Then every map button on those answers (each field,
+each year on the season strip), and on the answers those lead to, until
+there's nothing new: a map button asks a templated question
+(`farm_host.followups.map_question`), so this is a fixed set, about 570
+answers. Every map button in the demo works.
+
+The suggested next questions under an answer aren't recorded unless you add
+`--explore N` (up to N of them, breadth first); one the demo has no answer
+for is shown faded, with a tooltip, and clicking it says so.
 
 ## How it works
 

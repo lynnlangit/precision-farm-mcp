@@ -130,7 +130,7 @@ def build() -> None:
     topbar.insert_before(
         BeautifulSoup(
             '<p class="pf-demo-note">A demo with recorded answers from two made-up North Dakota '
-            "farms. Pick one of the example questions, then switch farms to compare. To ask your own "
+            "farms. Pick an example question or click any field or year on the map. To ask your own "
             "questions about your own records, "
             f'<a href="{REPO_URL}" target="_blank" rel="noopener">install Precision Farm</a>: '
             "it runs on your own computer and nothing leaves it.</p>",
