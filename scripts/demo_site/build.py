@@ -129,8 +129,8 @@ def build() -> None:
     topbar = soup.select_one(".pf-topbar")
     topbar.insert_before(
         BeautifulSoup(
-            '<p class="pf-demo-note"><strong>DEMO:</strong> '
-            f'<a href="{REPO_URL}" target="_blank" rel="noopener">REAL VERSION HERE</a></p>',
+            '<p class="pf-demo-note"><strong>This Page is a Recorded Demo:</strong> '
+            f'<a href="{REPO_URL}" target="_blank" rel="noopener">Install the Full Application Here</a></p>',
             "html.parser",
         )
     )
