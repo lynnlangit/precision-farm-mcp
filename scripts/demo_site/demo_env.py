@@ -1,8 +1,8 @@
-"""The demo's own copy of the two example farms, made the way CI makes them.
+"""The demo's own copy of the two example farms, the same on every computer.
 
 The demo reads farms from demo/.build/data, never from data/, so building it
-can't touch a developer's own farm folders, and every build -- on a laptop
-or in CI -- reads exactly the same records: the generator's seed-42 farms,
+can't touch a developer's own farm folders, and every build, on any
+computer, reads exactly the same records: the generator's seed-42 farms,
 with every name and mapping auto-approved (example data only). Same
 records, same prompts, so Gemma's recorded replies (gemma_replay) match.
 

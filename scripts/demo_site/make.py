@@ -19,9 +19,9 @@ After a change to the app's look or wording, run it as it is: nothing new
 is needed from Gemma. After a change to what Gemma is asked (a prompt, a
 payload, a new example question), the report lists the questions with no
 recorded reply; run it again with --record (Ollama and gemma3:4b running)
-to ask Gemma just those, then commit demo/gemma-replies.jsonl. CI
-(.github/workflows/pages.yml) runs this on every push and publishes the
-result from main.
+to ask Gemma just those, then commit demo/gemma-replies.jsonl. With
+--publish it then puts the site in docs/ on the static-site branch, which
+GitHub Pages serves (publish.py); add --push to push that branch.
 """
 
 from __future__ import annotations
@@ -151,7 +151,10 @@ def main(argv: list[str] | None = None) -> int:
                    help="reuse the last capture of the page (demo/shell/)")
     p.add_argument("--no-smoke", action="store_true", help="don't try the built demo in Chrome")
     p.add_argument("--strict", action="store_true",
-                   help="fail if an example question has no answer (CI)")
+                   help="fail if an example question has no answer")
+    p.add_argument("--publish", action="store_true",
+                   help="put the built demo in docs/ on the static-site branch (publish.py)")
+    p.add_argument("--push", action="store_true", help="with --publish, push static-site too")
     p.add_argument("--serve", type=int, nargs="?", const=8000, metavar="PORT",
                    help="afterwards, serve demo/site at http://127.0.0.1:PORT/")
     args = p.parse_args(argv)
@@ -197,6 +200,13 @@ def main(argv: list[str] | None = None) -> int:
     if args.strict and missing_examples:
         print("Failing: example questions have no answer (see above).")
         return 1
+    if args.publish:
+        if missing_examples:
+            print("Not publishing: example questions have no answer (see above).")
+            return 1
+        import publish
+
+        publish.publish(push=args.push)
     if args.serve:
         print(f"Serving the demo at http://127.0.0.1:{args.serve}/ (Ctrl+C to stop)")
         subprocess.run([sys.executable, "-m", "http.server", "-d", str(build.SITE),
