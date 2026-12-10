@@ -107,6 +107,16 @@ sets the first two per farm, and `farm-cli --audit-log` sets the third.
 | `FARM_AUDIT_LOG` | `data/audit.jsonl` |
 | `FARM_SERVER_START_TIMEOUT` | 120 seconds (the first start builds each server's environment) |
 
+## The web demo
+
+A copy of the app runs on GitHub Pages, served from `docs/` on the
+`static-site` branch (the built site is never on `main`). After a change
+worth showing, rebuild and publish it from your computer, no Ollama needed:
+`scripts/demo_site/make.py --publish --push`. If the change alters what
+Gemma is asked, the build lists the questions to record with `--record`
+(Ollama running); commit `demo/gemma-replies.jsonl`. Details in
+[demo/README.md](../demo/README.md).
+
 ## Repository layout
 
 | Path | What it is |
@@ -118,5 +128,6 @@ sets the first two per farm, and `farm-cli --audit-log` sets the third.
 | `web/` (`farm_web`) | `farm-web`, the local Gradio app for growers, a thin layer over `farm_host` |
 | `model/` (`farm_model`) | The bounded Gemma layer: question to lookup, the one added sentence, and the 9 checks |
 | `scripts/` | `probe_narration.py` and `run_evals.py`, for checking questions against the real model |
+| `scripts/demo_site/`, `demo/` | The web demo on GitHub Pages: the app's own page replaying recorded Gemma replies, built from `main` into the `static-site` branch. See [demo/README.md](../demo/README.md) for what to do when a change needs new replies |
 | `data/` | The example farms once generated (`synthetic/`, `synthetic-clean/`), confirmed mappings and the audit log; all gitignored except `data/synthetic/README.md` |
 | `docs/` | Every doc is listed in the [README](../README.md#start-here) |

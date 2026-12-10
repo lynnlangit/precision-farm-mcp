@@ -6,6 +6,10 @@ Ask a plain-English question about ten seasons of your own farm records
 (costs, yields, profit) and get an answer calculated from your own files,
 on your own laptop. Never a prediction, never a guess, never sent anywhere.
 
+**[Try the demo in your browser](https://brickellis.github.io/precision-farm-mcp/)**:
+the app itself, replaying answers recorded from the two example farms, with
+nothing to install. It can't take questions of your own ([how it's made](demo/README.md)).
+
 ![The grower web app answering "Was the Marginal Eighty a bad field or just a bad year?" for Farm 1: the farm map with Marginal Eighty outlined and its 2025 yield in a labelled box, the green calculated sentence, the real Gemma sentence shown after passing all 9 checks, and the profit-by-season strip (lost money in all 10)](docs/images/farm-web-answer.png)
 
 ## Start here
