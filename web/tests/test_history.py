@@ -148,6 +148,14 @@ def test_empty_log(tmp_path):
     assert "No questions in the log yet" in history_page(tmp_path / "audit.jsonl")
 
 
+def test_version_shows_on_the_page_and_in_the_app_footer(tmp_path):
+    from farm_web import __version__
+
+    assert f"Precision Farm v{__version__}" in history_page(tmp_path / "audit.jsonl")
+    config = repr(web_app.build_app(tmp_path / "audit.jsonl").config)
+    assert f"Precision Farm v{__version__}" in config
+
+
 def test_history_route_serves_the_page(tmp_path):
     path = tmp_path / "audit.jsonl"
     _write(path, _shown(0, "East 80?"))

@@ -25,6 +25,7 @@ from farm_host.farms import FARMS
 from farm_host.followups import TOPIC_LABELS
 from farm_model.query_schema import QueryIntent
 
+from . import __version__
 from .view import CHECKS
 
 SESSION_GAP = datetime.timedelta(minutes=30)
@@ -454,6 +455,7 @@ def history_page(audit_log_path: Path, session_key: str | None = None) -> str:
         log_name=escape(f"{audit_log_path.parent.name}/{audit_log_path.name}"),
         home="/",
         css=_css(),
+        version=escape(__version__),
     )
 
 
@@ -487,7 +489,7 @@ _PAGE = """<!doctype html>
   {banner}
   {main}
   <footer>Green text is calculated by code from your records. Blue text is written by the AI
-  and is shown only when it passes every check.</footer>
+  and is shown only when it passes every check. Precision Farm v{version}.</footer>
 </div>
 <script>
 (function () {{

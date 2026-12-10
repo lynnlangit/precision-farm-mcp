@@ -277,7 +277,7 @@ wheels = [
 
 [[package]]
 name = "farm-core"
-version = "0.2.0"
+version = "0.3.0"
 source = { editable = "../core" }
 dependencies = [
     { name = "duckdb" },
@@ -300,7 +300,7 @@ dev = [
 
 [[package]]
 name = "farm-host"
-version = "0.2.0"
+version = "0.3.0"
 source = { editable = "." }
 dependencies = [
     { name = "farm-core" },
@@ -331,7 +331,7 @@ dev = [
 
 [[package]]
 name = "farm-model"
-version = "0.2.0"
+version = "0.3.0"
 source = { editable = "../model" }
 dependencies = [
     { name = "ollama" },

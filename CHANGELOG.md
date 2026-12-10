@@ -4,7 +4,11 @@ Every package (generator, core, model, host, web and the six MCP servers)
 carries the same version. PR-by-PR detail is in
 [docs/PROJECT_HISTORY.md](docs/PROJECT_HISTORY.md).
 
-## Unreleased
+## 0.3.0 (December 2026)
+
+The grower web app gets a farm map, crops per field, setup in the browser, a
+desktop icon, a Question flow page and a decluttered layout; a web demo can be
+tried with nothing to install; and developers can compare models. PRs #32–#67.
 
 The eval and rounding fixes (season windows, same cents on every platform,
 refusal labels, eval report, season-count check, eval 3 and 9 wording) came
@@ -12,6 +16,7 @@ from Brick Ellis working with Lynn (#43, #44).
 
 | Area | What changed |
 |---|---|
+| Version on screen | The web app's footer line and the Question flow page show the version ("Precision Farm v0.3.0") |
 | "Last five years" | The example question "Which fields made money in the last five years?" is answered again instead of refused. gemma3:4b leaves out the count for it (no years, no window), which failed validation; the parser now reads a window the question states ("last five years", "past 3 seasons", "last year") itself, as it already reads named years, and fills it in. A question with no window at all is still refused |
 | Web demo | The app can be tried in a browser with nothing to install, on GitHub Pages: its own page and its answers to the example questions and every map button (each field and year) on both farms, with Gemma's replies recorded once from the real model and played back (`demo/gemma-replies.jsonl`). One command, `scripts/demo_site/make.py --publish --push`, rebuilds it from the app as it is (no Ollama needed), clicks through it in a browser, and publishes it to `docs/` on the `static-site` branch, so the built site never sits on `main`. A change to what Gemma is asked lists the questions to record with `--record`. See [demo/README.md](demo/README.md) |
 | Decluttered web app | One slim top bar (title, Farm 1 / Farm 2 switch, question box, Ask) instead of the banner and headings; the map takes the bigger left side with larger field names; the yield grid moved out of the field into a labelled box under the map; the answer leads with the green and blue sentences, then the year strip ('16 to '25, crop named once in the heading); "Ask next" are small chips; How we checked it and The numbers behind it fold right under the answer; a withheld sentence shows struck out with only the failed check (the passed ones fold away); one footer line; the Question flow page is white too |

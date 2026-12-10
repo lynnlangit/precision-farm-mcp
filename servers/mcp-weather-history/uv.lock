@@ -405,7 +405,7 @@ wheels = [
 
 [[package]]
 name = "farm-core"
-version = "0.2.0"
+version = "0.3.0"
 source = { editable = "../../core" }
 dependencies = [
     { name = "duckdb" },
@@ -730,7 +730,7 @@ wheels = [
 
 [[package]]
 name = "mcp-weather-history"
-version = "0.2.0"
+version = "0.3.0"
 source = { editable = "." }
 dependencies = [
     { name = "duckdb" },
