@@ -125,15 +125,12 @@ def build() -> None:
             link["target"] = "_blank"
             link.string = "Get Precision Farm"
 
-    # One line above the top bar saying what this page is.
+    # A blunt bar above the top bar: this is a demo, the real app is there.
     topbar = soup.select_one(".pf-topbar")
     topbar.insert_before(
         BeautifulSoup(
-            '<p class="pf-demo-note">A demo with recorded answers from two made-up North Dakota '
-            "farms. Pick an example question or click any field or year on the map. To ask your own "
-            "questions about your own records, "
-            f'<a href="{REPO_URL}" target="_blank" rel="noopener">install Precision Farm</a>: '
-            "it runs on your own computer and nothing leaves it.</p>",
+            '<p class="pf-demo-note"><strong>DEMO:</strong> '
+            f'<a href="{REPO_URL}" target="_blank" rel="noopener">REAL VERSION HERE</a></p>',
             "html.parser",
         )
     )
