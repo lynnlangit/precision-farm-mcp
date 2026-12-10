@@ -1,6 +1,6 @@
 # Precision Farm MCP
 
-**Version 0.2.0** · [What's new](CHANGELOG.md)
+**Version 0.3.0** · [What's new](CHANGELOG.md)
 
 Ask a plain-English question about ten seasons of your own farm records
 (costs, yields, profit) and get an answer calculated from your own files,

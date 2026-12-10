@@ -48,7 +48,7 @@ repo) so installation can happen before a session, not during it:
 - A deterministic "therefore" line after each answer.
 - `docs/FARMER_GUIDE.md` leads with a no-git ZIP download.
 
-## v0.1.0 onward (November 2026): eval fixes and the grower web app
+## v0.1.0 onward (November–December 2026): eval fixes and the grower web app
 
 One PR per step, merged in order. The eval fix plan was P0–P5.
 
@@ -103,6 +103,9 @@ One PR per step, merged in order. The eval fix plan was P0–P5.
 | #60, #61 | Web unit tests in the PR check; desktop icon with the Precision Farm picture, offered on the main page |
 | #62 | Fields tinted by crop on the map |
 | #63 | Decluttered web app: one slim top bar, the map leads, the yield grid in a labelled box, answer first, one footer line |
+| #64, #65 | Docs checked against the decluttered app; [FUTURE-FINE-TUNING.md](FUTURE-FINE-TUNING.md) plan for a North Dakota Gemma LoRA (parked) |
+| #66, #67 | Brick Ellis: "last five years" answered again (window read from the question); static web demo replaying recorded Gemma answers, published from the `static-site` branch |
+| #68 (v0.3.0) | Every package on 0.3.0; version shown in the web app footer and on the Question flow page; tag `v0.3.0` |
 
 ## Where to resume
 

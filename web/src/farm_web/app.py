@@ -822,7 +822,7 @@ def _build_main(app: gr.Blocks, ask, pools: FarmPools, empty: AnswerView) -> tup
     with gr.Row(elem_classes="pf-footer"):
         status_bottom = gr.HTML(bottom_html, min_height=0)
         gr.HTML(
-            f'<p class="pf-footer-text">Precision Farm {escape(__version__)} &middot; runs on this '
+            f'<p class="pf-footer-text">Precision Farm v{escape(__version__)} &middot; runs on this '
             "computer &middot; looks back, never predicts or recommends "
             f"&middot; {history_link_html()}</p>",
             min_height=0,
