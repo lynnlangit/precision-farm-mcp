@@ -1,0 +1,37 @@
+# Publishes the demo (demo/site: the web app's page replaying recorded
+# answers) to GitHub Pages. The site is built and committed by hand, since
+# recording needs Gemma (see demo/README.md), so this only uploads it.
+# One-time setup: Settings > Pages > Source: GitHub Actions.
+name: Demo site
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "demo/site/**"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: demo/site
+      - id: deployment
+        uses: actions/deploy-pages@v4

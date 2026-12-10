@@ -1,0 +1,275 @@
+// Precision Farm demo: the web app's own page (see build.py), replaying the
+// answers record.py saved instead of asking a server. Every click does what
+// it does in the app: an example question, a suggested next question, a
+// field on the map, a year on the season strip, the farm switch and
+// "New subject". Typing works for any question the demo has an answer to.
+(() => {
+  const data = JSON.parse(document.getElementById("pf-demo-data").textContent);
+  const $ = (sel) => document.querySelector(sel);
+  const box = $("#pf-question textarea");
+  const askBtn = $("#pf-ask");
+  const followups = $("#pf-followups");
+  const details = $("#pf-details");
+  const slot = (id) => $(`#${id} .prose`);
+  const nextTemplate = followups.querySelector(".pf-next").cloneNode(true);
+
+  // Gradio follows the computer's light or dark setting; so does the demo.
+  const dark = matchMedia("(prefers-color-scheme: dark)");
+  const applyTheme = () => document.body.classList.toggle("dark", dark.matches);
+  applyTheme();
+  dark.addEventListener("change", applyTheme);
+
+  let manifest = null;
+  const lookup = {}; // farm -> normalized question -> file
+  const normalize = (q) => q.toLowerCase().replace(/[^\w\s]/g, " ").replace(/\s+/g, " ").trim();
+  const ready = fetch("answers/index.json")
+    .then((r) => r.json())
+    .then((m) => {
+      manifest = m;
+      for (const [farm, answers] of Object.entries(m.answers)) {
+        lookup[farm] = {};
+        for (const [q, file] of Object.entries(answers)) lookup[farm][normalize(q)] = file;
+      }
+      showEmpty();
+    });
+
+  const state = { farm: "farm1", subject: null, busy: false };
+
+  // ---- the farm switch ----
+  const farmLabels = [...document.querySelectorAll(".pf-farm-picker label")];
+  const farmOf = (label) => label.querySelector("input").value;
+  const showFarm = (farm) => {
+    for (const label of farmLabels) {
+      const on = farmOf(label) === farm;
+      label.classList.toggle("selected", on);
+      const input = label.querySelector("input");
+      input.checked = on;
+      input.setAttribute("aria-checked", String(on));
+    }
+  };
+
+  // ---- drawing an answer ----
+  const subjectHtml = (label) =>
+    '<div class="pf-resolved"><p><span>Talking about:</span> ' +
+    escapeHtml(label) +
+    '</p><button type="button" class="pf-newsub" title="Forget this field and year, ' +
+    `and start a new subject">${escapeHtml(data.new_subject)}</button></div>`;
+  function escapeHtml(s) {
+    const d = document.createElement("div");
+    d.textContent = s;
+    return d.innerHTML;
+  }
+
+  function setFollowups(questions) {
+    followups.replaceChildren(
+      ...questions.map((q) => {
+        const b = nextTemplate.cloneNode(true);
+        b.textContent = " " + q;
+        b.dataset.question = q;
+        return b;
+      })
+    );
+    followups.style.display = questions.length ? "" : "none";
+  }
+
+  function showEmpty() {
+    slot("pf-answer").innerHTML = data.empty_answer;
+    slot("pf-map").innerHTML = manifest ? manifest.empty_maps[state.farm] : "";
+    setFollowups([]);
+    details.style.display = "none";
+    state.subject = null;
+  }
+
+  function showAnswer(record) {
+    let html = record.answer;
+    let subject = record.subject;
+    // A refusal keeps the subject the next question would build on, as
+    // the app does (farm_web.view.with_subject).
+    if (!subject && !record.ok && state.subject) {
+      subject = state.subject;
+      if (!html.includes("pf-resolved") && html.startsWith("<div")) {
+        const end = html.indexOf(">") + 1;
+        html = html.slice(0, end) + subjectHtml(subject) + html.slice(end);
+      }
+    }
+    state.subject = subject;
+    slot("pf-answer").innerHTML = html;
+    slot("pf-checks").innerHTML = record.checks;
+    slot("pf-numbers").innerHTML = record.numbers;
+    slot("pf-map").innerHTML = record.map;
+    setFollowups(record.followups);
+    details.style.display = "";
+  }
+
+  function showNotRecorded(question) {
+    const html =
+      '<div class="pf-answer pf-answer-refused">' +
+      (state.subject ? subjectHtml(state.subject) : "") +
+      '<p class="pf-eyebrow">This demo has no recorded answer to that</p>' +
+      `<p>The demo replays answers recorded from the app, and “${escapeHtml(question)}” ` +
+      "isn't one of them. Pick one of the questions under " +
+      `<strong>${escapeHtml(data.examples_label)}</strong>, or click a field on the map.</p>` +
+      '<p class="pf-muted">The app itself answers questions you type, about your own records, ' +
+      'on your own computer. <a href="https://github.com/lynnlangit/precision-farm-mcp" ' +
+      'target="_blank" rel="noopener">Install Precision Farm</a>.</p></div>';
+    slot("pf-answer").innerHTML = html;
+    // Like a refusal in the app: the whole farm, nothing picked out.
+    slot("pf-map").innerHTML = manifest.empty_maps[state.farm];
+    setFollowups([]);
+    details.style.display = "none";
+  }
+
+  // ---- "Looking it up...": the app's locked controls and Gradio's overlay ----
+  const lockable = () => [
+    box,
+    askBtn,
+    ...farmLabels.map((l) => l.querySelector("input")),
+    ...document.querySelectorAll("button.pf-example"),
+  ];
+  const hosts = ["pf-answer", "pf-map", "pf-checks", "pf-numbers"].map((id) => $(`#${id}`));
+  const trackerOf = (host) => host.querySelector(":scope > [data-testid=status-tracker]");
+  const idle = hosts.map((h) => trackerOf(h).outerHTML);
+
+  function lock(on) {
+    state.busy = on;
+    for (const el of lockable()) el.disabled = on;
+    askBtn.textContent = on ? "Looking it up..." : " Ask";
+    farmLabels.forEach((l) => l.classList.toggle("disabled", on));
+  }
+
+  function pending(on, started) {
+    hosts.forEach((host, i) => {
+      const now = trackerOf(host);
+      const content = host.querySelector(".html-container");
+      if (content) content.classList.toggle("pending", on && host.offsetParent !== null);
+      if (on && host.offsetParent !== null && data.pending) {
+        now.outerHTML = data.pending;
+      } else if (!on) {
+        now.outerHTML = idle[i];
+      }
+    });
+    if (on) {
+      const tick = () => {
+        if (!state.busy) return;
+        const t = ((performance.now() - started) / 1000).toFixed(1);
+        document.querySelectorAll(".progress-text").forEach((p) => {
+          p.textContent = `processing | ${t}s`;
+        });
+        requestAnimationFrame(tick);
+      };
+      tick();
+    }
+  }
+
+  const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+  async function ask(question, farm = state.farm) {
+    question = (question || "").trim();
+    if (state.busy) return;
+    box.value = question;
+    autosize();
+    if (!question) {
+      showEmpty();
+      return;
+    }
+    await ready;
+    const started = performance.now();
+    lock(true);
+    pending(true, started);
+    const file = (lookup[farm] || {})[normalize(question)];
+    let record = null;
+    try {
+      if (file) record = await fetch(`answers/${farm}/${file}`).then((r) => r.json());
+    } catch (e) {
+      record = null;
+    }
+    // About as long as the app takes for a lookup and the AI's sentence.
+    const took = performance.now() - started;
+    await wait(Math.max(0, 900 + Math.random() * 900 - took));
+    pending(false);
+    lock(false);
+    if (record) showAnswer(record);
+    else showNotRecorded(question);
+    autosize();
+  }
+
+  // The question box grows to fit, up to four lines, like the app's (an
+  // empty box fits its placeholder, as Gradio's does).
+  function autosize() {
+    const style = getComputedStyle(box);
+    const pad = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
+    const lineHeight = parseFloat(style.lineHeight) || 24;
+    const empty = !box.value;
+    if (empty) box.value = box.placeholder;
+    box.style.height = "1px";
+    const fit = box.scrollHeight;
+    if (empty) box.value = "";
+    const most = lineHeight * 4 + pad;
+    box.style.height = `${Math.min(fit, most)}px`;
+    box.style.overflowY = fit > most ? "auto" : "hidden";
+  }
+  box.addEventListener("input", autosize);
+  addEventListener("resize", autosize);
+  autosize();
+
+  // ---- every way of asking ----
+  askBtn.addEventListener("click", () => ask(box.value));
+  box.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      ask(box.value);
+    }
+  });
+  document.addEventListener("click", (e) => {
+    const t = e.target;
+    const example = t.closest("button.pf-example");
+    if (example) {
+      ask(example.dataset.question || example.textContent);
+      return;
+    }
+    const asks = t.closest("[data-ask]");
+    if (asks) {
+      ask(asks.getAttribute("data-ask"));
+      return;
+    }
+    if (t.closest(".pf-newsub")) {
+      if (state.busy) return;
+      box.value = "";
+      autosize();
+      showEmpty();
+      return;
+    }
+    const accordion = t.closest(".gr-accordion > button.label-wrap");
+    if (accordion) {
+      const open = !accordion.classList.contains("open");
+      accordion.classList.toggle("open", open);
+      const icon = accordion.querySelector(".icon");
+      if (icon) icon.style.transform = `rotate(${open ? 0 : 90}deg)`;
+      const content = accordion.parentElement.querySelector(":scope > [data-testid=accordion-content]");
+      if (content) content.style.display = open ? "block" : "none";
+      return;
+    }
+    const label = t.closest(".pf-farm-picker label");
+    if (label) {
+      e.preventDefault();
+      const farm = farmOf(label);
+      if (state.busy || farm === state.farm) return;
+      // The other farm's records: the subject is dropped, and the same
+      // question is asked again so the two answers can be compared.
+      state.farm = farm;
+      state.subject = null;
+      showFarm(farm);
+      if (box.value.trim()) ask(box.value, farm);
+      else showEmpty();
+    }
+  });
+  // A field on the map works from the keyboard too.
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter" && e.key !== " ") return;
+    const field = e.target.closest && e.target.closest(".pf-map-field[data-ask]");
+    if (field) {
+      e.preventDefault();
+      ask(field.getAttribute("data-ask"));
+    }
+  });
+})();
