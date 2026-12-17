@@ -22,6 +22,7 @@ from farm_host.followups import TOPIC_LABELS, next_context, resolved_label
 from farm_model.query_schema import FollowUpContext
 
 from .compare import COMPARE_LINK_HTML
+from .story import story_link_html
 from .checking import REPLAY_HTML, check_dots_html, record_chips_html, stamp_html, traced_html
 from .icons import EXAMPLE_ICONS, icon_svg
 from .farmmap import answer_heading_html, season_strip_html
@@ -494,8 +495,11 @@ def _answer_html(result: AnswerResult) -> str:
     # Profit season by season, after the sentences: the strip shows the
     # pattern the green sentence states.
     parts.append(season_strip_html(result.field_map, next_context(result, None)))
-    # Replay the checking, or put Gemma-on-its-own beside this answer.
-    parts.append(f'<div class="pf-card-links">{REPLAY_HTML}{COMPARE_LINK_HTML}</div>')
+    # Replay the checking, put Gemma-on-its-own beside this answer, or open
+    # the field's season story.
+    parts.append(
+        f'<div class="pf-card-links">{REPLAY_HTML}{COMPARE_LINK_HTML}{story_link_html(fm)}</div>'
+    )
     # The terminal's "Therefore:" line (result.therefore) is left off the
     # card: it restates the calculated answer, and the card's job is to show
     # growers which sentence is arithmetic and which is the AI's.
