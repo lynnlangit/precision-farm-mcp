@@ -103,7 +103,7 @@ sequenceDiagram
     W->>W: Send it once, then lock the box and buttons ("Looking it up...") until the answer is shown
     W->>H: The question + which farm + follow-up context<br/>(last field, season, question type)
     alt "What can I ask?"
-        H-->>W: The 5 question types with one example each, written by code — no AI, nothing looked up
+        H-->>W: The 6 question types with one example each, written by code — no AI, nothing looked up
     end
     H->>AI: Turn this question into ONE lookup
     AI-->>H: Question type + field + season (structured JSON)

@@ -106,6 +106,7 @@ One PR per step, merged in order. The eval fix plan was P0–P5.
 | #64, #65 | Docs checked against the decluttered app; [FUTURE-FINE-TUNING.md](FUTURE-FINE-TUNING.md) plan for a North Dakota Gemma LoRA (parked) |
 | #66, #67 | Brick Ellis: "last five years" answered again (window read from the question); static web demo replaying recorded Gemma answers, published from the `static-site` branch |
 | #68 (v0.3.0) | Every package on 0.3.0; version shown in the web app footer and on the Question flow page; tag `v0.3.0` |
+| #69 | Simulated weeding robot ("Prairie Hoe") on West 120 in 2025: its own log, `get_herbicide_history`, eval 16 and follow-up F7, a sixth example type "Weeding robot" |
 
 ## Where to resume
 
