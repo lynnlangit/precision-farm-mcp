@@ -462,6 +462,13 @@ button.pf-messy-link {
 #pf-question { flex: 1 1 0 !important; min-width: 200px !important; width: auto !important; }
 #pf-question textarea { border: 1.5px solid var(--pf-card-edge) !important; border-radius: 10px !important; }
 #pf-ask { min-height: 48px; margin-top: 0; padding: 0 22px !important; flex: 0 0 auto !important; }
+/* A narrow window: the title and the farm switch keep the first line, and
+   the question box and Ask take the whole second line, so nothing runs
+   past the right edge. */
+@media (max-width: 1080px) {
+  .pf-topbar { flex-wrap: wrap !important; row-gap: 10px !important; }
+  #pf-question { flex: 1 1 calc(100% - 120px) !important; }
+}
 
 /* Example questions: one small line under the bar, on the right. */
 .pf-example-types { margin-top: 2px !important; }
