@@ -23,8 +23,9 @@ SOURCES_BY_TOOL: dict[str, list[str]] = {
     "get_cost_reconciliation": ["cost_ledger", "unit_prices", "as_applied", "boundaries"],
     "get_season_weather": ["weather"],
     "get_field_soil": ["soil"],
-    "get_applied_inputs": ["as_applied"],
+    "get_applied_inputs": ["as_applied", "robot_weeding"],
     "get_nitrogen_history": ["as_applied"],
+    "get_herbicide_history": ["as_applied", "robot_weeding", "boundaries"],
 }
 
 

@@ -1,4 +1,4 @@
-"""Automated version of docs/EVAL_QUESTIONS.md's 15 evaluation questions
+"""Automated version of docs/EVAL_QUESTIONS.md's 16 evaluation questions
 (tool level -- test_eval_nl.py runs the same questions through the parser).
 Each is independent, read-only, and checked against a single verifiable
 figure from data/synthetic/ground_truth.json (seed 42) -- see that doc for
@@ -255,6 +255,39 @@ async def test_q15_nitrogen_history_by_crop():
     corn = r["nitrogen_by_crop"]["corn"]
     assert (corn["min_lb_n_ac"], corn["max_lb_n_ac"], corn["spread_lb_n_ac"]) == (141.3, 160.6, 19.3)
     assert r["logs_start_season"] == 2022
+
+
+async def test_q16_weeding_robot_herbicide():
+    async with MCPFleet(["as-applied"]) as fleet:
+        result = await fleet.call("as-applied", "get_herbicide_history", field_name="West 120")
+    r = result.data
+    assert [(x["season"], x["method"], x["herbicide_qt_ac"]) for x in r["herbicide_by_season"]] == [
+        (2022, "broadcast sprayer", 3.2),
+        (2023, "broadcast sprayer", 2.89),
+        (2024, "broadcast sprayer", 2.09),
+        (2025, "weeding robot", 0.55),
+    ]
+    robot = r["herbicide_by_season"][-1]
+    # Farm 2's robot logs liters and hectares; converted before comparing.
+    assert robot["converted"] is True
+    assert (robot["as_logged_herbicide"], robot["as_logged_herbicide_unit"]) == (58.76, "L")
+    assert (robot["as_logged_area_sprayed"], robot["as_logged_area_unit"]) == (9.29, "ha")
+    c = r["comparison"]
+    assert (c["sprayer_avg_qt_ac"], c["difference_qt_ac"], c["pct_difference"], c["robot_used"]) == (
+        2.73, 2.18, 80, "less"
+    )
+    assert c["sprayer_seasons"] == [2022, 2023, 2024]
+    gt = _GROUND_TRUTH["weeding_robot"]
+    assert (gt["field_name"], gt["season"], gt["herbicide_qt_ac"]) == ("West 120", 2025, 0.55)
+    assert "DEF-ROBOTUNITS-2025" in {d["defect_id"] for d in _GROUND_TRUTH["defects"]}
+
+
+async def test_q16_no_robot_on_coulee_field():
+    async with MCPFleet(["as-applied"]) as fleet:
+        result = await fleet.call("as-applied", "get_herbicide_history", field_name="Coulee Field")
+    r = result.data
+    assert r["robot_seasons"] == [] and r["comparison"] is None
+    assert {x["method"] for x in r["herbicide_by_season"]} == {"broadcast sprayer"}
 
 
 async def test_q2_the_records_never_name_a_cause():

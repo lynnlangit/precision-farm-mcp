@@ -28,10 +28,10 @@ GOOD_TEXT = (
 )
 
 
-def test_answer_key_has_15_plus_4_questions():
-    assert len(EVALS) == 15
-    assert len(FARM1_EVALS) == 4
-    assert len({e.id for e in EVALS + FARM1_EVALS}) == 19
+def test_answer_key_has_16_plus_5_questions():
+    assert len(EVALS) == 16
+    assert len(FARM1_EVALS) == 5
+    assert len({e.id for e in EVALS + FARM1_EVALS}) == 21
 
 
 def test_grade_passes_a_matching_answer():

@@ -19,7 +19,7 @@ def test_localhost_only_by_default():
 
 
 def test_examples_are_the_eval_questions():
-    assert sum(len(qs) for _, qs in EXAMPLES) == 14  # eval 10 is a refusal, left out
+    assert sum(len(qs) for _, qs in EXAMPLES) == 15  # eval 10 is a refusal, left out
     from pathlib import Path
 
     doc = (Path(__file__).resolve().parents[2] / "docs" / "EVAL_QUESTIONS.md").read_text()
@@ -120,7 +120,7 @@ def test_example_groups_start_collapsed(tmp_path):
     # One outer row for the question types, then one per type.
     assert len(accordions) == 1 + len(EXAMPLES)
     assert all(a.open is False for a in accordions)
-    assert accordions[0].label == "Example questions (5 types)"
+    assert accordions[0].label == "Example questions (6 types)"
     assert accordions[1].label == "Bad field or bad year? (3)"
 
 
@@ -239,8 +239,8 @@ def test_enter_sends_and_every_way_of_asking_locks_the_controls(tmp_path):
     # it was the other way round.
     assert box.lines == 1 and box.max_lines == 4
     fns = [d.fn.__name__ for d in app.fns.values() if d.fn is not None]
-    # button, Enter, farm switch, 14 examples, 3 "Ask next" buttons, the map
-    assert fns.count("ask_in_tab") == 2 + 1 + 14 + 3 + 1
+    # button, Enter, farm switch, 15 examples, 3 "Ask next" buttons, the map
+    assert fns.count("ask_in_tab") == 2 + 1 + 15 + 3 + 1
     # each one claims its tab first, locks the controls, and releases them after
     n = fns.count("ask_in_tab")
     assert fns.count("claim") == fns.count("lock") == fns.count("release") == n

@@ -93,9 +93,11 @@ _RETRY_REASONS = {
     "attribution": "It presented a modeled bu/ac value (season or field effect) as the "
     "cause of the loss.",
     "unsupported_cause": "It named a cause (such as weather, pests or soil) that the JSON "
-    "does not contain. Do not explain why something happened unless the JSON says why.",
+    "does not contain, or claimed a cost, saving or yield effect the JSON does not record. "
+    "Do not explain why something happened unless the JSON says why.",
     "units": "It put the wrong unit on a number (rain is mm, soil water is inches, "
-    "nitrogen rate is lb N/ac, and gal/ac is only for the as-logged UAN reading).",
+    "nitrogen rate is lb N/ac, gal/ac is only for the as-logged UAN reading, and "
+    "herbicide is qt/ac).",
 }
 
 
@@ -550,6 +552,7 @@ def _applied_inputs_template(payload: dict) -> str:
         return f"{prefix}The as-applied log has no entries for {name} in {season}."
     parts = [
         f"{_INPUT_NAMES.get(e['input'], e['input'])} at {e['rate']:g} {e['unit']}"
+        + (" (spot-sprayed by a weeding robot)" if "robot" in str(e.get("product", "")) else "")
         for e in entries
     ]
     crop_txt = f" ({crop})" if crop else ""
@@ -586,6 +589,71 @@ def _nitrogen_history_template(payload: dict) -> str:
     return text
 
 
+def _herbicide_history_template(payload: dict) -> str:
+    name = payload.get("field_name", "This field")
+    rows = payload.get("herbicide_by_season") or []
+    prefix = _renamed_prefix(payload)
+    robot_rows = [r for r in rows if r.get("method") == "weeding robot"]
+    sprayer = [r for r in rows if r.get("method") != "weeding robot"]
+
+    def by_year(rs: list[dict]) -> str:
+        return ", ".join(f"{r['season']} {r['herbicide_qt_ac']:g}" for r in rs)
+
+    if not robot_rows:
+        text = (
+            f"{prefix}No weeding robot ran on {name}: the sprayer put on herbicide "
+            f"every logged season, in qt/ac: {by_year(sprayer)}."
+        )
+    else:
+        r = robot_rows[-1]
+        crop = f" ({r['crop']})" if r.get("crop") else ""
+        text = (
+            f"{prefix}On {name} in {r['season']}{crop}, the {r['robot']} weeding robot "
+            f"replaced the broadcast sprayer: over {r['passes']} passes it pulled "
+            f"{r['weeds_removed_blade']:,} weeds with its blade and spot-sprayed "
+            f"{r['weeds_spot_sprayed']:,}, spraying {r['acres_sprayed']:g} of the field's "
+            f"{r['acres']:g} acres ({r['pct_acres_sprayed']}%). That is "
+            f"{r['herbicide_qt_ac']:g} qt/ac of herbicide averaged over the whole field"
+        )
+        if r.get("sprayed_rate_qt_ac") is not None:
+            text += f" ({r['sprayed_rate_qt_ac']:g} qt/ac on the sprayed spots)"
+        text += "."
+        if r.get("converted"):
+            text += (
+                f" The robot logged {r['as_logged_herbicide']:g} "
+                f"{r['as_logged_herbicide_unit']} on {r['as_logged_area_sprayed']:g} "
+                f"{r['as_logged_area_unit']}, converted to quarts and acres to compare "
+                "with the sprayer's log."
+            )
+        c = payload.get("comparison")
+        if c:
+            same_crop = [x for x in sprayer if x.get("season") in c["sprayer_seasons"]]
+            crop_word = f" {c['crop']}" if c.get("crop") else ""
+            text += (
+                f" The sprayer put on {c['sprayer_avg_qt_ac']:g} qt/ac on average in the "
+                f"{c['num_sprayer_seasons']} other{crop_word} seasons ({by_year(same_crop)}), "
+            )
+            if c.get("robot_used") == "the same":
+                text += "so the robot season used the same."
+            else:
+                text += f"so the robot season used {c['difference_qt_ac']:g} qt/ac"
+                if c.get("pct_difference") is not None:
+                    text += f" ({c['pct_difference']}%)"
+                text += f" {c.get('robot_used', 'less')}."
+            text += (
+                f" That compares 1 robot season with {c['num_sprayer_seasons']} "
+                "sprayer seasons."
+            )
+        else:
+            text += (
+                " There is no sprayer season of the same crop on this field to compare it with."
+            )
+    start = payload.get("logs_start_season")
+    if start:
+        text += f" There is no as-applied log before {start}."
+    return text
+
+
 def template_answer(question: str, payload: dict) -> str:
     """The deterministic lead sentence for every answer: computed from the
     payload alone, no model involved, so it is correct by construction.
@@ -600,6 +668,8 @@ def template_answer(question: str, payload: dict) -> str:
         return _applied_inputs_template(payload)
     if "nitrogen_by_season" in payload:
         return _nitrogen_history_template(payload)
+    if "herbicide_by_season" in payload:
+        return _herbicide_history_template(payload)
     if "zones" in payload and "field_profit" in payload:
         return _zone_template(payload)
     if "pct_acres_unprofitable_in_profitable_fields" in payload:
@@ -640,6 +710,9 @@ not causes of a loss.
 - Rain is in mm and soil water in inches; nitrogen "rate" is lb N/ac, and \
 "as_logged_rate" is the number as written in the log (gal/ac means gallons of \
 UAN 32% product). Keep every number with its own unit.
+- Herbicide "herbicide_qt_ac" is quarts per acre averaged over the whole \
+field; "sprayed_rate_qt_ac" is quarts per acre on the robot's sprayed spots \
+only. The records hold no robot cost, savings or yield: never claim any.
 - Never say why something happened (weather, pests, soil, prices...) unless \
 the JSON names that cause.
 

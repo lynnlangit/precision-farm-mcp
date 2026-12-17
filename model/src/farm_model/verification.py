@@ -463,10 +463,13 @@ def _factual_text(payload: object) -> str:
 
 def check_no_unsupported_cause(narration: str, payload: object) -> bool:
     """Fails a sentence that claims a real-world cause (weather, pests,
-    soil...) when the payload's facts never name that cause. The pipeline
+    soil...) when the payload's facts never name that cause, and, on a
+    herbicide answer, one that claims the robot saved money or changed yield. The pipeline
     measures what happened, not why; a cause is supported only when the data
     itself records it.
     """
+    if not check_no_herbicide_outcome(narration, payload):
+        return False
     facts = _factual_text(payload)
     for sentence in _sentences(narration):
         if not any(cue in sentence for cue in _CAUSAL_CLAIM_CUES):
@@ -483,7 +486,8 @@ def check_no_unsupported_cause(narration: str, payload: object) -> bool:
 # so plain grounding can't see the swap.
 _UNIT_NUMBER_RE = re.compile(
     r"(?<![\d.])(\d[\d,]*\.?\d*)\s*"
-    r"(mm\b|millimet(?:er|re)s?\b|inch(?:es)?\b|in(?=[).,;]|$)|gal(?:lons?)?\b|lbs?\b|pounds?\b)",
+    r"(mm\b|millimet(?:er|re)s?\b|inch(?:es)?\b|in(?=[).,;]|$)|gal(?:lons?)?\b|lbs?\b|pounds?\b"
+    r"|qts?\b|quarts?\b|(?-i:L)\b|lit(?:er|re)s?\b|acres?\b|ac\b|hectares?\b|ha\b)",
     re.IGNORECASE,
 )
 
@@ -496,11 +500,29 @@ def _unit_family(token: str) -> str:
         return "in"
     if t.startswith("gal"):
         return "gal"
+    if t.startswith(("qt", "quart")):
+        return "qt"
+    if t == "l" or t.startswith("lit"):
+        return "L"
+    if t.startswith("ac"):
+        return "ac"
+    if t.startswith(("ha", "hectare")):
+        return "ha"
     return "lb"
+
+
+# Volume and area units on a herbicide payload: "qt" / "qt/ac", "L" (the
+# robot's own log), "ac" / "ha" (field and sprayed area).
+def _volume_or_area_family(unit: str) -> str | None:
+    u = unit.split("/")[0].split(" ")[0]
+    return {"qt": "qt", "L": "L", "ac": "ac", "ha": "ha"}.get(u)
 
 
 def _payload_unit_values(payload: object) -> dict[str, set[float]]:
     found: dict[str, set[float]] = {}
+    # Acre figures are only unit-checked on a herbicide answer, where the
+    # robot's sprayed acres and the field's acres sit side by side.
+    herbicide = isinstance(payload, dict) and "herbicide_by_season" in payload
 
     def add(family: str, value: object) -> None:
         if isinstance(value, (int, float)) and not isinstance(value, bool):
@@ -525,6 +547,22 @@ def _payload_unit_values(payload: object) -> dict[str, set[float]]:
                     add("gal", item)
                 elif key == "as_logged_rate" and logged_unit.startswith("lb"):
                     add("lb", item)
+                elif key.endswith("_qt_ac"):
+                    add("qt", item)
+                elif key == "rate" and unit.startswith("qt"):
+                    add("qt", item)
+                elif key == "as_logged_rate" and _volume_or_area_family(logged_unit):
+                    add(_volume_or_area_family(logged_unit), item)
+                elif herbicide and key in ("acres", "acres_sprayed"):
+                    add("ac", item)
+                elif key == "as_logged_herbicide":
+                    fam = _volume_or_area_family(str(value.get("as_logged_herbicide_unit") or ""))
+                    if fam:
+                        add(fam, item)
+                elif key == "as_logged_area_sprayed":
+                    fam = _volume_or_area_family(str(value.get("as_logged_area_unit") or ""))
+                    if fam:
+                        add(fam, item)
                 walk(item)
         elif isinstance(value, (list, tuple)):
             for item in value:
@@ -629,6 +667,25 @@ def check_season_count(narration: str, payload: object) -> bool:
         if one_season and qualifier.lower() in ("previous", "prior", "preceding"):
             return False
     return True
+
+
+# A herbicide answer is about quarts of product, nothing else: the records
+# hold no robot cost, savings or yield, so a sentence that claims one (the
+# robot "saved money", "paid for itself", "raised yield") claims an effect
+# the records don't show. Part of the unsupported-cause check (see
+# check_no_unsupported_cause), so the grower still sees one list of checks.
+_OUTCOME_RE = re.compile(
+    r"\$|\b(?:dollars?|money|costs?|costly|cheaper|expensive|savings|profit\w*|revenue"
+    r"|paid|pays?|payback|yields?|bushels?|bu/ac)\b",
+    re.IGNORECASE,
+)
+
+
+def check_no_herbicide_outcome(narration: str, payload: object) -> bool:
+    """Fails a sentence on a herbicide answer that claims money or yield."""
+    if not (isinstance(payload, dict) and "herbicide_by_season" in payload):
+        return True
+    return not _OUTCOME_RE.search(narration)
 
 
 SEMANTIC_CHECKS = {

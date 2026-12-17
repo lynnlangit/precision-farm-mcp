@@ -35,7 +35,7 @@ CHECKS: tuple[tuple[str, str], ...] = (
     ("reconciliation", "It says correctly whether two records agree"),
     ("attribution", "It doesn't treat a modeled estimate as a proven cause"),
     ("unsupported_cause", "It doesn't name a cause your records don't show"),
-    ("units", "Every number keeps its own unit (mm, inches, lb, gallons)"),
+    ("units", "Every number keeps its own unit (mm, inches, lb, gallons, quarts)"),
     ("season_count", "Any count of years or seasons matches your records"),
 )
 _CHECK_LABELS = dict(CHECKS)
@@ -122,6 +122,28 @@ _LABELS = {
     "max_season": "Highest in",
     "spread_lb_n_ac": "Spread (lb N/ac)",
     "logs_start_season": "Logs start",
+    "herbicide_by_season": "Herbicide by season",
+    "herbicide_qt_ac": "Herbicide (qt/ac, whole field)",
+    "robot": "Weeding robot",
+    "robot_seasons": "Robot seasons",
+    "passes": "Robot passes",
+    "sprayed_rate_qt_ac": "On sprayed spots (qt/ac)",
+    "acres_sprayed": "Acres sprayed",
+    "pct_acres_sprayed": "Share of acres sprayed",
+    "weeds_removed_blade": "Weeds pulled by blade",
+    "weeds_spot_sprayed": "Weeds spot-sprayed",
+    "as_logged_herbicide": "Robot logged (herbicide)",
+    "as_logged_herbicide_unit": "Robot's herbicide unit",
+    "as_logged_area_sprayed": "Robot logged (area sprayed)",
+    "as_logged_area_unit": "Robot's area unit",
+    "robot_season": "Robot season",
+    "robot_qt_ac": "Robot (qt/ac)",
+    "sprayer_seasons": "Sprayer seasons compared",
+    "num_sprayer_seasons": "Sprayer seasons",
+    "sprayer_avg_qt_ac": "Sprayer average (qt/ac)",
+    "difference_qt_ac": "Difference (qt/ac)",
+    "pct_difference": "Difference",
+    "robot_used": "Robot used",
 }
 
 _VERDICTS = {
@@ -137,7 +159,11 @@ _MONEY_HINTS = ("profit", "revenue", "cost")
 _PERCENT_KEYS = {"pct_diff", "loss_rate"}
 # Whole-number percentages computed by the tool itself (not 0-1 fractions).
 _WHOLE_PERCENT_KEYS = {"pct_vs_farm_average"}
-_YEAR_KEYS = {"season", "zone_index", "min_season", "max_season", "logs_start_season"}
+# Whole-number shares with no sign (a difference's direction is said in words).
+_PLAIN_PERCENT_KEYS = {"pct_acres_sprayed", "pct_difference"}
+_YEAR_KEYS = {
+    "season", "zone_index", "min_season", "max_season", "logs_start_season", "robot_season",
+}
 
 
 def _label(key: str) -> str:
@@ -155,6 +181,8 @@ def format_value(key: str, value: object) -> str:
     if isinstance(value, (int, float)):
         if key in _WHOLE_PERCENT_KEYS:
             return f"{value:+d}%"
+        if key in _PLAIN_PERCENT_KEYS:
+            return f"{value}%"
         if key in _PERCENT_KEYS:
             return f"{value * 100:+.1f}%" if key == "pct_diff" else f"{value * 100:.0f}%"
         if key.endswith("_per_ac") or key.endswith("_per_acre") or (

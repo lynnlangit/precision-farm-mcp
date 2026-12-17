@@ -5,7 +5,7 @@ prove. For the overview, see the [README](../README.md).
 
 ## Running the tests
 
-About 600 tests across five packages, including all 15
+About 650 tests across five packages, including all 16
 [evaluation questions](EVAL_QUESTIONS.md) at the tool level. Tests that
 call the model need Ollama running with `gemma3:4b`; without it, only those
 tests fail. Most tests read the example farms, so generate and confirm both
@@ -13,11 +13,11 @@ first (the [README](../README.md#quick-start) quick start).
 
 | Package | Tests | Needs Ollama | Runs in CI |
 |---|---|---|---|
-| `generator` | 19 | No | Every PR |
-| `core` | 105 | No | Every PR |
-| `host` | 234 (27 opt-in `eval_nl`) | The `ollama` and `eval_nl` tests | Every PR without the model; all of it on demand |
-| `model` | 119 | Some | On demand |
-| `web` | 126 (28 opt-in `ui`, needing Playwright's Chromium) | No (the `ui` tests use a stand-in for Gemma, but the app opens on setup until Ollama is running) | Every PR without the `ui` tests; `ui` locally |
+| `generator` | 23 | No | Every PR |
+| `core` | 113 | No | Every PR |
+| `host` | 241 (30 opt-in `eval_nl`) | The `ollama` and `eval_nl` tests | Every PR without the model; all of it on demand |
+| `model` | 131 | Some | On demand |
+| `web` | 145 (28 opt-in `ui`, needing Playwright's Chromium) | No (the `ui` tests use a stand-in for Gemma, but the app opens on setup until Ollama is running) | Every PR without the `ui` tests; `ui` locally |
 | `docs/test_architecture_doc.py` | 2 | No | Every PR |
 
 ```bash
@@ -28,7 +28,7 @@ uv run --project core pytest -q docs/test_architecture_doc.py
 Two opt-in suites are skipped by default:
 
 ```bash
-# The 15 eval questions end to end in plain English, plus the follow-up and
+# The 16 eval questions end to end in plain English, plus the follow-up and
 # withheld-sentence runs: Gemma parses, the host routes, the answer is checked
 uv run --project host pytest -m eval_nl host/tests
 

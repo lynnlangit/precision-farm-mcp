@@ -1,4 +1,4 @@
-"""The 15 evaluation questions from docs/EVAL_QUESTIONS.md, asked in plain
+"""The 16 evaluation questions from docs/EVAL_QUESTIONS.md, asked in plain
 English through the real path: Gemma parses the question, the host routes it
 to an MCP tool, and the narrator answers. test_eval_questions.py calls the
 tools directly, so it can't catch a parser misroute (eval 9 once went
@@ -149,6 +149,11 @@ FOLLOW_UP_EVALS = [
                  "Was the nitrogen the same every year?",
                  "nitrogen_history", {"field_name": "Coulee Field"},
                  contains=("from 145.9 (2023) to 179.1 (2022)",)),
+    # Keep the question type, swap the field: no robot ran on Coulee Field.
+    FollowUpEval("robot_swap_field", "Did the robot cut my herbicide use on West 120?",
+                 "What about Coulee Field?",
+                 "herbicide_history", {"field_name": "Coulee Field"},
+                 contains=("No weeding robot ran on Coulee Field",)),
     # Context never turns an out-of-scope question into a lookup.
     FollowUpEval("still_out_of_scope", "Was East 80 a bad field or just a bad year?",
                  "What should I plant there next year?",

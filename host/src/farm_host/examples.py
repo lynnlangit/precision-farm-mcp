@@ -1,7 +1,7 @@
 """The question types growers can ask, and the "What can I ask?" answer.
 
 EXAMPLES is the one list of example questions: the web app shows it under
-"Example questions (5 types)", and a question like "What can I ask?" gets it
+"Example questions (6 types)", and a question like "What can I ask?" gets it
 back as a list. That answer is written here, in code: no AI reads the
 question and nothing is looked up, so there is nothing to check.
 """
@@ -55,6 +55,12 @@ EXAMPLES: tuple[tuple[str, tuple[str, ...]], ...] = (
         (
             "What did I put on Coulee Field in 2023?",
             "Did I put the same nitrogen on Section Corner every year?",
+        ),
+    ),
+    (
+        "Weeding robot",
+        (
+            "Did the robot cut my herbicide use on West 120?",
         ),
     ),
 )

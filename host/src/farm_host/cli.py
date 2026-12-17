@@ -52,6 +52,7 @@ _INTENT_TO_SERVER: dict[QueryIntent, str] = {
     QueryIntent.FIELD_SOIL: "weather-history",
     QueryIntent.APPLIED_INPUTS: "as-applied",
     QueryIntent.NITROGEN_HISTORY: "as-applied",
+    QueryIntent.HERBICIDE_HISTORY: "as-applied",
 }
 
 _INTENT_TO_TOOL: dict[QueryIntent, str] = {
@@ -71,6 +72,7 @@ _INTENT_TO_TOOL: dict[QueryIntent, str] = {
     QueryIntent.FIELD_SOIL: "get_field_soil",
     QueryIntent.APPLIED_INPUTS: "get_applied_inputs",
     QueryIntent.NITROGEN_HISTORY: "get_nitrogen_history",
+    QueryIntent.HERBICIDE_HISTORY: "get_herbicide_history",
 }
 
 
@@ -85,7 +87,11 @@ def _tool_args(query: QueryObject) -> dict:
         return {"raw_name": query.raw_name, "season": query.season}
     if query.intent == QueryIntent.SEASON_WEATHER:
         return {"season": query.season}
-    if query.intent in (QueryIntent.FIELD_SOIL, QueryIntent.NITROGEN_HISTORY):
+    if query.intent in (
+        QueryIntent.FIELD_SOIL,
+        QueryIntent.NITROGEN_HISTORY,
+        QueryIntent.HERBICIDE_HISTORY,
+    ):
         return {"field_name": query.field_name}
     if query.intent in (
         QueryIntent.APPLIED_INPUTS,

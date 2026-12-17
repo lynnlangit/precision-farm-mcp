@@ -4,7 +4,7 @@ follows the green / blue labels and dark mode without any extra CSS.
 
 Used only where an icon carries meaning: the green "Calculated from your
 records" and blue "Added by the AI, then checked" labels, the two folded
-panels, and the five example question types. Always aria-hidden: the words
+panels, and the six example question types. Always aria-hidden: the words
 next to each icon say the same thing.
 """
 
@@ -56,6 +56,13 @@ ICON_PATHS: dict[str, str] = {
         '<path d="M12 3s6 6.4 6 11a6 6 0 0 1-12 0c0-4.6 6-11 6-11z"/>'
         '<path d="M9.5 14.5a2.5 2.5 0 0 0 2.5 2.5"/>'
     ),
+    # A small wheeled robot with a blade: the weeding robot.
+    "robot": (
+        '<rect x="5" y="6" width="14" height="9" rx="2"/>'
+        '<path d="M12 6V3M9.5 10h.01M14.5 10h.01"/>'
+        '<circle cx="8" cy="18" r="2"/><circle cx="16" cy="18" r="2"/>'
+        '<path d="M2 21h5"/>'
+    ),
 }
 # One small icon per question type, so the example list and the "What can I
 # ask?" answer scan quickly. Keys are the headings in farm_host.examples.
@@ -65,6 +72,7 @@ EXAMPLE_ICONS: dict[str, str] = {
     "Do my records agree?": "agree",
     "Weather and soil": "weather",
     "What did I apply?": "applied",
+    "Weeding robot": "robot",
 }
 
 _SVG = (

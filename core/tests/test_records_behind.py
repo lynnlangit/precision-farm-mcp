@@ -62,6 +62,13 @@ def test_season_and_field_filters(farm_snapshot):
     assert soil[0]["rows"] == 1 and "Coulee Field" in soil[0]["which"]
 
 
+def test_robot_log_is_listed_by_pass(farm_snapshot):
+    (rec,) = records_behind(farm_snapshot, ["robot_weeding"], field_name="West 120")
+    assert rec["path"] == "robot_weeding/robot_passes_2025.csv"
+    assert (rec["count_text"], rec["which"]) == ("3 passes", "passes 1-3")
+    assert records_behind(farm_snapshot, ["robot_weeding"], field_name="Coulee Field") == []
+
+
 def test_unknown_field_and_kind_are_refused(farm_snapshot):
     with pytest.raises(UnknownField):
         records_behind(farm_snapshot, ["cost_ledger"], field_name="Back Forty")
@@ -92,6 +99,7 @@ def _documented_columns(file_cell_prefix: str) -> list[str]:
         ("scale_tickets/", "scale_tickets/scale_tickets_2020.csv"),
         ("yield_monitor/", "yield_monitor/yield_monitor_east_80_2020.csv"),
         ("as_applied/", "as_applied/as_applied_2024.csv"),
+        ("robot_weeding/", "robot_weeding/robot_passes_2025.csv"),
         ("weather/weather_", "weather/weather_2020.csv"),
         ("weather/soil_awc", "weather/soil_awc.csv"),
     ],
