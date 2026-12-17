@@ -270,7 +270,7 @@ means Ollama, the model and the farms are ready (click it for the list).
 | To | Do this |
 |---|---|
 | Pick the records | The **Farm 1 · clean / Farm 2 · messy** switch in the top bar. Switching asks the same question again, so you can compare. The first switch to Farm 2 takes a few seconds |
-| Ask | Type a question, then **Enter** or **Ask** (Shift+Enter for a new line). The button reads "Looking it up..." and the box locks until the answer arrives, so a question is never sent twice |
+| Ask | Type a question, then **Enter** or **Ask**. A long question stays on one line and scrolls inside the box. The button reads "Looking it up..." and the box locks until the answer arrives, so a question is never sent twice |
 | Use the map | Click a field on the map to ask the same question you just asked, about that field ("What did I put on Coulee Field in 2023?" becomes "What did I put on East 80 in 2023?"). With nothing asked yet, it asks whether the field was a bad field or a bad year. Click a year in the red and green strip to ask the same question about that year |
 | Use an example | Open **Example questions (6 types)**, on the right under the question box, pick a type, tap a question |
 | Ask a follow-up | Type "What about East 80?" or "And in 2023?", or tap one of the suggested questions under the answer. **Talking about:** shows the field, season and question it answered. Every follow-up is looked up and checked from scratch |
@@ -291,6 +291,8 @@ Each answer has labelled parts:
 | **⇄ What would Gemma say without your records?** | Under each answer. Asks Gemma the same question with none of your records, the way a chatbot would, and shows its answer beside yours on one page (**Same question, two ways**). Its answer goes through the same 9 checks: numbers that aren't in your records are marked red, and a **What to notice** line says what the difference was. **✕ Back to the map** returns. It takes a few more seconds, it's saved on the Question flow page as "Gemma alone (comparison)", and it never changes your answer |
 | **📊 See East 80's season story** | Under an answer about one field. Every season of that field in one picture: crop, profit per acre, yield, the farm's rain and the nitrogen from the as-applied log (plus a weeding robot row on a field the robot worked). The season your answer is about is picked out, and numbered notes point out the worst, driest and best seasons. The notes say what happened, never why. Drawn by code from your records, with no extra lookup. **✕ Back to the map** returns |
 | **The numbers behind it** | The exact figures, and **Where it came from** (one more click): the lookup used and **Show the records**, every file, tab and row behind the answer, so you can check it by hand ([how](YOUR_RECORDS.md#show-the-records-behind-an-answer)) |
+
+![West 120's season story on Farm 1: ten seasons of crop, profit per acre, yield, rain, nitrogen and the 2025 weeding robot, with 2025 picked out and four numbered notes](images/farm-web-story.png)
 
 ![East 80 on Farm 1: the calculated sentence, the AI sentence withheld, and How we checked it opened by itself, showing what the AI wrote struck out and the one check it failed, with the 8 passed checks folded](images/farm-web-checks.png)
 

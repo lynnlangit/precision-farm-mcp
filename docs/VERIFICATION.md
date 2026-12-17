@@ -5,7 +5,7 @@ prove. For the overview, see the [README](../README.md).
 
 ## Running the tests
 
-About 650 tests across five packages, including all 16
+About 660 tests across five packages, including all 16
 [evaluation questions](EVAL_QUESTIONS.md) at the tool level. Tests that
 call the model need Ollama running with `gemma3:4b`; without it, only those
 tests fail. Most tests read the example farms, so generate and confirm both
@@ -14,10 +14,10 @@ first (the [README](../README.md#quick-start) quick start).
 | Package | Tests | Needs Ollama | Runs in CI |
 |---|---|---|---|
 | `generator` | 23 | No | Every PR |
-| `core` | 113 | No | Every PR |
+| `core` | 115 | No | Every PR |
 | `host` | 241 (30 opt-in `eval_nl`) | The `ollama` and `eval_nl` tests | Every PR without the model; all of it on demand |
-| `model` | 131 | Some | On demand |
-| `web` | 145 (28 opt-in `ui`, needing Playwright's Chromium) | No (the `ui` tests use a stand-in for Gemma, but the app opens on setup until Ollama is running) | Every PR without the `ui` tests; `ui` locally |
+| `model` | 134 | Some | On demand |
+| `web` | 170 (31 opt-in `ui`, needing Playwright's Chromium) | No (the `ui` tests use a stand-in for Gemma, but the app opens on setup until Ollama is running) | Every PR without the `ui` tests; `ui` locally |
 | `docs/test_architecture_doc.py` | 2 | No | Every PR |
 
 ```bash
@@ -71,6 +71,13 @@ uv run --project web pytest -m ui web/tests
   (`pytest -m eval_nl host/tests -k withheld`, xfail for that reason).
   `scripts/probe_narration.py` re-checks any question against the real
   model
+- 🎬 **The new visuals keep the rules**: the checking animation never puts a
+  blocked sentence in the answer card (`test_checking.py`); Gemma's answer
+  without your records runs through the same 9 checks (`test_unaided.py`,
+  `test_compare.py`); the season story's rows match the scale tickets, the
+  weather and the as-applied log, and its notes never name a cause
+  (`test_field_map.py`, `test_story.py`); and the browser tests open and
+  close both pages (`test_ui_flow.py`)
 - 📊 **Governance is measurable**: `farm-metrics` reports the human catch
   rate, tool grounding, narration faithfulness and sovereignty integrity
   straight from the audit log

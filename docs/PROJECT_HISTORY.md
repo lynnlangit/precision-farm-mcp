@@ -106,7 +106,10 @@ One PR per step, merged in order. The eval fix plan was P0–P5.
 | #64, #65 | Docs checked against the decluttered app; [FUTURE-FINE-TUNING.md](FUTURE-FINE-TUNING.md) plan for a North Dakota Gemma LoRA (parked) |
 | #66, #67 | Brick Ellis: "last five years" answered again (window read from the question); static web demo replaying recorded Gemma answers, published from the `static-site` branch |
 | #68 (v0.3.0) | Every package on 0.3.0; version shown in the web app footer and on the Question flow page; tag `v0.3.0` |
-| #69 | Simulated weeding robot ("Prairie Hoe") on West 120 in 2025: its own log, `get_herbicide_history`, eval 16 and follow-up F7, a sixth example type "Weeding robot" |
+| #69, #70 | Simulated weeding robot ("Prairie Hoe") on West 120 in 2025: its own log, `get_herbicide_history`, eval 16 and follow-up F7, a sixth example type "Weeding robot"; docs to match |
+| #71 | "Watch it get checked": each answer's numbers light up with lines to the map, the strip and the records they came from, then the AI sentence's 9 checks tick (about six seconds, click to skip) |
+| #72 | "Same question, two ways": Gemma asked with none of the records, its answer run through the same 9 checks and shown beside the real one, as a teaching aid |
+| #73, #74 | Season story: one field's seasons in one picture (profit, yield, rain, nitrogen, the robot), with code-written notes that never name a cause; the page keeps its width while it's open, and a long question stays on one line |
 
 ## Where to resume
 

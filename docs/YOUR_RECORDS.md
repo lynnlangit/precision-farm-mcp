@@ -90,6 +90,8 @@ Marginal Eighty lost money in all 10.
 | "What if my records are wrong?" | Switch to Farm 2, the same farm with messy records, and ask "Does the seed cost on Sheyenne Bottom in 2022 look right?". The record checks catch the mistyped seed cost. The tool checks one record against another; it doesn't trust any single one. |
 | "Is my data sent anywhere?" | Turn off Wi-Fi and ask again: it still works. The question still shows up in `data/audit.jsonl`, on this laptop. |
 | "Could someone change the log?" | Each line in `data/audit.jsonl` carries a hash of the line before it, so a changed or deleted line breaks the chain. |
+| "Wouldn't a chatbot tell me the same?" | Click **⇄ What would Gemma say without your records?** under an answer. The same model, asked the same question with no records, has to guess; its numbers go through the same 9 checks and the ones your records don't have are marked red. |
+| "Is this one bad year or a bad field?" | Click **📊 See (field)'s season story** under an answer about that field. Every season's profit, yield, rain and nitrogen sit side by side, drawn by code from these same files. The notes say which year was worst or driest, never why. |
 | "How do you know it's right?" | The example farms were generated with a known answer key (`ground_truth.json`). [The tests](VERIFICATION.md) compare the tool's answers with it, and [EVAL_QUESTIONS.md](EVAL_QUESTIONS.md) lists 16 questions with the right answer written out. |
 
 ## The files you need for your own farm
