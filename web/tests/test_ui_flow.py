@@ -178,7 +178,10 @@ class Box:
 @pytest.fixture
 def box(app, browser):
     url, audit = app
-    page = browser.new_page()  # a new tab: its own follow-up context
+    # A new tab: its own follow-up context. Reduced motion keeps the answer
+    # card still ("watch it get checked" doesn't play), so these tests read
+    # the finished card; test_checking_plays_then_settles plays it.
+    page = browser.new_page(reduced_motion="reduce")
     page.goto(url)
     page.locator("#pf-question textarea").wait_for()
     b = Box(page, audit)
@@ -476,3 +479,41 @@ def test_clicking_a_year_asks_about_that_season_once(box):
     box.settle()
     assert [r["question"] for r in box.sent()] == [MAP_SEASON]
     playwright_api.expect(box.page.locator("#pf-map .pf-map-crops")).to_contain_text("in 2024")
+
+
+# --- "Watch it get checked" -------------------------------------------------
+
+
+@pytest.fixture
+def moving_box(app, browser):
+    url, audit = app
+    page = browser.new_page(reduced_motion="no-preference")
+    page.goto(url)
+    page.locator("#pf-question textarea").wait_for()
+    b = Box(page, audit)
+    yield b
+    page.close()
+
+
+def test_checking_plays_then_settles(moving_box):
+    """The answer arrives, its numbers point to the map, the strip and the
+    records, the AI's sentence is checked and pulled out, and the card ends
+    exactly as it would without the show. A click skips; the link replays."""
+    box = moving_box
+    playing = box.page.locator("#pf-answer .pf-answer.pf-playing")
+    box.type(EAST_80)
+    box.ask.click()
+    playing.wait_for(timeout=ANSWER_TIMEOUT_MS)
+    box.page.locator("#pf-wires path.pf-wire").first.wait_for(state="attached")
+    playwright_api.expect(box.answer.locator(".pf-line-withheld")).to_be_hidden()
+    playwright_api.expect(playing).to_have_count(0, timeout=15_000)
+    playwright_api.expect(box.answer.locator(".pf-line-withheld")).to_be_visible()
+    playwright_api.expect(box.answer.locator(".pf-anim-ai")).to_be_hidden()
+    assert box.page.locator("#pf-wires path.pf-wire").count() == 0
+
+    box.answer.get_by_text("Watch it check again").click()
+    playing.wait_for()
+    box.page.locator("body").click(position={"x": 5, "y": 5})
+    playwright_api.expect(playing).to_have_count(0)
+    playwright_api.expect(box.answer.locator(".pf-line-withheld")).to_be_visible()
+    assert len(box.sent()) == 1  # replaying and skipping ask nothing

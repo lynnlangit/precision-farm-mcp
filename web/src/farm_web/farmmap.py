@@ -196,7 +196,8 @@ def map_svg(field_map: dict, context: FollowUpContext | None = None) -> str:
         tip = f'{f["name"]}: {f["acres"]:,.0f} ac of {crop_name(f["crop"]).lower()} in {field_map["season"]}'
         parts.append(
             f'<g class="pf-map-field{" pf-map-selected" if is_sel else ""}" tabindex="0" '
-            f'role="button" data-ask="{escape(field_question(f["name"], context))}">'
+            f'role="button" data-field="{escape(f["name"])}" '
+            f'data-ask="{escape(field_question(f["name"], context))}">'
             f"<title>{escape(tip)}. Click to ask about it.</title>"
             f'<rect x="{x0:.1f}" y="{y0:.1f}" width="{x1 - x0:.1f}" height="{y1 - y0:.1f}" '
             f'class="pf-map-box {_crop_class(f["crop"])}"/>'
@@ -316,7 +317,8 @@ def season_strip_html(
         current = " pf-season-current" if s["season"] == selected.get("season") else ""
         squares.append(
             f'<button type="button" class="pf-season pf-season-{"loss" if s["lost_money"] else "profit"}'
-            f'{current}" data-ask="{escape(season_question(name, s["season"], context))}" '
+            f'{current}" data-season="{s["season"]}" '
+            f'data-ask="{escape(season_question(name, s["season"], context))}" '
             f'title="{escape(tip)}" aria-label="{s["season"]}"><span>\u2019{s["season"] % 100:02d}</span>'
             "</button>"
         )

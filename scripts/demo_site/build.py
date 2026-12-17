@@ -28,6 +28,7 @@ from farm_web.view import NEW_SUBJECT_LABEL, empty_view
 HERE = Path(__file__).parent
 SHELL = REPO_ROOT / "demo" / "shell"
 SITE = REPO_ROOT / "demo" / "site"
+WEB_STATIC = REPO_ROOT / "web" / "src" / "farm_web" / "static"
 REPO_URL = "https://github.com/lynnlangit/precision-farm-mcp"
 
 
@@ -138,6 +139,8 @@ def build() -> None:
     head = soup.head
     head.append(BeautifulSoup('<link rel="stylesheet" href="demo.css">', "html.parser"))
     head.append(BeautifulSoup('<script src="demo.js" defer></script>', "html.parser"))
+    # The app's "watch it get checked" script, the same file the app inlines.
+    head.append(BeautifulSoup('<script src="checking.js" defer></script>', "html.parser"))
     if soup.title is not None:
         soup.title.string = "Precision Farm demo"
     head.append(
@@ -171,6 +174,7 @@ def build() -> None:
         shutil.copyfile(css, SITE / "css" / css.name)
     for name in ("demo.js", "demo.css"):
         shutil.copyfile(HERE / name, SITE / name)
+    shutil.copyfile(WEB_STATIC / "checking.js", SITE / "checking.js")
     (SITE / ".nojekyll").write_text("")  # serve the files as they are
     (SITE / "index.html").write_text(scrub(str(soup)))
     print(f"Wrote {(SITE / 'index.html').relative_to(REPO_ROOT)}")
