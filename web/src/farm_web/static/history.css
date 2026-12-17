@@ -89,3 +89,5 @@ td:nth-child(1){white-space:nowrap}
 .nodeinfo table{width:auto;font-size:14px}
 .nodeinfo td{border-top:1px solid var(--edge);padding:3px 18px 3px 0}
 .qlist>summary{font-family:var(--serif);font-size:19px;cursor:pointer;margin:6px 0 12px;color:var(--ink)}
+.said.alone{color:var(--ink)}
+.who.alone{background:var(--warn-bg);color:var(--warn)}

@@ -1,7 +1,7 @@
 """A stand-in for Gemma, so the web app's question box can be tested anywhere.
 
-Only the two model calls are replaced -- the question parser and the
-narrator's one extra sentence. Everything else is real: the MCP servers, the
+Only the model calls are replaced -- the question parser, the narrator's
+one extra sentence and "Gemma alone" for the comparison page. Everything else is real: the MCP servers, the
 farm records, every check, the audit log and the Gradio page. The stand-in
 answers like gemma3:4b does on Lynn's Mac for the questions below, including
 the one that is withheld (eval 2, where the model blames "an unusual weather
@@ -58,6 +58,18 @@ NARRATIONS: dict[str, str] = {
     ),
 }
 
+# "Same question, two ways": what Gemma writes with no records at all. The
+# East 80 one is the kind of confident guess gemma3:4b writes: a wrong year,
+# numbers from nowhere and a cause no record shows.
+UNAIDED: dict[str, str] = {
+    "was east 80 a bad field or just a bad year": (
+        "East 80 most likely had a bad year. North Dakota's 2021 drought cut corn "
+        "yields to about 140 bu/ac, well below a typical 180 bu/ac, so the field lost "
+        "money that year because of the dry weather."
+    ),
+}
+UNAIDED_DEFAULT = "I don't have your farm's records, so I can't say for sure."
+
 CALLS: list[dict] = []
 
 
@@ -72,6 +84,10 @@ def fake_chat(model=None, messages=None, format=None, options=None, **_):
         question = messages[-1]["content"]
         CALLS.append({"call": "parse", "question": question})
         content = json.dumps(PARSES.get(_key(question), {"intent": "unrecognized"}))
+    elif messages[-1]["content"].startswith("A farmer asked:"):  # Gemma alone
+        prompt = _key(messages[-1]["content"])
+        content = next((s for q, s in UNAIDED.items() if q in prompt), UNAIDED_DEFAULT)
+        CALLS.append({"call": "unaided"})
     else:  # the narrator: the question is quoted somewhere in its prompt
         prompt = _key(messages[-1]["content"])
         content = next((s for q, s in NARRATIONS.items() if q in prompt), "NONE")

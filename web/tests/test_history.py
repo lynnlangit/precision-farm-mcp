@@ -263,3 +263,19 @@ def test_what_can_i_ask_shows_as_listed(tmp_path):
     (q,) = questions_from(log.entries())
     assert q.outcome == "listed"
     assert "Listed the kinds of questions" in history_page(path)
+
+
+def test_a_comparison_shows_under_its_question(tmp_path):
+    path = tmp_path / "audit.jsonl"
+    rows = _shown(0, "East 80?") + [
+        (0.5, "unaided_answer", {"question": "East 80?", "text": "Drought <i>cut</i> it to 140.",
+                                 "reachable": True, "failed_checks": ["ungrounded"],
+                                 "source": "web", "session_id": "web-a"}),
+    ]
+    _write(path, rows)
+    page = history_page(path)
+    assert "Gemma alone (comparison)" in page
+    assert "Drought &lt;i&gt;cut&lt;/i&gt; it to 140." in page
+    assert "failed 1 check: Every number in it appears in your records" in page
+    # still one question, still "shown"
+    assert page.count('<article class="q shown"') == 1

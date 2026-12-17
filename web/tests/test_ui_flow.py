@@ -517,3 +517,33 @@ def test_checking_plays_then_settles(moving_box):
     playwright_api.expect(playing).to_have_count(0)
     playwright_api.expect(box.answer.locator(".pf-line-withheld")).to_be_visible()
     assert len(box.sent()) == 1  # replaying and skipping ask nothing
+
+
+# --- "Same question, two ways" ----------------------------------------------
+
+
+def test_gemma_alone_comparison_opens_and_closes(box):
+    """The link under an answer asks Gemma the question with no records and
+    shows its answer, checked, beside the one from the records, in place of
+    the map; "Back to the map" brings the map back. It isn't a new question."""
+    box.type(EAST_80)
+    box.ask.click()
+    box.idle()
+    box.answer.get_by_text("What would Gemma say without your records?").click()
+    page = box.page.locator("#pf-compare.pf-cmp-show .pf-compare")
+    page.wait_for(timeout=ANSWER_TIMEOUT_MS)
+    playwright_api.expect(page).to_contain_text("Gemma alone")
+    playwright_api.expect(page).to_contain_text("Gemma + your records")
+    playwright_api.expect(box.page.locator("#pf-map")).to_be_hidden()
+    box.idle()
+    page.get_by_text("Back to the map").click()
+    playwright_api.expect(box.page.locator("#pf-map")).to_be_visible()
+    playwright_api.expect(page).to_be_hidden()
+    assert len(box.sent()) == 1
+    events = [json.loads(line)["event"] for line in box.audit.read_text().splitlines()]
+    assert events[-1] == "unaided_answer"
+    # Showing it again asks Gemma nothing new.
+    box.answer.get_by_text("What would Gemma say without your records?").click()
+    page.wait_for()
+    events_after = [json.loads(line)["event"] for line in box.audit.read_text().splitlines()]
+    assert events_after.count("unaided_answer") == events.count("unaided_answer")

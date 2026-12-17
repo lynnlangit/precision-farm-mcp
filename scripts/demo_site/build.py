@@ -89,7 +89,8 @@ def build() -> None:
 
     # The app's own hidden helpers (Clear, the map's question box and
     # button), the desktop icon offer and setup: nothing to do in a demo.
-    for sel in ("#pf-clear", "#pf-map-pick", "#pf-map-go", ".pf-launcher", ".pf-setup-view"):
+    for sel in ("#pf-clear", "#pf-map-pick", "#pf-map-go", "#pf-compare-go", ".pf-launcher",
+                ".pf-setup-view"):
         for tag in soup.select(sel):
             tag.decompose()
 
