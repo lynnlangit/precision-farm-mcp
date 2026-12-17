@@ -558,9 +558,14 @@ def test_season_story_opens_and_closes(box):
     box.type(EAST_80)
     box.ask.click()
     box.idle()
+    bar = box.page.locator(".pf-topbar")
+    width = bar.bounding_box()["width"]
     box.answer.get_by_text("See East 80\u2019s season story").click()
     page = box.page.locator("#pf-story.pf-story-show .pf-story")
     page.wait_for(timeout=ANSWER_TIMEOUT_MS)
+    # The page keeps its width: it once shrank to the chart's and squeezed
+    # the question box, cutting a question off.
+    assert abs(bar.bounding_box()["width"] - width) < 2
     playwright_api.expect(page).to_contain_text("East 80: 10 seasons in one picture")
     playwright_api.expect(page).to_contain_text("2020: worst year")
     playwright_api.expect(box.page.locator("#pf-map")).to_be_hidden()

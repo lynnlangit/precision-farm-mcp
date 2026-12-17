@@ -545,6 +545,10 @@ button.pf-messy-link {
 }
 .pf-followups-group > button.pf-next { display: inline-block !important; text-align: left !important; }
 #pf-question textarea { min-height: 48px !important; }
+/* One line, like a search box: a question longer than the box scrolls
+   sideways instead of wrapping onto a second line the box cuts off. */
+#pf-question textarea { white-space: pre !important; overflow-x: auto !important; overflow-y: hidden !important; scrollbar-width: none; }
+#pf-question textarea::-webkit-scrollbar { display: none; }
 .gradio-container > .main, .gradio-container .contain { padding-top: 0 !important; }
 .app { padding-top: 6px !important; }
 .pf-answer-col { gap: 8px !important; }
@@ -639,6 +643,11 @@ button.pf-messy-link {
 #pf-story.pf-story-show { display: block; }
 .pf-story-hide { display: none !important; }
 .pf-story { padding: 4px 0 18px; }
+/* The page keeps its full width while the story is open: the chart scales
+   to whatever it is given, so without this the page shrank to the chart's
+   own width and squeezed the question box in the top bar. Asks for the
+   whole window; max-width holds it to the page. */
+#pf-story.pf-story-show, .pf-story { width: 100vw; max-width: 100%; }
 .pf-story-back { background: none; border: 0; padding: 4px 0; color: var(--pf-model); font-size: 0.95rem; cursor: pointer; white-space: nowrap; }
 .pf-story-back:hover { text-decoration: underline; }
 .pf-story-frame { border: 1px solid var(--pf-card-edge); border-radius: 14px; background: #ffffff; padding: 10px 8px 4px; overflow-x: auto; }

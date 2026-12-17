@@ -29,6 +29,7 @@ nothing to install. It can't take questions of your own ([how it's made](demo/RE
 | **Calculated from your records** (green) | Code, not the AI | Plain arithmetic on your files. Always comes first. |
 | **Added by the AI, then checked** (blue) | Gemma 3 4B, running locally in Ollama | At most one sentence, one try. Shown only if it passes all 9 checks; otherwise withheld, and **How we checked it** shows what it tried to say, struck out. |
 | **How we checked it** / **The numbers behind it** | Code | The 9 checks, the exact figures, and **Show the records**: every file, tab and row used, so you can check by hand. |
+| **▶ Watch it check again**, **⇄ What would Gemma say without your records?**, **📊 See (field)'s season story** | Code (the comparison also asks Gemma once more) | Replay the six-second check, see what Gemma guesses with no records (its numbers checked and marked red), or see every season of the field in one picture. |
 
 The web app comes with two made-up North Dakota example farms: **Farm 1**
 has clean records, **Farm 2** has the mistakes real records have, and its
