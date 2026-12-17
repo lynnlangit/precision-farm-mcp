@@ -40,15 +40,18 @@ from farm_host.preflight_cli import (  # noqa: E402
 from . import __version__, launcher  # noqa: E402
 from .banner import TITLE_HTML  # noqa: E402
 from .checking import CHECKING_JS  # noqa: E402
+from .compare import COMPARE_JS, compare_html  # noqa: E402
 from .farmmap import MAP_CLICK_JS, map_card_html  # noqa: E402
 from .history import HISTORY_PATH, history_link_html, history_page, new_session_id  # noqa: E402
 from .icons import EXAMPLE_ICONS, label_icons_css  # noqa: E402
 from .setup import MESSY_TEXT, Setup, SetupEnv, progress_html, question_html  # noqa: E402
 from farm_model.narrator import DEFAULT_MODEL  # noqa: E402
+from farm_model.unaided import ask_unaided  # noqa: E402
 from farm_model.ollama_settings import warm_up  # noqa: E402
 from farm_model.query_schema import FollowUpContext  # noqa: E402
 
 from .view import (  # noqa: E402
+    CHECKS,
     AnswerView,
     build_view,
     checks_panel_html,
@@ -403,6 +406,7 @@ def make_ask(
             if result.field_map
             else pools.farm_map(farm.key, new_context)
         )
+        ask.last = (question, result)
         return (
             *_panels(view),
             _context_dump(new_context),
@@ -410,6 +414,30 @@ def make_ask(
             map_html,
         )
 
+    def compare(last: tuple[str, AnswerResult] | None) -> str:
+        """ "Same question, two ways" for an answer `ask` gave: Gemma asked
+        the question alone, checked against that answer's records, and
+        logged after it on the Question flow page."""
+        if last is None:
+            return ""
+        question, result = last
+        if not result.ok or result.narration is None or not result.payload:
+            return ""
+        unaided = ask_unaided(question, result.payload)
+        audit_log.log(
+            "unaided_answer",
+            question=question,
+            text=unaided.text,
+            reachable=unaided.reachable,
+            failed_checks=list(unaided.failed_checks),
+            ungrounded_numbers=list(unaided.ungrounded_numbers),
+            source="web",
+            session_id=session_id,
+        )
+        return compare_html(question, result, unaided, CHECKS)
+
+    ask.last = None
+    ask.compare = compare
     return ask
 
 
@@ -673,6 +701,11 @@ def _build_main(app: gr.Blocks, ask, pools: FarmPools, empty: AnswerView) -> tup
                     for q in qs:
                         b = gr.Button(q, size="sm", elem_classes="pf-example")
                         example_buttons.append((b, q))
+    # "Same question, two ways": shown over the map and the answer while it
+    # holds a comparison (see compare.COMPARE_JS); the answer card's link
+    # presses the hidden button.
+    compare_view = gr.HTML("", elem_id="pf-compare")
+    compare_go = gr.Button("Compare", elem_id="pf-compare-go", elem_classes="pf-hidden")
     with gr.Row(equal_height=False, elem_classes="pf-main-row"):
         with gr.Column(scale=7, min_width=340):
             farm_map = gr.HTML(map_card_html(None), elem_id="pf-map")
@@ -698,9 +731,14 @@ def _build_main(app: gr.Blocks, ask, pools: FarmPools, empty: AnswerView) -> tup
     # the same question again repeats it exactly (see context_for).
     last_ask = gr.State(None)
     panels = [answer, checks, figures, details_row]
-    outputs = [*panels, context_state, followup_heading, *followup_buttons, farm_map, last_ask]
+    outputs = [
+        *panels, context_state, followup_heading, *followup_buttons, farm_map, last_ask,
+        compare_view,
+    ]
     inputs = [question, context_state, farm_picker, last_ask]
     tickets = SessionTickets()
+    # The last answer per browser tab, for "Same question, two ways".
+    answers: dict[str, tuple | None] = {}
 
     def ask_in_tab(q, ctx, farm_key, last, request: gr.Request):
         session = request.session_hash or ""
@@ -711,7 +749,9 @@ def _build_main(app: gr.Blocks, ask, pools: FarmPools, empty: AnswerView) -> tup
             return [gr.skip()] * len(outputs)
         asked = (q or "").strip()
         new_last = {"question": asked, "context": used} if asked else None
-        return [*result, new_last]
+        answers[session] = getattr(ask, "last", None)
+        # A new answer drops the last comparison: it was about another one.
+        return [*result, new_last, ""]
 
     # While a question is being answered, the box and every control
     # that would ask another question are locked, and the button says
@@ -769,6 +809,19 @@ def _build_main(app: gr.Blocks, ask, pools: FarmPools, empty: AnswerView) -> tup
     ask_chain(ask_btn.click, js=LOCK_NOW_JS)
     ask_chain(question.submit, js=LOCK_NOW_JS)
 
+    # "What would Gemma say without your records?": one more model call, so
+    # the controls lock as they do for a question.
+    def compare_in_tab(request: gr.Request):
+        compare = getattr(ask, "compare", None)
+        return compare(answers.get(request.session_hash or "")) if compare else ""
+
+    compared = (
+        compare_go.click(claim, queue=False)
+        .success(lock, outputs=ask_controls, queue=False)
+        .success(compare_in_tab, outputs=compare_view)
+    )
+    compared.then(release, outputs=ask_controls, queue=False)
+
     def switch_farm(farm_key: str, current_question: str):
         # Start the other farm's servers now, and drop the follow-up
         # context: it described an answer from the other farm's records.
@@ -799,6 +852,7 @@ def _build_main(app: gr.Blocks, ask, pools: FarmPools, empty: AnswerView) -> tup
     def clear(farm_key: str | None, request: gr.Request):
         tickets.bump(request.session_hash or "")
         busy.release(request.session_hash or "")
+        answers.pop(request.session_hash or "", None)
         unlocked = dict(zip(map(id, ask_controls), unlock()))
         return (
             gr.update(value="", interactive=True),
@@ -807,6 +861,7 @@ def _build_main(app: gr.Blocks, ask, pools: FarmPools, empty: AnswerView) -> tup
             *_followup_updates([]),
             pools.farm_map(_farm_key(farm_key)),
             None,
+            "",  # no comparison either
             *(unlocked[id(c)] for c in others),
         )
 
@@ -1030,7 +1085,7 @@ def main(argv: list[str] | None = None) -> int:
         share=False,
         inbrowser=not args.no_browser,
         footer_links=[],
-        head=NEW_SUBJECT_JS + SETUP_HELP_JS + MAP_CLICK_JS + CHECKING_JS,
+        head=NEW_SUBJECT_JS + SETUP_HELP_JS + MAP_CLICK_JS + CHECKING_JS + COMPARE_JS,
         ssr_mode=False,
         theme=theme(),
         css_paths=[Path(str(files("farm_web") / "static" / "theme.css"))],

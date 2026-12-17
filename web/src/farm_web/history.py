@@ -109,6 +109,11 @@ class Question:
         return self._first("narration")
 
     @property
+    def unaided(self) -> dict | None:
+        """ "Same question, two ways": what Gemma wrote with no records."""
+        return self._first("unaided_answer")
+
+    @property
     def refusal(self) -> dict | None:
         return self._first("parse_refused") or self._first("tool_refused")
 
@@ -352,11 +357,26 @@ def _question_html(q: Question) -> str:
         else:
             checks = '<p class="gap">Which checks ran wasn\'t saved in the log back then.</p>'
 
+    alone = ""
+    u = q.unaided
+    if u is not None:
+        fails = u.get("failed_checks") or []
+        verdict = (
+            "couldn't be reached" if not u.get("reachable", True)
+            else f"failed {len(fails)} check{'s' if len(fails) != 1 else ''}: "
+            + "; ".join(_CHECK_LABELS.get(c, c) for c in fails)
+            if fails else "passed every check"
+        )
+        alone = (
+            '<p class="said alone"><span class="who alone">Gemma alone (comparison)</span> '
+            f"{escape(u.get('text') or '')} <span class=\"n\">· {escape(verdict)}</span></p>"
+        )
+
     return f"""
 <article class="q {css}" data-o="{css}" data-fu="{'1' if q.follow_up else '0'}">
   <header><div class="text">{escape(q.text)}{tags}</div>
     <div class="time">{_time(q.started)}</div></header>
-  <div class="meta">{meta}</div>{lead}{body}{checks}
+  <div class="meta">{meta}</div>{lead}{body}{checks}{alone}
   {_entries_table(q)}
 </article>"""
 

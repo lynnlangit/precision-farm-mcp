@@ -582,8 +582,11 @@ button.pf-messy-link {
 .dark .pf-dot { color: #17130e; }
 .pf-why { color: var(--pf-loss); font-weight: 600; font-size: 0.85rem; }
 .pf-anim-ai { display: none; }
-.pf-replay { display: block; background: none; border: 0; padding: 0; margin: 2px 0 8px; color: var(--pf-model); font-size: 0.85rem; cursor: pointer; }
-.pf-replay:hover { text-decoration: underline; }
+.pf-card-links { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 2px 0 8px; }
+.pf-replay, .pf-compare-link { background: none; border: 0; padding: 0; margin: 0; color: var(--pf-model); font-size: 0.85rem; cursor: pointer; }
+.pf-replay:hover, .pf-compare-link:hover { text-decoration: underline; }
+.pf-compare-link { font-weight: 600; }
+.pf-compare-link:disabled { color: var(--pf-ink-soft); cursor: progress; text-decoration: none; }
 .pf-playing .pf-stamp:not(.pf-on) { opacity: 0; }
 .pf-playing .pf-dot:not(.pf-on) { background: transparent; border-color: var(--pf-card-edge); color: transparent; }
 .pf-playing .pf-why:not(.pf-on) { visibility: hidden; }
@@ -592,5 +595,40 @@ button.pf-messy-link {
 .pf-playing .pf-anim-ai { display: block; transition: transform .7s ease-in, opacity .7s ease-in; }
 .pf-playing .pf-anim-text.pf-on { color: var(--pf-loss); background: var(--pf-warn-bg); box-shadow: 0 0 0 2px var(--pf-loss); border-radius: 4px; }
 .pf-pulling .pf-anim-ai { transform: translateY(40px) scale(.96); opacity: 0; }
-.pf-playing .pf-replay { visibility: hidden; }
+.pf-playing .pf-card-links { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) { #pf-wires path.pf-wire { animation: none; } }
+
+/* "Same question, two ways" (farm_web.compare): in place of the map and
+   the answer while compare.COMPARE_JS marks it shown. */
+#pf-compare { display: none; }
+#pf-compare.pf-cmp-show { display: block; }
+.pf-cmp-hide { display: none !important; }
+.pf-compare { padding: 4px 0 18px; }
+.pf-cmp-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+.pf-cmp-title { font-family: var(--pf-serif); font-size: 1.7rem; margin: 0; color: var(--pf-ink); }
+.pf-cmp-q { font-family: var(--pf-serif); font-size: 1.1rem; margin: 4px 0 0; color: var(--pf-ink); }
+.pf-cmp-sub { color: var(--pf-ink-soft); font-size: 0.92rem; margin: 4px 0 14px; }
+.pf-compare-back { background: none; border: 0; padding: 4px 0; color: var(--pf-model); font-size: 0.95rem; cursor: pointer; white-space: nowrap; }
+.pf-compare-back:hover { text-decoration: underline; }
+.pf-cmp-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+@media (max-width: 860px) { .pf-cmp-cols { grid-template-columns: 1fr; } }
+.pf-cmp-card { border: 1px solid var(--pf-card-edge); border-radius: 14px; padding: 16px 18px; background: var(--pf-card); }
+.pf-cmp-alone { border-style: dashed; background: var(--pf-paper); }
+.pf-cmp-records { border-color: var(--pf-verified); box-shadow: 0 0 0 1px var(--pf-verified); }
+.pf-cmp-who { display: flex; align-items: center; gap: 8px; font-weight: 700; color: var(--pf-ink); }
+.pf-cmp-who svg { width: 18px; height: 18px; }
+.pf-cmp-badge { font-size: 0.75rem; font-weight: 600; border-radius: 99px; padding: 1px 10px; }
+.pf-cmp-badge-alone { background: var(--pf-warn-bg); color: var(--pf-warn); }
+.pf-cmp-badge-records { background: var(--pf-verified-bg); color: var(--pf-verified); }
+.pf-cmp-saw { font-size: 0.82rem; color: var(--pf-ink-soft); margin: 4px 0 10px; }
+.pf-cmp-text { font-size: 1.05rem; line-height: 1.6; margin: 0; color: var(--pf-ink); }
+.pf-cmp-lead { font-family: var(--pf-serif); font-size: 1.3rem; line-height: 1.35; margin: 0 0 6px; color: var(--pf-ink); }
+.pf-cmp-ai { border-left: 4px solid var(--pf-model); padding-left: 12px; margin: 8px 0; color: var(--pf-ink); }
+.pf-cmp-ai-withheld { border-left-color: var(--pf-warn); color: var(--pf-ink-soft); }
+.pf-cmp-records .pf-from { margin: 10px 0 0; }
+.pf-bad { background: #f7e3de; color: var(--pf-loss); border-radius: 4px; padding: 0 3px; box-shadow: 0 0 0 1.5px var(--pf-loss); }
+.dark .pf-bad { background: #3a1f19; }
+.pf-cmp-reasons { list-style: none; margin: 8px 0 0; padding: 0; font-size: 0.9rem; color: var(--pf-loss); }
+.pf-cmp-reasons li { margin: 3px 0; display: flex; gap: 6px; }
+.pf-cmp-lesson { margin: 16px 0 0; background: var(--pf-paper); border: 1px solid var(--pf-card-edge); border-radius: 12px; padding: 12px 16px; color: var(--pf-ink); }
+.pf-cmp-lesson strong { font-family: var(--pf-serif); }

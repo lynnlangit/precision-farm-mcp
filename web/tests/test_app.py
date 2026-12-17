@@ -241,8 +241,10 @@ def test_enter_sends_and_every_way_of_asking_locks_the_controls(tmp_path):
     fns = [d.fn.__name__ for d in app.fns.values() if d.fn is not None]
     # button, Enter, farm switch, 15 examples, 3 "Ask next" buttons, the map
     assert fns.count("ask_in_tab") == 2 + 1 + 15 + 3 + 1
-    # each one claims its tab first, locks the controls, and releases them after
-    n = fns.count("ask_in_tab")
+    # each one claims its tab first, locks the controls, and releases them
+    # after; so does "What would Gemma say without your records?"
+    assert fns.count("compare_in_tab") == 1
+    n = fns.count("ask_in_tab") + fns.count("compare_in_tab")
     assert fns.count("claim") == fns.count("lock") == fns.count("release") == n
 
 

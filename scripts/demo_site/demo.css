@@ -21,3 +21,6 @@
 .pf-demo-off { opacity: 0.45; }
 button.pf-demo-off { cursor: help; }
 .pf-map-field.pf-demo-off { opacity: 0.6; cursor: help; }
+
+/* "Same question, two ways" asks Gemma live; the demo has no Gemma. */
+.pf-compare-link { display: none !important; }

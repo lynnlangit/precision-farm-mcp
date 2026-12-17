@@ -764,6 +764,30 @@ class NarrationOutcome:
     context: str | None = None
 
 
+def failed_checks_for(
+    candidate: str, grounding_payload: object, question: str
+) -> tuple[list[str], GroundingResult]:
+    """Every check `candidate` fails, in the order the narrator runs them,
+    and its grounding result (which numbers weren't in the records)."""
+    grounding = check_narration_grounded(candidate, grounding_payload, question=question)
+    consistent = check_verdict_not_contradicted(candidate, grounding_payload)
+    failed = (
+        ([] if grounding.is_grounded else ["ungrounded"])
+        + ([] if consistent else ["verdict"])
+        + failed_semantic_checks(candidate, grounding_payload)
+    )
+    return failed, grounding
+
+
+def grounding_payload_for(
+    result_payload: dict, untrusted_paths: frozenset[str] = frozenset()
+) -> dict:
+    """The payload the checks run against: capped like the narrator's prompt,
+    with farmer-written free text blanked so it can't count as evidence."""
+    capped, _ = cap_payload_for_narration(result_payload, untrusted_paths)
+    return _redact_untrusted_for_grounding(capped, untrusted_paths) if untrusted_paths else capped
+
+
 def narrate_verified(
     question: str,
     result_payload: dict,
@@ -813,13 +837,7 @@ def narrate_verified(
         candidate = _first_sentence(response.message.content or "")
         if not candidate or candidate.rstrip(".").upper() == "NONE":
             break
-        grounding = check_narration_grounded(candidate, grounding_payload, question=question)
-        consistent = check_verdict_not_contradicted(candidate, grounding_payload)
-        failed = (
-            ([] if grounding.is_grounded else ["ungrounded"])
-            + ([] if consistent else ["verdict"])
-            + failed_semantic_checks(candidate, grounding_payload)
-        )
+        failed, _ = failed_checks_for(candidate, grounding_payload, question)
         if not failed:
             context = candidate
             break
