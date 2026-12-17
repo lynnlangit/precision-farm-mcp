@@ -547,3 +547,28 @@ def test_gemma_alone_comparison_opens_and_closes(box):
     page.wait_for()
     events_after = [json.loads(line)["event"] for line in box.audit.read_text().splitlines()]
     assert events_after.count("unaided_answer") == events.count("unaided_answer")
+
+
+# --- The season story ----------------------------------------------------------
+
+
+def test_season_story_opens_and_closes(box):
+    """The answer card's season story link shows the field's seasons in one
+    picture in place of the map; Back brings the map back. Nothing is asked."""
+    box.type(EAST_80)
+    box.ask.click()
+    box.idle()
+    box.answer.get_by_text("See East 80\u2019s season story").click()
+    page = box.page.locator("#pf-story.pf-story-show .pf-story")
+    page.wait_for(timeout=ANSWER_TIMEOUT_MS)
+    playwright_api.expect(page).to_contain_text("East 80: 10 seasons in one picture")
+    playwright_api.expect(page).to_contain_text("2020: worst year")
+    playwright_api.expect(box.page.locator("#pf-map")).to_be_hidden()
+    page.get_by_text("Back to the map").click()
+    playwright_api.expect(box.page.locator("#pf-map")).to_be_visible()
+    playwright_api.expect(page).to_be_hidden()
+    assert len(box.sent()) == 1
+    # It opens again from the same answer.
+    box.answer.get_by_text("See East 80\u2019s season story").click()
+    page.wait_for()
+    box.page.locator("#pf-story .pf-story-back").click()

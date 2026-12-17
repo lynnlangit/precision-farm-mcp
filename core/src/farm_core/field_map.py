@@ -18,6 +18,7 @@ from typing import Any
 
 from .pipeline import FarmSnapshot
 from .records_behind import UnknownField, _names_by_season
+from .season_story import add_season_story
 
 GRID_ROWS = 6
 GRID_COLS = 6
@@ -131,7 +132,16 @@ def field_map(
             for (cid, s), rec in sorted(snap.profit_records.items(), key=lambda kv: kv[0][1])
             if cid == canonical_id
         ]
-        selected = {"name": display, "season": season, "seasons": seasons, "yield": None}
+        # Yield, rain, nitrogen and the robot beside each season's profit,
+        # for the web app's season story chart (farm_core.season_story).
+        story = add_season_story(snap, canonical_id, seasons)
+        selected = {
+            "name": display,
+            "season": season,
+            "seasons": seasons,
+            "yield": None,
+            **story,
+        }
     elif season is None:
         season = snap.seasons[-1]
 

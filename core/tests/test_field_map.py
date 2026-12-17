@@ -89,3 +89,42 @@ def test_any_spelling_the_records_used_finds_the_field(farm_snapshot):
 def test_unknown_field_is_refused(farm_snapshot):
     with pytest.raises(UnknownField):
         field_map(farm_snapshot, "Imaginary Quarter")
+
+
+# --- the season story's rows (farm_core.season_story) -----------------------
+
+
+def test_story_rows_come_from_scale_tickets_weather_and_the_as_applied_log(farm_snapshot):
+    """Yield is the scale tickets' bushels over the field's acres (what profit
+    is computed from), rain is the farm's weather total for the season, and
+    nitrogen is the as-applied log, which starts in 2022."""
+    sel = field_map(farm_snapshot, "East 80")["selected"]
+    assert sel["nitrogen_logs_start"] == 2022 and sel["has_robot"] is False
+    cid = farm_snapshot.canonical_id_for_name("East 80")
+    con = farm_snapshot.con
+    for s in sel["seasons"]:
+        rec = farm_snapshot.profit_records[(cid, s["season"])]
+        bushels = con.execute(
+            "SELECT SUM(net_bushels) FROM scale_ticket_loads WHERE field_name = ? AND season = ?",
+            [rec.display_name, s["season"]],
+        ).fetchone()[0]
+        assert s["yield_bu_ac"] == round(bushels / rec.acres, 1)
+        mm = con.execute(
+            "SELECT SUM(precip_mm) FROM weather_daily WHERE season = ?", [s["season"]]
+        ).fetchone()[0]
+        assert s["rain_in"] == round(mm / 25.4, 1)
+        assert s["nitrogen_logged"] == (s["season"] >= 2022)
+        if s["season"] < 2022:
+            assert s["nitrogen_lb_n_ac"] is None
+        assert s["robot"] is None
+    corn_n = [s["nitrogen_lb_n_ac"] for s in sel["seasons"] if s["crop"] == "corn" and s["nitrogen_logged"]]
+    assert corn_n and all(n > 100 for n in corn_n)
+
+
+def test_story_has_a_robot_row_only_where_the_robot_ran(farm_snapshot):
+    sel = field_map(farm_snapshot, "West 120")["selected"]
+    assert sel["has_robot"] is True
+    robot = {s["season"]: s["robot"] for s in sel["seasons"] if s["robot"]}
+    assert set(robot) == {2025}
+    assert robot[2025]["passes"] == 3 and robot[2025]["robot"] == "Prairie Hoe"
+    assert robot[2025]["herbicide_qt_ac"] == 0.55

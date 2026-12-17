@@ -45,6 +45,7 @@ from .farmmap import MAP_CLICK_JS, map_card_html  # noqa: E402
 from .history import HISTORY_PATH, history_link_html, history_page, new_session_id  # noqa: E402
 from .icons import EXAMPLE_ICONS, label_icons_css  # noqa: E402
 from .setup import MESSY_TEXT, Setup, SetupEnv, progress_html, question_html  # noqa: E402
+from .story import STORY_JS, story_html  # noqa: E402
 from farm_model.narrator import DEFAULT_MODEL  # noqa: E402
 from farm_model.unaided import ask_unaided  # noqa: E402
 from farm_model.ollama_settings import warm_up  # noqa: E402
@@ -706,6 +707,10 @@ def _build_main(app: gr.Blocks, ask, pools: FarmPools, empty: AnswerView) -> tup
     # presses the hidden button.
     compare_view = gr.HTML("", elem_id="pf-compare")
     compare_go = gr.Button("Compare", elem_id="pf-compare-go", elem_classes="pf-hidden")
+    # The season story: drawn with every answer that has a field, and shown
+    # over the map and the answer only when the grower opens it from the
+    # answer card (see story.STORY_JS). Needs no lookup of its own.
+    story_view = gr.HTML("", elem_id="pf-story")
     with gr.Row(equal_height=False, elem_classes="pf-main-row"):
         with gr.Column(scale=7, min_width=340):
             farm_map = gr.HTML(map_card_html(None), elem_id="pf-map")
@@ -733,10 +738,26 @@ def _build_main(app: gr.Blocks, ask, pools: FarmPools, empty: AnswerView) -> tup
     panels = [answer, checks, figures, details_row]
     outputs = [
         *panels, context_state, followup_heading, *followup_buttons, farm_map, last_ask,
-        compare_view,
+        compare_view, story_view,
     ]
     inputs = [question, context_state, farm_picker, last_ask]
     tickets = SessionTickets()
+    story_keys = iter(range(1, 1 << 62))
+
+    def _story_for(last: tuple | None, farm_key: str | None) -> str:
+        """The season story page for this answer's field ("" for none), with
+        the season the answer is about picked out."""
+        if not last:
+            return ""
+        _q, res = last
+        query = res.query if res.ok else None
+        return story_html(
+            res.field_map,
+            highlight=getattr(query, "season", None),
+            farm_name=FARMS[_farm_key(farm_key)].name,
+            key=str(next(story_keys)),
+        )
+
     # The last answer per browser tab, for "Same question, two ways".
     answers: dict[str, tuple | None] = {}
 
@@ -751,7 +772,8 @@ def _build_main(app: gr.Blocks, ask, pools: FarmPools, empty: AnswerView) -> tup
         new_last = {"question": asked, "context": used} if asked else None
         answers[session] = getattr(ask, "last", None)
         # A new answer drops the last comparison: it was about another one.
-        return [*result, new_last, ""]
+        story = _story_for(answers[session], farm_key) if asked else ""
+        return [*result, new_last, "", story]
 
     # While a question is being answered, the box and every control
     # that would ask another question are locked, and the button says
@@ -862,6 +884,7 @@ def _build_main(app: gr.Blocks, ask, pools: FarmPools, empty: AnswerView) -> tup
             pools.farm_map(_farm_key(farm_key)),
             None,
             "",  # no comparison either
+            "",  # nor a season story
             *(unlocked[id(c)] for c in others),
         )
 
@@ -1085,7 +1108,8 @@ def main(argv: list[str] | None = None) -> int:
         share=False,
         inbrowser=not args.no_browser,
         footer_links=[],
-        head=NEW_SUBJECT_JS + SETUP_HELP_JS + MAP_CLICK_JS + CHECKING_JS + COMPARE_JS,
+        head=NEW_SUBJECT_JS + SETUP_HELP_JS + MAP_CLICK_JS + CHECKING_JS + COMPARE_JS
+        + STORY_JS,
         ssr_mode=False,
         theme=theme(),
         css_paths=[Path(str(files("farm_web") / "static" / "theme.css"))],
