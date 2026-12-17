@@ -100,6 +100,24 @@ CREATE TABLE IF NOT EXISTS as_applied_events (
     source_file VARCHAR NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS robot_passes (
+    season INTEGER NOT NULL,
+    field_name VARCHAR NOT NULL,
+    pass_date DATE NOT NULL,
+    robot VARCHAR NOT NULL,
+    pass_number INTEGER NOT NULL,
+    area_covered DOUBLE NOT NULL,
+    area_sprayed DOUBLE NOT NULL,
+    area_unit VARCHAR NOT NULL,
+    weeds_detected INTEGER NOT NULL,
+    weeds_removed_blade INTEGER NOT NULL,
+    weeds_spot_sprayed INTEGER NOT NULL,
+    herbicide_product VARCHAR NOT NULL,
+    herbicide_used DOUBLE NOT NULL,
+    herbicide_unit VARCHAR NOT NULL,
+    source_file VARCHAR NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS weather_daily (
     season INTEGER NOT NULL,
     date DATE NOT NULL,

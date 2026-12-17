@@ -1,5 +1,5 @@
-"""The answer key for the 15 evaluation questions in docs/EVAL_QUESTIONS.md
-(plus 4 asked of Farm 1's clean records): for each question, the intent,
+"""The answer key for the 16 evaluation questions in docs/EVAL_QUESTIONS.md
+(plus 5 asked of Farm 1's clean records): for each question, the intent,
 server, tool and arguments it must route to, and the verified figures,
 Therefore line or refusal code its answer must contain.
 
@@ -109,6 +109,11 @@ EVALS = [
          {"field_name": "Section Corner"},
          contains=("2023 corn 160.6", "from 141.3 (2025) to 160.6 (2023)",
                    "no as-applied log before 2022")),
+    Eval(16, "Did the robot cut my herbicide use on West 120?",
+         "herbicide_history", "as-applied", "get_herbicide_history",
+         {"field_name": "West 120"},
+         contains=("0.55 qt/ac of herbicide averaged over the whole field",
+                   "2.18 qt/ac (80%) less", "The robot logged 58.76 L on 9.29 ha")),
 ]
 
 
@@ -135,6 +140,12 @@ FARM1_EVALS = [
          "cost_reconciliation", "cost-ledger", "get_cost_reconciliation",
          {"field_name": "Sheyenne Bottom", "season": 2022},
          contains=("is in line with its as-applied records",), farm="farm1"),
+    # Farm 1's robot logs acres and quarts, so there is nothing to convert.
+    Eval(16, "Did the robot cut my herbicide use on West 120?",
+         "herbicide_history", "as-applied", "get_herbicide_history",
+         {"field_name": "West 120"},
+         contains=("0.55 qt/ac of herbicide averaged over the whole field",
+                   "2.18 qt/ac (80%) less"), farm="farm1"),
 ]
 
 

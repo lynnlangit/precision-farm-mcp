@@ -18,7 +18,7 @@ nothing to install. It can't take questions of your own ([how it's made](demo/RE
 |---|---|
 | A grower trying it out | [docs/FARMER_GUIDE.md](docs/FARMER_GUIDE.md): setup, the example farms, loading your own records |
 | A grower who wants to check the answers | [docs/YOUR_RECORDS.md](docs/YOUR_RECORDS.md): where the files are, the records behind each answer, the files your own farm needs |
-| Leading a session | [docs/EVAL_QUESTIONS.md](docs/EVAL_QUESTIONS.md): 15 demo questions plus follow-up pairs, each with its known-correct answer |
+| Leading a session | [docs/EVAL_QUESTIONS.md](docs/EVAL_QUESTIONS.md): 16 demo questions plus follow-up pairs, each with its known-correct answer |
 | A developer | [docs/DEVELOPER.md](docs/DEVELOPER.md), [docs/MODELS.md](docs/MODELS.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/VERIFICATION.md](docs/VERIFICATION.md) |
 
 ## What you see in every answer
@@ -32,7 +32,10 @@ nothing to install. It can't take questions of your own ([how it's made](demo/RE
 
 The web app comes with two made-up North Dakota example farms: **Farm 1**
 has clean records, **Farm 2** has the mistakes real records have, and its
-record checks catch them.
+record checks catch them. On both, a small weeding robot (the made-up
+"Prairie Hoe") did West 120's weed control in 2025 and kept its own log, so
+you can ask "Did the robot cut my herbicide use on West 120?" and see a new
+machine's records joined with the sprayer's.
 
 ## Quick start
 

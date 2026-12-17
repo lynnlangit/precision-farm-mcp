@@ -209,6 +209,11 @@ def test_format_value():
     assert format_value("season", 2020) == "2020"
     assert format_value("totals_discrepancy", True) == "Yes"
     assert format_value("x", None) == "&mdash;"
+    # The weeding robot's figures: plain shares, a year, quarts per acre.
+    assert format_value("pct_acres_sprayed", 20) == "20%"
+    assert format_value("pct_difference", 80) == "80%"
+    assert format_value("robot_season", 2025) == "2025"
+    assert format_value("herbicide_qt_ac", 0.55) == "0.55"
 
 
 def test_empty_view_invites_a_question():

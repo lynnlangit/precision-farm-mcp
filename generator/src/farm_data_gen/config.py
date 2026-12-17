@@ -61,6 +61,18 @@ class SimConfig:
     rental_lost_last_season_index: int = 3  # present seasons 1-4 (indices 0-3)
     missing_swath_season_index: int = 8  # a GPS-dropout season
 
+    # Weeding robot (Prairie Hoe): one corn field, one season, replaces that
+    # field's broadcast herbicide pass with camera-guided passes that pull
+    # most weeds with a blade and spot-spray the rest. Field and season are
+    # fixed (see robot_weeding.py); these are the quantities.
+    robot_season_index: int = 9  # the newest season (inside the as-applied window)
+    robot_passes: int = 3
+    robot_weeds_per_acre_first_pass_range: tuple[float, float] = (250.0, 600.0)
+    robot_weed_decline_range: tuple[float, float] = (0.35, 0.6)  # next pass finds this share
+    robot_blade_share_range: tuple[float, float] = (0.75, 0.9)  # weeds pulled, not sprayed
+    robot_sprayed_fraction_range: tuple[float, float] = (0.03, 0.08)  # acres sprayed per pass
+    robot_spray_rate_qt_ac_range: tuple[float, float] = (2.0, 3.0)  # on the sprayed spots
+
     # Weather / soil / causal-yield stress
     soil_awc_in_range: tuple[float, float] = (4.0, 9.0)  # available water capacity, inches
     crop_water_need_mm: float = 450.0  # season-long precip need, both crops (simplification)

@@ -20,6 +20,7 @@ _KINDS: dict[str, tuple[str, str | None, bool, str, str]] = {
     "yield_monitor": ("yield_monitor_points", "field_name", True, "yield_monitor", "Yield monitor"),
     "boundaries": ("boundary_fields", "field_name", True, "boundaries", "Field boundaries"),
     "as_applied": ("as_applied_events", "field_name", True, "as_applied", "As-applied log"),
+    "robot_weeding": ("robot_passes", "field_name", True, "robot_weeding", "Weeding robot log"),
     "weather": ("weather_daily", None, True, "weather", "Weather"),
     "soil": ("soil_awc", "field_name", False, "weather", "Soil"),
 }
@@ -110,6 +111,9 @@ def _where_in_file(kind: str, snap: FarmSnapshot, source_file: str, where: str, 
             f"SELECT DISTINCT product FROM {table} {and_file} ORDER BY 1", p
         ).fetchall()
         return ", ".join(r[0] for r in rows)
+    if kind == "robot_weeding":
+        rows = con.execute(f"SELECT pass_number FROM {table} {and_file}", p).fetchall()
+        return _range([r[0] for r in rows], "pass").replace("passs", "passes")
     if kind == "unit_prices":
         rows = con.execute(f"SELECT DISTINCT season FROM {table} {and_file}", p).fetchall()
         return _range([r[0] for r in rows], "season")
@@ -127,6 +131,7 @@ _COUNT_NOUN = {
     "yield_monitor": ("point", "points"),
     "boundaries": ("field", "fields"),
     "as_applied": ("pass", "passes"),
+    "robot_weeding": ("pass", "passes"),
     "weather": ("day", "days"),
     "soil": ("row", "rows"),
 }

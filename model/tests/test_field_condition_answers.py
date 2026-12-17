@@ -169,3 +169,99 @@ def test_units_check_ignores_years_after_in():
 
 def test_units_check_leaves_other_payloads_alone():
     assert check_units_consistent("It lost 12 lb of something.", {"verdict": "bad_year"})
+
+
+# The weeding robot (Farm 2: its own log in liters and hectares, converted).
+_SPRAYER = [
+    {"season": s, "field_name": "West 120", "crop": "corn", "method": "broadcast sprayer",
+     "herbicide_qt_ac": q}
+    for s, q in ((2022, 3.2), (2023, 2.89), (2024, 2.09))
+]
+ROBOT = {
+    "field_name": "West 120",
+    "asked_name": "West 120",
+    "herbicide_by_season": [
+        *_SPRAYER,
+        {"season": 2025, "field_name": "West 120", "crop": "corn", "method": "weeding robot",
+         "robot": "Prairie Hoe", "passes": 3, "herbicide_qt_ac": 0.55, "sprayed_rate_qt_ac": 2.7,
+         "acres": 113.8, "acres_sprayed": 23.0, "pct_acres_sprayed": 20,
+         "weeds_removed_blade": 51789, "weeds_spot_sprayed": 10848, "converted": True,
+         "as_logged_herbicide": 58.76, "as_logged_herbicide_unit": "L",
+         "as_logged_area_sprayed": 9.29, "as_logged_area_unit": "ha"},
+    ],
+    "robot_seasons": [2025],
+    "robot": "Prairie Hoe",
+    "comparison": {"crop": "corn", "robot_season": 2025, "robot_qt_ac": 0.55,
+                   "sprayer_seasons": [2022, 2023, 2024], "num_sprayer_seasons": 3,
+                   "sprayer_avg_qt_ac": 2.73, "difference_qt_ac": 2.18, "pct_difference": 80,
+                   "robot_used": "less"},
+    "logs_start_season": 2022,
+}
+NO_ROBOT = {
+    "field_name": "Coulee Field",
+    "asked_name": "Coulee Field",
+    "herbicide_by_season": [
+        {"season": s, "field_name": "Coulee Field", "crop": "corn", "method": "broadcast sprayer",
+         "herbicide_qt_ac": q}
+        for s, q in ((2022, 2.16), (2023, 2.52), (2024, 3.29), (2025, 2.74))
+    ],
+    "robot_seasons": [],
+    "robot": None,
+    "comparison": None,
+    "logs_start_season": 2022,
+}
+
+
+def test_robot_lead_compares_like_crops_and_shows_the_conversion():
+    lead = _assert_lead_passes(ROBOT, "Did the robot cut my herbicide use on West 120?")
+    assert "the Prairie Hoe weeding robot replaced the broadcast sprayer" in lead
+    assert "0.55 qt/ac of herbicide averaged over the whole field" in lead
+    assert "(2.7 qt/ac on the sprayed spots)" in lead
+    assert "The robot logged 58.76 L on 9.29 ha, converted" in lead
+    assert "2.73 qt/ac on average in the 3 other corn seasons (2022 3.2, 2023 2.89, 2024 2.09)" in lead
+    assert "2.18 qt/ac (80%) less" in lead
+    assert "1 robot season with 3 sprayer seasons" in lead
+
+
+def test_robot_lead_when_the_robot_used_more():
+    more = {**ROBOT, "comparison": {**ROBOT["comparison"], "robot_used": "more"}}
+    lead = _assert_lead_passes(more, "Did the robot cut my herbicide use on West 120?")
+    assert "2.18 qt/ac (80%) more." in lead
+
+
+def test_no_robot_lead_lists_the_sprayer_seasons():
+    lead = _assert_lead_passes(NO_ROBOT, "What about Coulee Field?")
+    assert lead.startswith("No weeding robot ran on Coulee Field")
+    assert "2022 2.16, 2023 2.52, 2024 3.29, 2025 2.74" in lead
+
+
+def test_applied_inputs_names_the_robot_herbicide():
+    robot_input = {**_input("herbicide", "Herbicide spot-sprayed by the Prairie Hoe weeding robot",
+                            0.55, "qt/ac", 58.76, "L total"), "converted": True}
+    payload = {**APPLIED, "field_name": "West 120", "season": 2025,
+               "applied_inputs": [*APPLIED["applied_inputs"][:4], robot_input]}
+    lead = _assert_lead_passes(payload, "What did I put on West 120 in 2025?")
+    assert "herbicide at 0.55 qt/ac (spot-sprayed by a weeding robot)" in lead
+
+
+def test_units_check_catches_liters_read_as_quarts():
+    assert not check_units_consistent("The robot used 58.76 qt in all.", ROBOT)
+    assert check_units_consistent("The robot logged 58.76 L in all.", ROBOT)
+    assert not check_units_consistent("It sprayed 9.29 acres.", ROBOT)
+    assert check_units_consistent("It sprayed 9.29 ha, or 23 acres.", ROBOT)
+
+
+def test_robot_money_or_yield_claims_are_withheld():
+    for sentence in (
+        "The robot saved you money on West 120.",
+        "That cut your herbicide cost on West 120.",
+        "The robot likely raised your corn yield.",
+        "The lease paid for itself in one season.",
+    ):
+        assert "unsupported_cause" in failed_semantic_checks(sentence, ROBOT), sentence
+    ok = "The robot pulled most weeds with its blade and sprayed only 20% of the acres."
+    assert failed_semantic_checks(ok, ROBOT) == []
+    # Only herbicide answers: a profit answer may talk about money.
+    assert "unsupported_cause" not in failed_semantic_checks(
+        "That cost you money.", {"results": [{"profit": -5.0}]}
+    )

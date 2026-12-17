@@ -241,3 +241,17 @@ def test_a_year_click_asks_the_same_question_about_that_year():
     assert map_question(bad, "Coulee Field", 2017) == (
         "Do the yield monitor and scale tickets agree on Coulee Field in 2017?"
     )
+
+
+def test_weeding_robot_label_suggestions_and_map_click():
+    payload = {"field_name": "West 120", "herbicide_by_season": [{"season": 2025}],
+               "robot_seasons": [2025]}
+    r = _ok(QueryIntent.HERBICIDE_HISTORY, payload, field_name="West 120")
+    assert resolved_label(r) == "West 120 · every logged season · herbicide and the weeding robot"
+    assert suggest_followups(r) == [
+        "What did I put on West 120 in 2025?",
+        "Did I put the same nitrogen on West 120 every year?",
+        "Was West 120 a bad field or just a bad year?",
+    ]
+    ctx = next_context(r, None)
+    assert map_question(ctx, "Coulee Field") == "Did the robot cut my herbicide use on Coulee Field?"

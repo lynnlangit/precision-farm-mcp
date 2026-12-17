@@ -4,6 +4,12 @@ Every package (generator, core, model, host, web and the six MCP servers)
 carries the same version. PR-by-PR detail is in
 [docs/PROJECT_HISTORY.md](docs/PROJECT_HISTORY.md).
 
+## Unreleased
+
+| Area | What changed |
+|---|---|
+| Weeding robot | Both example farms get a season of simulated weeding-robot data, inspired by small autonomous weeding robots growers saw at Grand Farm: the made-up "Prairie Hoe" did West 120's weed control in 2025 (corn), pulling most weeds with a blade and spot-spraying the rest, in place of the broadcast sprayer. It keeps its own log, `robot_weeding/robot_passes_YYYY.csv`; on Farm 2 it logs hectares and liters, which are converted. New as-applied tool `get_herbicide_history`, new question type, eval 16 "Did the robot cut my herbicide use on West 120?" (0.55 qt/ac averaged over the field against 2.73 in the three sprayer corn years, 80% less) and follow-up F7, and a sixth example type, "Weeding robot". Herbicide quantity only: an AI sentence that claims the robot saved money or raised yield fails the unsupported-cause check |
+
 ## 0.3.0 (December 2026)
 
 The grower web app gets a farm map, crops per field, setup in the browser, a

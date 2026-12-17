@@ -178,6 +178,7 @@ What each piece is and where it lives. What growers see is in
 | Confirmation at ingest (`ConfirmationGate`, `farm-ingest`) | Built | `core/governance.py`, `host/ingest_cli.py`. Every name, field change and column mapping confirmed once, persisted, versioned |
 | 6 MCP servers | Built | `servers/mcp-*`, sharing `core/server_support.py` (data paths, snapshot, refusals). Read-only tools over `farm_core`; each has at least one question type routed to it (`_INTENT_TO_SERVER` in `host/cli.py`) |
 | Weather, soil and as-applied questions | Built | `core/field_conditions.py`. Nitrogen always in lb N/ac (UAN 32% converted from gal/ac); records, never causes |
+| Weeding robot | Built | `core/ingest_robot_weeding.py`, `core/field_conditions.herbicide_history`, `as-applied.get_herbicide_history`. A simulated robot ("Prairie Hoe") keeps its own log (`robot_weeding/`, hectares and liters on Farm 2); its spot spraying is converted and compared with the sprayer's qt/ac seasons of the same crop. Herbicide quantity only, no cost or yield claims |
 | Grower web app (`farm-web`) | Built | `web/`. Thin Gradio layer over `farm_host.cli.answer_question`, so it can't drift from the CLI or evals. Local only unless `--lan` |
 | Persistent servers | Built | `host/server_pool.py`. Six servers start once (about 7 s), then about 0.2 s per lookup. Restart the app after regenerating data |
 | Farm switch | Built | `host/farms.py`. Farm 1 = `data/synthetic-clean` (clean), Farm 2 = `data/synthetic` (messy); one server pool per farm via `FARM_DATA_DIR`/`FARM_CONFIRM_STORE` |

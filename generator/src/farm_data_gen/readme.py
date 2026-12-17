@@ -62,7 +62,9 @@ def render_readme(config: SimConfig, ground_truth: dict) -> str:
         "Every file and its columns are listed in "
         "[docs/YOUR_RECORDS.md](../../docs/YOUR_RECORDS.md#the-files-you-need-for-your-own-farm). "
         "In this example data, `yield_monitor/` has no files for the two oldest seasons "
-        "(an older combine), `as_applied/` covers the newest 4 seasons only, `scale_tickets/` "
+        "(an older combine), `as_applied/` covers the newest 4 seasons only, "
+        "`robot_weeding/` logs the Prairie Hoe weeding robot's passes on West 120 in the "
+        "newest season (in place of that field's broadcast herbicide pass), `scale_tickets/` "
         "is the authoritative bushel source, and `ground_truth.json` is the answer key: exact "
         "profit per field per season, every injected defect with a stable ID, and the "
         "field-identity event graph. Boundary CRS varies by season.",

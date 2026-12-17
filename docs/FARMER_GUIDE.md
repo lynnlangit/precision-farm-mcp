@@ -272,7 +272,7 @@ means Ollama, the model and the farms are ready (click it for the list).
 | Pick the records | The **Farm 1 · clean / Farm 2 · messy** switch in the top bar. Switching asks the same question again, so you can compare. The first switch to Farm 2 takes a few seconds |
 | Ask | Type a question, then **Enter** or **Ask** (Shift+Enter for a new line). The button reads "Looking it up..." and the box locks until the answer arrives, so a question is never sent twice |
 | Use the map | Click a field on the map to ask the same question you just asked, about that field ("What did I put on Coulee Field in 2023?" becomes "What did I put on East 80 in 2023?"). With nothing asked yet, it asks whether the field was a bad field or a bad year. Click a year in the red and green strip to ask the same question about that year |
-| Use an example | Open **Example questions (5 types)**, on the right under the question box, pick a type, tap a question |
+| Use an example | Open **Example questions (6 types)**, on the right under the question box, pick a type, tap a question |
 | Ask a follow-up | Type "What about East 80?" or "And in 2023?", or tap one of the suggested questions under the answer. **Talking about:** shows the field, season and question it answered. Every follow-up is looked up and checked from scratch |
 | Start over | **↺ New subject** on the Talking about line forgets the field and year and clears the answer |
 
@@ -298,7 +298,7 @@ Each answer has labelled parts:
 | "Does the seed cost on Sheyenne Bottom in 2022 look right?" on Farm 1, then Farm 2 | Farm 1 says the costs are in line; Farm 2 catches the mistyped seed cost |
 | Example questions → **Bad field or bad year?** → "Was East 80 a bad field or just a bad year?" | The AI often adds that 2020's loss was due to unusual weather. Your records show 2020 was a bad year, not why, so that sentence is withheld (what the AI writes can vary by computer) |
 
-[EVAL_QUESTIONS.md](EVAL_QUESTIONS.md) lists fifteen questions, each with
+[EVAL_QUESTIONS.md](EVAL_QUESTIONS.md) lists sixteen questions, each with
 its known-right answer, to check the tool against before trusting it with
 your own records.
 

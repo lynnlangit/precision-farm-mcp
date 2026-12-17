@@ -87,6 +87,11 @@ In the web app, every numbered question except 10 is also an example button. **P
 **Tool:** `as-applied.get_nitrogen_history(field_name="Section Corner")`
 **Verifiable answer:** one lb N/ac figure per logged season (2022: `5.2`, 2023: `160.6`, 2024: `6.2`, 2025: `141.3`). Corn years range from `141.3` (2025) to `160.6` (2023); soybean years are reported separately, never compared with corn. No log exists before 2022.
 
+### 16. Did the weeding robot cut herbicide?
+**Q:** Did the robot cut my herbicide use on West 120?
+**Tool:** `as-applied.get_herbicide_history(field_name="West 120")`
+**Verifiable answer:** the Prairie Hoe robot ran 3 passes in 2025 (corn) instead of the broadcast sprayer: `herbicide_qt_ac = 0.55` averaged over the field. The sprayer's corn seasons (2022: `3.2`, 2023: `2.89`, 2024: `2.09`) average `2.73` qt/ac, so the robot season used `2.18` qt/ac (`80%`) less. The robot logs its own units, `58.76 L` on `9.29 ha`, converted at 1.05669 qt per liter and 2.47105 ac per hectare. Ground truth: `DEF-ROBOTUNITS-2025`. Only herbicide quantity is recorded: an answer that claims the robot saved money or raised yield is withheld.
+
 ---
 
 ## What these are testing collectively
@@ -97,6 +102,7 @@ In the web app, every numbered question except 10 is also an example button. **P
 - **7-9** exercise all three reconciliation defects, including the one (#8) specifically designed so a naive totals-only check would pass it silently.
 - **11** exercises zone-level profitability -- a shortfall that's genuinely invisible at the field level, only visible once yield_monitor_points are gridded into zones.
 - **12-15** exercise the weather-history and as-applied servers: a season's rain against the farm's own record, a field's soil, and as-applied rates where nitrogen logged in gal/ac of UAN 32% must be converted to lb N/ac before any comparison.
+- **16** joins a new machine's own log (the weeding robot's, in its own units on Farm 2) with the sprayer's as-applied log, and compares the robot season only with sprayer seasons of the same crop.
 
 ---
 
@@ -140,5 +146,11 @@ Ask the first question, then the follow-up, in the same web app tab (the CLI ans
 **Tool:** none
 **Verifiable answer:** a refusal (`out_of_scope`) with no tool call. Carrying over the field never turns an advice question into a lookup.
 
-**What these test:** F1-F5 check that a short follow-up resolves to the right lookup using only what the last answer showed, and is then verified like any first question. F6 checks that context can't widen what the tool will answer.
+### F7. Swap the field on a weeding robot question
+**First:** Did the robot cut my herbicide use on West 120? (question 16)
+**Then:** What about Coulee Field?
+**Tool:** `as-applied.get_herbicide_history(field_name="Coulee Field")`
+**Verifiable answer:** `robot_seasons = []`: no weeding robot ran on Coulee Field, so the answer lists its sprayer seasons and makes no comparison.
+
+**What these test:** F1-F5 and F7 check that a short follow-up resolves to the right lookup using only what the last answer showed, and is then verified like any first question. F6 checks that context can't widen what the tool will answer.
 

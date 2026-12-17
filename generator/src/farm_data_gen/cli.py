@@ -21,6 +21,7 @@ from .eval_questions import render_eval_questions
 from .farm import build_farm
 from .ground_truth import build_ground_truth
 from .readme import render_readme
+from .robot_weeding import build_robot_weeding_files, robot_ground_truth
 from .scale_tickets import build_scale_tickets_by_season
 from .weather import build_soil_awc_csv, build_weather_csv_by_season
 from .writer import write_json, write_text, write_workbook
@@ -103,10 +104,17 @@ def generate(config: SimConfig, out_dir: Path) -> dict:
     for _season, (filename, csv_text) in sorted(as_applied_files.items()):
         write_text(out_dir / "as_applied" / filename, csv_text)
 
+    robot_files, robot_defects = build_robot_weeding_files(farm)
+    for _season, (filename, csv_text) in sorted(robot_files.items()):
+        write_text(out_dir / "robot_weeding" / filename, csv_text)
+
     cost_wb, cl_defects = build_cost_ledger_workbook(farm, plan)
     write_workbook(out_dir / "cost_ledger.xlsx", cost_wb)
 
-    ground_truth = build_ground_truth(farm, plan, ym_defects + aa_defects + cl_defects)
+    ground_truth = build_ground_truth(
+        farm, plan, ym_defects + aa_defects + cl_defects + robot_defects
+    )
+    ground_truth["weeding_robot"] = robot_ground_truth(farm, robot_files)
     write_json(out_dir / "ground_truth.json", ground_truth)
 
     write_text(out_dir / "README.md", render_readme(config, ground_truth))

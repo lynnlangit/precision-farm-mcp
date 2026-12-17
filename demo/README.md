@@ -60,7 +60,7 @@ the demo's farms, `--strict` fails when an example has no answer.
 ## What's recorded
 
 The questions the page offers, on both farms (switching farms asks the same
-question again): its 14 example questions, "What can I ask?", and every
+question again): its 15 example questions, "What can I ask?", and every
 field on the farm map. Then every map button on those answers (each field,
 each year on the season strip), and on the answers those lead to, until
 there's nothing new: a map button asks a templated question

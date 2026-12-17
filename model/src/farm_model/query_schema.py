@@ -24,6 +24,7 @@ class QueryIntent(str, Enum):
     FIELD_SOIL = "field_soil"
     APPLIED_INPUTS = "applied_inputs"
     NITROGEN_HISTORY = "nitrogen_history"
+    HERBICIDE_HISTORY = "herbicide_history"
     UNRECOGNIZED = "unrecognized"
 
 
@@ -49,6 +50,7 @@ REQUIRED_FIELDS: dict[QueryIntent, tuple[str, ...]] = {
     QueryIntent.FIELD_SOIL: ("field_name",),
     QueryIntent.APPLIED_INPUTS: ("field_name", "season"),
     QueryIntent.NITROGEN_HISTORY: ("field_name",),
+    QueryIntent.HERBICIDE_HISTORY: ("field_name",),
     QueryIntent.UNRECOGNIZED: (),
 }
 

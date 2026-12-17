@@ -23,6 +23,7 @@ from pathlib import Path
 
 from .as_applied import UAN32_LB_N_PER_GAL
 from .config import SimConfig
+from .robot_weeding import ACRES_PER_HECTARE, HERBICIDE_PRODUCT, QUARTS_PER_LITER
 
 CROP_WATER_NEED_MM = SimConfig.crop_water_need_mm
 
@@ -211,6 +212,54 @@ def _weather_and_inputs_section(ground_truth: dict, data_dir: Path) -> list[str]
     return lines
 
 
+def _robot_section(ground_truth: dict, data_dir: Path) -> list[str]:
+    """Question 16: the weeding robot's own log against the sprayer's
+    as-applied log (farm_core.field_conditions.herbicide_history,
+    recomputed here with plain arithmetic)."""
+    robot = ground_truth.get("weeding_robot")
+    if not robot:
+        return []
+    field, season, crop = robot["field_name"], robot["season"], robot["crop"]
+    crop_by_season = ground_truth["canonical_fields"][robot["field_id"]]["crop_by_season"]
+    sprayer: dict[int, float] = {}
+    for path in sorted((data_dir / "as_applied").glob("as_applied_*.csv")):
+        for r in _read_csv(path):
+            s = int(r["timestamp"][:4])
+            if r["field_name"] == field and r["product"] == HERBICIDE_PRODUCT and s != season:
+                if crop_by_season.get(str(s)) == crop:
+                    sprayer[s] = round(float(r["rate"]), 2)
+    if not sprayer:
+        return []
+    avg = round(sum(sprayer.values()) / len(sprayer), 2)
+    diff = round(avg - robot["herbicide_qt_ac"], 2)
+    pct = round(100 * diff / avg)
+    rows = _read_csv(data_dir / "robot_weeding" / f"robot_passes_{season}.csv")
+    unit = rows[0]["herbicide_unit"]
+    logged = round(sum(float(r["herbicide_used"]) for r in rows), 2)
+    area_unit = rows[0]["area_unit"]
+    area = round(sum(float(r["area_sprayed"]) for r in rows), 2)
+    conversion = (
+        f" The robot logs its own units, `{logged:g} {unit}` on `{area:g} {area_unit}`, "
+        f"converted at {QUARTS_PER_LITER} qt per liter and {ACRES_PER_HECTARE} ac per hectare. "
+        f"Ground truth: `DEF-ROBOTUNITS-{season}`."
+        if unit == "L"
+        else ""
+    )
+    return [
+        "### 16. Did the weeding robot cut herbicide?",
+        f"**Q:** Did the robot cut my herbicide use on {field}?",
+        f'**Tool:** `as-applied.get_herbicide_history(field_name="{field}")`',
+        f"**Verifiable answer:** the {robot['robot']} robot ran {robot['passes']} passes in "
+        f"{season} ({crop}) instead of the broadcast sprayer: `herbicide_qt_ac = "
+        f"{robot['herbicide_qt_ac']:g}` averaged over the field. The sprayer's {crop} seasons ("
+        + ", ".join(f"{s}: `{v:g}`" for s, v in sorted(sprayer.items()))
+        + f") average `{avg:g}` qt/ac, so the robot season used `{diff:g}` qt/ac (`{pct}%`) "
+        f"less.{conversion} Only herbicide quantity is recorded: an answer that claims the "
+        "robot saved money or raised yield is withheld.",
+        "",
+    ]
+
+
 def _has_defect(ground_truth: dict, defect_type: str, field_id: str, season: int) -> bool:
     return any(
         d["type"] == defect_type and d.get("field_id") == field_id and d.get("season") == season
@@ -334,8 +383,19 @@ def _follow_up_section(
         "a refusal (`out_of_scope`) with no tool call. Carrying over the field never "
         "turns an advice question into a lookup.",
     )
+    robot = ground_truth.get("weeding_robot")
+    if robot is not None:
+        other = _current_name(ground_truth, ground_truth["mgmtshortfall"]["field_id"])
+        lines += pair(
+            "F7. Swap the field on a weeding robot question",
+            f"Did the robot cut my herbicide use on {robot['field_name']}?", "16",
+            f"What about {other}?",
+            f'`as-applied.get_herbicide_history(field_name="{other}")`',
+            f"`robot_seasons = []`: no weeding robot ran on {other}, so the answer lists its "
+            "sprayer seasons and makes no comparison.",
+        )
     lines += [
-        "**What these test:** F1-F5 check that a short follow-up resolves to the right "
+        "**What these test:** F1-F5 and F7 check that a short follow-up resolves to the right "
         "lookup using only what the last answer showed, and is then verified like any "
         "first question. F6 checks that context can't widen what the tool will answer.",
         "",
@@ -564,6 +624,7 @@ def render_eval_questions(ground_truth: dict, data_dir: Path | None = None) -> s
 
     if data_dir is not None:
         lines += _weather_and_inputs_section(ground_truth, Path(data_dir))
+        lines += _robot_section(ground_truth, Path(data_dir))
 
     lines += [
         "---",
@@ -594,6 +655,12 @@ def render_eval_questions(ground_truth: dict, data_dir: Path | None = None) -> s
             "nitrogen logged in gal/ac of UAN 32% must be converted to lb N/ac before any "
             "comparison."
         )
+        if ground_truth.get("weeding_robot"):
+            lines.append(
+                "- **16** joins a new machine's own log (the weeding robot's, in its own "
+                "units on Farm 2) with the sprayer's as-applied log, and compares the robot "
+                "season only with sprayer seasons of the same crop."
+            )
     lines.append("")
 
     lines += _follow_up_section(

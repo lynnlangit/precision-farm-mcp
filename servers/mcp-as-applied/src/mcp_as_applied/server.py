@@ -1,5 +1,6 @@
-"""MCP server: as-applied input logs (last four seasons only). Thin
-transport wrapper around the as_applied_events table -- absence of data for
+"""MCP server: as-applied input logs (last four seasons only) and the
+weeding robot's herbicide. Thin transport wrapper around the
+as_applied_events and robot_passes tables -- absence of data for
 older seasons is expected and returned as an empty, non-error result.
 """
 
@@ -93,6 +94,52 @@ class GetNitrogenHistoryResult(BaseModel):
     nitrogen_by_crop: dict[str, NitrogenCropRange]
     logs_start_season: int
     uan32_lb_n_per_gal: float
+    provenance: SnapshotProvenance
+    modeled: dict[str, Any] | None = None
+
+
+class HerbicideSeason(BaseModel):
+    season: int
+    field_name: str
+    crop: str | None
+    method: str  # "broadcast sprayer" | "weeding robot"
+    herbicide_qt_ac: float
+    # Only for a weeding robot season:
+    robot: str | None = None
+    passes: int | None = None
+    sprayed_rate_qt_ac: float | None = None
+    acres: float | None = None
+    acres_sprayed: float | None = None
+    pct_acres_sprayed: int | None = None
+    weeds_removed_blade: int | None = None
+    weeds_spot_sprayed: int | None = None
+    converted: bool | None = None
+    as_logged_herbicide: float | None = None
+    as_logged_herbicide_unit: str | None = None
+    as_logged_area_sprayed: float | None = None
+    as_logged_area_unit: str | None = None
+
+
+class HerbicideComparison(BaseModel):
+    crop: str | None
+    robot_season: int
+    robot_qt_ac: float
+    sprayer_seasons: list[int]
+    num_sprayer_seasons: int
+    sprayer_avg_qt_ac: float
+    difference_qt_ac: float
+    pct_difference: int | None
+    robot_used: str  # "less" | "more" | "the same"
+
+
+class GetHerbicideHistoryResult(BaseModel):
+    field_name: str
+    asked_name: str
+    herbicide_by_season: list[HerbicideSeason]
+    robot_seasons: list[int]
+    robot: str | None
+    comparison: HerbicideComparison | None
+    logs_start_season: int
     provenance: SnapshotProvenance
     modeled: dict[str, Any] | None = None
 
@@ -198,6 +245,40 @@ def get_nitrogen_history(field_name: str) -> dict:
     return GetNitrogenHistoryResult(
         **summary, provenance=SnapshotProvenance(**_provenance())
     ).model_dump()
+
+
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+@_confirmation_guarded
+def get_herbicide_history(field_name: str) -> dict:
+    """Herbicide in qt/ac, averaged over the whole field, for every logged
+    season of one field: the sprayer's broadcast pass, or the weeding
+    robot's spot spraying (its own log, converted from hectares and liters
+    when the robot logged those). When the robot ran, its season is
+    compared with the sprayer seasons of the same crop. A field the robot
+    never ran on returns its sprayer seasons and comparison=None.
+
+    Args:
+        field_name: The field name, current or from a past season.
+
+    Returns:
+        {"herbicide_by_season": [...], "robot_seasons": [...],
+        "comparison": {...} | None, "logs_start_season": ...,
+        "provenance": {...}} on success, or {"error": "...", "code": ...}.
+    """
+    try:
+        summary = field_conditions.herbicide_history(_snapshot(), field_name)
+    except field_conditions.LookupRefused as e:
+        return {"error": e.reason, "code": e.code}
+    _audit_log().log("tool_executed", tool="get_herbicide_history", field_name=field_name)
+    result = GetHerbicideHistoryResult(
+        **summary, provenance=SnapshotProvenance(**_provenance())
+    ).model_dump()
+    # A sprayer season has no robot figures: leave those keys out rather
+    # than send the model a row of nulls.
+    result["herbicide_by_season"] = [
+        {k: v for k, v in row.items() if v is not None} for row in result["herbicide_by_season"]
+    ]
+    return result
 
 
 if __name__ == "__main__":

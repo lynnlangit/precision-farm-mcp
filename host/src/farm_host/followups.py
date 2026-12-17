@@ -40,6 +40,7 @@ TOPIC_LABELS: dict[QueryIntent, str] = {
     QueryIntent.FIELD_SOIL: "soil water capacity",
     QueryIntent.APPLIED_INPUTS: "what was applied",
     QueryIntent.NITROGEN_HISTORY: "nitrogen across seasons",
+    QueryIntent.HERBICIDE_HISTORY: "herbicide and the weeding robot",
 }
 
 
@@ -100,7 +101,7 @@ def resolved_label(result: AnswerResult) -> str | None:
         parts.append("every season on record")
     elif query.intent == QueryIntent.UNPROFITABLE_ZONES_IN_PROFITABLE_FIELDS:
         parts.append("the whole farm")
-    elif query.intent == QueryIntent.NITROGEN_HISTORY:
+    elif query.intent in (QueryIntent.NITROGEN_HISTORY, QueryIntent.HERBICIDE_HISTORY):
         parts.append("every logged season")
     parts.append(TOPIC_LABELS.get(query.intent, query.intent.value.replace("_", " ")))
     return " · ".join(parts)
@@ -136,6 +137,10 @@ def _applied(f: str, s: int) -> str:
 
 def _nitrogen(f: str) -> str:
     return f"Did I put the same nitrogen on {f} every year?"
+
+
+def _herbicide(f: str) -> str:
+    return f"Did the robot cut my herbicide use on {f}?"
 
 
 _LAST_FIVE = "Which fields made money in the last five years?"
@@ -215,6 +220,15 @@ def suggest_followups(result: AnswerResult) -> list[str]:
             out.append(_applied(field, rows[-1].get("season", latest)))
         out.append(_soil(field))
         out.append(_bad_field(field))
+    elif intent == QueryIntent.HERBICIDE_HISTORY and field:
+        rows = [r for r in payload.get("herbicide_by_season") or [] if isinstance(r, dict)]
+        robot_seasons = payload.get("robot_seasons") or []
+        if robot_seasons:
+            out.append(_applied(field, robot_seasons[-1]))
+        elif rows:
+            out.append(_applied(field, rows[-1].get("season", latest)))
+        out.append(_nitrogen(field))
+        out.append(_bad_field(field))
 
     seen: set[str] = set()
     unique = [q for q in out if not (q in seen or seen.add(q))]
@@ -236,6 +250,7 @@ _FIELD_TEMPLATES = {
     QueryIntent.EXPLAIN_SHORTFALL: lambda f: f"Why was {f} a bad year?",
     QueryIntent.FIELD_SOIL: _soil,
     QueryIntent.NITROGEN_HISTORY: _nitrogen,
+    QueryIntent.HERBICIDE_HISTORY: _herbicide,
 }
 # Season-by-season lookups that need as-applied logs (the newest four seasons).
 _NEEDS_AS_APPLIED = frozenset(

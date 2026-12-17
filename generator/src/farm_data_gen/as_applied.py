@@ -18,6 +18,7 @@ from .defects import DefectPlan
 from .farm import FarmModel
 from .field_identity import CORN
 from .input_plan import compute_input_rate_plan
+from .robot_weeding import robot_target
 
 UAN32_LB_N_PER_GAL = 3.5392  # 32% N by weight, ~11.06 lb/gal product density
 
@@ -38,6 +39,7 @@ def build_as_applied_files(
     config = farm.config
     rings = compute_field_rings(farm)
     seasons = [s for s in config.seasons if s in plan.unit_inconsistency_by_season]
+    robot = robot_target(farm)
 
     files: dict[int, tuple[str, str]] = {}
     defect_records: list[dict] = []
@@ -132,6 +134,11 @@ def build_as_applied_files(
             chem_rate = float(r.uniform(1.5, 3.5))
             chem_date = datetime.date(season, 6, int(r.integers(1, 25)))
             c_lat, c_lon = _point_in_field(r, ring)
+            # The weeding robot replaced the sprayer's broadcast pass on this
+            # field this season (its passes are in robot_weeding/). The draws
+            # above still happen, so every other number stays the same.
+            if robot is not None and (field_id, season) == (robot.field_id, robot.season):
+                continue
             writer.writerow(
                 [
                     datetime.datetime.combine(chem_date, datetime.time(14, 0)).isoformat(),

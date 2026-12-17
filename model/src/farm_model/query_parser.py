@@ -111,6 +111,11 @@ instead.
 - nitrogen_history: compares nitrogen rates on one field across years, e.g. \
 "did I put the same nitrogen on Coulee Field every year", "how has my N rate \
 on Home Quarter changed". Requires "field_name"; no season.
+- herbicide_history: herbicide or spraying on one field across years, \
+including the weeding robot, e.g. "did the robot cut my herbicide use on \
+West 120", "how much herbicide did I use on Coulee Field", "did the weeding \
+robot spray less than the sprayer on West 120". Requires "field_name"; no \
+season. Any question about the robot or weeding is this type.
 - unrecognized: the question asks for something else entirely -- a \
 prediction, a recommendation, a yield forecast, a prescription map, anything \
 not a lookup against past records. Use this rather than forcing a fit.

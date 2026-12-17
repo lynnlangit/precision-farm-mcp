@@ -1,4 +1,5 @@
-"""Season weather, field soil and as-applied inputs, as verified lookups.
+"""Season weather, field soil, as-applied inputs and the weeding robot's
+herbicide, as verified lookups.
 
 The weather-history and as-applied servers are thin wrappers around these
 functions. Everything a grower-facing answer states is computed here, in
@@ -239,6 +240,23 @@ def applied_inputs(snap: FarmSnapshot, field_name: str, season: int) -> dict[str
                     "converted": False,
                 }
             )
+    robot = robot_season(snap, name, season)
+    if robot is not None:
+        # The robot's spot spraying stands in for the broadcast pass: its
+        # herbicide averaged over the whole field, so it reads like any
+        # other qt/ac rate.
+        entries.append(
+            {
+                "input": "herbicide",
+                "product": f"Herbicide spot-sprayed by the {robot['robot']} weeding robot",
+                "rate": robot["herbicide_qt_ac"],
+                "unit": "qt/ac",
+                # As the robot logged it: its total for the season.
+                "as_logged_rate": robot["as_logged_herbicide"],
+                "as_logged_unit": f"{robot['as_logged_herbicide_unit']} total",
+                "converted": robot["converted"],
+            }
+        )
     entries.sort(key=lambda e: _INPUT_ORDER.index(e["input"]))
     result["applied_inputs"] = entries
     n = [e for e in entries if e["input"] == "nitrogen"]
@@ -303,4 +321,151 @@ def nitrogen_history(snap: FarmSnapshot, field_name: str) -> dict[str, Any]:
         "nitrogen_by_crop": by_crop,
         "logs_start_season": min(logged),
         "uan32_lb_n_per_gal": UAN32_LB_N_PER_GAL,
+    }
+
+
+# -- herbicide and the weeding robot ------------------------------------------
+
+# Unit conversions for the robot's own log (must match
+# generator/src/farm_data_gen/robot_weeding.py).
+ACRES_PER_HECTARE = 2.47105
+QUARTS_PER_LITER = 1.05669
+
+_AREA_TO_ACRES = {"ac": 1.0, "ha": ACRES_PER_HECTARE}
+_VOLUME_TO_QUARTS = {"qt": 1.0, "L": QUARTS_PER_LITER}
+
+
+def _field_acres(snap: FarmSnapshot, name: str, season: int) -> float | None:
+    row = snap.con.execute(
+        "SELECT acres FROM boundary_fields WHERE field_name = ? AND season = ?", [name, season]
+    ).fetchone()
+    return float(row[0]) if row else None
+
+
+def robot_season(snap: FarmSnapshot, name: str, season: int) -> dict[str, Any] | None:
+    """The weeding robot's passes on one field in one season, in acres and
+    quarts (converted from hectares and liters when the robot logged those),
+    or None when no robot ran there."""
+    rows = snap.con.execute(
+        "SELECT robot, area_sprayed, area_unit, weeds_removed_blade, weeds_spot_sprayed, "
+        "herbicide_used, herbicide_unit FROM robot_passes "
+        "WHERE field_name = ? AND season = ? ORDER BY pass_number",
+        [name, season],
+    ).fetchall()
+    acres = _field_acres(snap, name, season)
+    if not rows or not acres:
+        return None
+    area_unit, volume_unit = rows[0][2], rows[0][6]
+    if any(r[2] != area_unit or r[6] != volume_unit for r in rows):
+        raise LookupRefused(
+            f"the robot log for {name!r} in {season} mixes units within one season",
+            "invalid_input",
+        )
+    if area_unit not in _AREA_TO_ACRES or volume_unit not in _VOLUME_TO_QUARTS:
+        raise LookupRefused(
+            f"the robot log for {name!r} in {season} uses units this tool can't convert "
+            f"({area_unit}, {volume_unit})",
+            "invalid_input",
+        )
+    logged_sprayed = sum(float(r[1]) for r in rows)
+    logged_used = sum(float(r[5]) for r in rows)
+    sprayed = logged_sprayed * _AREA_TO_ACRES[area_unit]
+    quarts = logged_used * _VOLUME_TO_QUARTS[volume_unit]
+    return {
+        "season": season,
+        "field_name": name,
+        "crop": _crop(snap, name, season),
+        "method": "weeding robot",
+        "robot": rows[0][0],
+        "passes": len(rows),
+        "herbicide_qt_ac": round(quarts / acres, 2),
+        "sprayed_rate_qt_ac": round(quarts / sprayed, 2) if sprayed else None,
+        "acres": round(acres, 1),
+        "acres_sprayed": round(sprayed, 1),
+        "pct_acres_sprayed": round(100 * sprayed / acres),
+        "weeds_removed_blade": sum(int(r[3]) for r in rows),
+        "weeds_spot_sprayed": sum(int(r[4]) for r in rows),
+        "converted": (area_unit, volume_unit) != ("ac", "qt"),
+        "as_logged_herbicide": round(logged_used, 2),
+        "as_logged_herbicide_unit": volume_unit,
+        "as_logged_area_sprayed": round(logged_sprayed, 2),
+        "as_logged_area_unit": area_unit,
+    }
+
+
+def _broadcast_herbicide(snap: FarmSnapshot, name: str, season: int) -> float | None:
+    for product, rate, _unit in snap.con.execute(
+        "SELECT product, rate, rate_unit FROM as_applied_events "
+        "WHERE field_name = ? AND season = ? ORDER BY timestamp",
+        [name, season],
+    ).fetchall():
+        if _input_kind(product) == "herbicide":
+            return float(rate)
+    return None
+
+
+def herbicide_history(snap: FarmSnapshot, field_name: str) -> dict[str, Any]:
+    """Herbicide in qt/ac, averaged over the whole field, for every logged
+    season of one field: the sprayer's broadcast pass, or the weeding
+    robot's spot spraying. When the robot ran, its season is compared with
+    the sprayer seasons of the same crop (corn and soybean are never mixed).
+    """
+    lineage = _resolve_lineage(snap, field_name)
+    logged = _logged_seasons(snap)
+    latest_name = lineage.display_name_by_season[max(lineage.active_seasons)]
+
+    rows: list[dict[str, Any]] = []
+    for season in logged:
+        name = lineage.display_name_by_season.get(season)
+        if name is None:
+            continue
+        robot = robot_season(snap, name, season)
+        if robot is not None:
+            rows.append(robot)
+            continue
+        rate = _broadcast_herbicide(snap, name, season)
+        if rate is None:
+            continue
+        rows.append(
+            {
+                "season": season,
+                "field_name": name,
+                "crop": _crop(snap, name, season),
+                "method": "broadcast sprayer",
+                "herbicide_qt_ac": round(rate, 2),
+            }
+        )
+    if not rows:
+        raise LookupRefused(f"no herbicide is logged for {field_name!r}", "not_found")
+
+    robot_rows = [r for r in rows if r["method"] == "weeding robot"]
+    comparison = None
+    if robot_rows:
+        last = robot_rows[-1]
+        sprayer = [
+            r for r in rows if r["method"] == "broadcast sprayer" and r["crop"] == last["crop"]
+        ]
+        if sprayer:
+            avg = round(sum(r["herbicide_qt_ac"] for r in sprayer) / len(sprayer), 2)
+            diff = round(avg - last["herbicide_qt_ac"], 2)
+            comparison = {
+                "crop": last["crop"],
+                "robot_season": last["season"],
+                "robot_qt_ac": last["herbicide_qt_ac"],
+                "sprayer_seasons": [r["season"] for r in sprayer],
+                "num_sprayer_seasons": len(sprayer),
+                "sprayer_avg_qt_ac": avg,
+                # Always positive; robot_used says which way.
+                "difference_qt_ac": abs(diff),
+                "pct_difference": round(100 * abs(diff) / avg) if avg else None,
+                "robot_used": "less" if diff > 0 else ("more" if diff < 0 else "the same"),
+            }
+    return {
+        "field_name": latest_name,
+        "asked_name": field_name,
+        "herbicide_by_season": rows,
+        "robot_seasons": [r["season"] for r in robot_rows],
+        "robot": robot_rows[-1]["robot"] if robot_rows else None,
+        "comparison": comparison,
+        "logs_start_season": min(logged),
     }

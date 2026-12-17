@@ -59,6 +59,13 @@ DETERMINISTIC_STRING_FIELDS = frozenset(
         "input",
         "unit",
         "as_logged_unit",
+        # as-applied.get_herbicide_history: the weeding robot's name and
+        # units as its own log writes them (like product and rate_unit), and
+        # a code-built "less"/"more"/"the same".
+        "robot",
+        "robot_used",
+        "as_logged_herbicide_unit",
+        "as_logged_area_unit",
         # field-registry.records_behind: file paths, tab names and
         # code-built row/ticket/product lists, the same kind of structured
         # value as field_name and product. Never shown to the narrator.

@@ -91,7 +91,7 @@ uv run --project host farm-cli --version
 | `farm-preflight` | Checks uv, Ollama, the model, the data and ingest, then runs a live query |
 | `farm-web` | The grower web app (`--port`, `--lan`, `--no-browser`). If it's already running on that port, it opens the browser on it and exits |
 | `farm-cli` | One question in the terminal; `--intent` skips the model; `--model phi4-mini` uses another Ollama model (developers only, see [MODELS.md](MODELS.md)) |
-| `farm-evals` | Grades the 15 eval questions (plus 4 on Farm 1) against the answer key for each `--models` you list, side by side ([MODELS.md](MODELS.md)) |
+| `farm-evals` | Grades the 16 eval questions (plus 5 on Farm 1) against the answer key for each `--models` you list, side by side ([MODELS.md](MODELS.md)) |
 | `farm-metrics` | Governance report from the audit log (`--out` writes it to a file) |
 | `scripts/reset_setup.sh` | Deletes both example farms' records and saved answers, so `farm-web` opens on setup again (`-y`, `--audit`, `--tools`) |
 | `scripts/probe_narration.py` | Asks questions through the real model and prints what each check did |

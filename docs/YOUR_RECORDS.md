@@ -28,6 +28,7 @@ Inside each folder:
 | `scale_tickets/` | CSV, one file per season | Every load hauled to the elevator: bushels and price | Profit (this is where the bushels come from) and yield checks |
 | `yield_monitor/` | CSV, one file per field per season | Combine readings: position, bushels per acre, moisture | Yield checks, which part of a field loses money |
 | `as_applied/` | CSV, one file per season | What went on, at what rate and where | What was applied, nitrogen by season, which part of a field loses money |
+| `robot_weeding/` | CSV, one file per season the robot ran | The weeding robot's own log: each pass over a field, weeds pulled by its blade or spot-sprayed, acres sprayed and herbicide used. Farm 2's robot logs hectares and liters | Did the robot cut my herbicide use? What was applied (the robot's herbicide) |
 | `weather/` | CSV, one file per season, plus `soil_awc.csv` | Daily rain and temperature; how much water each field's soil holds | Weather and soil questions, the weather estimate on a bad year |
 | `boundaries/` | GeoJSON map file, one per season | Each field's shape, name, crop and acres | Every question: field names and acres come from here |
 | `ground_truth.json` | JSON | The answer key the example data was generated with | None. The app never reads it; the tests use it to prove the app's answers are right |
@@ -57,7 +58,7 @@ which names the farm folder and how many files and tabs this answer used.
 ![Where it came from, with Show the records opened for "Was the Marginal Eighty a bad field or just a bad year?" on Farm 1: one cost-ledger row per season, then the scale tickets](images/farm-web-records.png)
 
 **Whole farm loaded** is a different number: every file and spreadsheet
-tab the app read when it started (161 for Farm 1), for every field and
+tab the app read when it started (162 for Farm 1), for every field and
 season. Only the files under **Show the records** went into this answer.
 
 ### Checking an answer by hand
@@ -89,7 +90,7 @@ Marginal Eighty lost money in all 10.
 | "What if my records are wrong?" | Switch to Farm 2, the same farm with messy records, and ask "Does the seed cost on Sheyenne Bottom in 2022 look right?". The record checks catch the mistyped seed cost. The tool checks one record against another; it doesn't trust any single one. |
 | "Is my data sent anywhere?" | Turn off Wi-Fi and ask again: it still works. The question still shows up in `data/audit.jsonl`, on this laptop. |
 | "Could someone change the log?" | Each line in `data/audit.jsonl` carries a hash of the line before it, so a changed or deleted line breaks the chain. |
-| "How do you know it's right?" | The example farms were generated with a known answer key (`ground_truth.json`). [The tests](VERIFICATION.md) compare the tool's answers with it, and [EVAL_QUESTIONS.md](EVAL_QUESTIONS.md) lists 15 questions with the right answer written out. |
+| "How do you know it's right?" | The example farms were generated with a known answer key (`ground_truth.json`). [The tests](VERIFICATION.md) compare the tool's answers with it, and [EVAL_QUESTIONS.md](EVAL_QUESTIONS.md) lists 16 questions with the right answer written out. |
 
 ## The files you need for your own farm
 
@@ -115,6 +116,7 @@ by it.
 | `scale_tickets/scale_tickets_YYYY.csv` | Yes, one per season | One row per load: `season`, `ticket_number`, `date`, `field_name`, `crop`, `load_number`, `moisture_pct`, `gross_bushels`, `net_bushels`, `price_per_bu`, `elevator` |
 | `yield_monitor/yield_monitor_<field>_YYYY.csv` | For yield and zone questions | One file per field per season. The field and year are in the file name (for example `yield_monitor_east_80_2024.csv`), not in columns. One row per reading: `timestamp`, `lat`, `lon`, `wet_bu_ac`, `dry_bu_ac`, `moisture_pct` |
 | `as_applied/as_applied_YYYY.csv` | For applied-input, nitrogen and zone questions | One row per pass: `timestamp`, `field_name`, `product`, `rate`, `rate_unit`, `lat`, `lon` |
+| `robot_weeding/robot_passes_YYYY.csv` | Only if a weeding robot ran | Its herbicide stands in for the sprayer's on that field and season. Area in `ac` or `ha`, herbicide as the pass's total in `qt` or `L`. One row per pass: `pass_date`, `field_name`, `robot`, `pass_number`, `area_covered`, `area_sprayed`, `area_unit`, `weeds_detected`, `weeds_removed_blade`, `weeds_spot_sprayed`, `herbicide_product`, `herbicide_used`, `herbicide_unit` |
 | `weather/weather_YYYY.csv` | For weather questions and the bad-year estimate | One row per day: `season`, `date`, `precip_mm`, `temp_min_c`, `temp_max_c` |
 | `weather/soil_awc.csv` | For soil questions and the bad-year estimate | One row per field: `field_name`, `awc_in` (the soil's water-holding capacity in inches, from your agronomist or the soil survey) |
 
