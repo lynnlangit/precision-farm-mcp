@@ -21,6 +21,7 @@ from farm_host.farms import Farm
 from farm_host.followups import TOPIC_LABELS, next_context, resolved_label
 from farm_model.query_schema import FollowUpContext
 
+from .checking import REPLAY_HTML, check_dots_html, record_chips_html, stamp_html, traced_html
 from .icons import EXAMPLE_ICONS, icon_svg
 from .farmmap import answer_heading_html, season_strip_html
 
@@ -435,27 +436,36 @@ def _answer_html(result: AnswerResult) -> str:
     if n is None:  # a caller that didn't come through the narrated path
         return f'<div class="pf-answer">{resolved}<p>{escape(result.text)}</p></div>'
 
+    # Each number in the sentences points to where it came from, and the
+    # card carries the check dots and stamps; static/checking.js plays them
+    # in order when the answer arrives ("watch it get checked").
+    fm = result.field_map
     parts = [
-        '<div class="pf-answer">',
+        '<div class="pf-answer pf-checking">',
         resolved,
-        answer_heading_html(result.field_map),
+        answer_heading_html(fm),
         '<div class="pf-line pf-line-verified">',
         f'<span class="pf-tag pf-tag-verified">{icon_svg("calculator")}Calculated from your records</span>',
-        f'<p class="pf-lead">{escape(n.lead)}</p>',
+        f'<p class="pf-lead">{traced_html(n.lead, fm)}</p>',
+        stamp_html("Every number comes from your records", "ver"),
         "</div>",
+        record_chips_html(result.records),
     ]
     if n.context:
         parts += [
             '<div class="pf-line pf-line-model">',
             f'<span class="pf-tag pf-tag-model">{icon_svg("ai-checked")}Added by the AI, then checked</span>',
-            f"<p>{escape(n.context)}</p>",
+            f"<p>{traced_html(n.context, fm)}</p>",
+            f'<p class="pf-dots-row">{check_dots_html(CHECKS)}'
+            f'{stamp_html(f"Passed all {len(CHECKS)} checks")}</p>',
             "</div>",
         ]
     elif n.rejected_texts:
         # One line: the blocked sentence is never part of the answer. What
         # it said, and the check that stopped it, are in "How we checked
         # it" just below, which opens by itself.
-        failed = len(set(n.failed_checks[-1])) if n.failed_checks else 1
+        failed_names = tuple(n.failed_checks[-1]) if n.failed_checks else ()
+        failed = len(set(failed_names)) or 1
         parts += [
             '<div class="pf-line pf-line-withheld">',
             f'<span class="pf-tag pf-tag-withheld">{icon_svg("ai-checked")}AI sentence withheld</span>',
@@ -463,9 +473,27 @@ def _answer_html(result: AnswerResult) -> str:
             "What it wrote is under <strong>How we checked it</strong>.</p>",
             "</div>",
         ]
+        # Only while the checking plays: the AI's sentence, its checks
+        # ticking, then pulled out of the answer. The script copies the
+        # sentence in from "How we checked it", so the answer card itself
+        # never holds the blocked text.
+        first_fail = next((label for name, label in CHECKS if name in failed_names), None)
+        why = (
+            f"Failed: {first_fail}" if first_fail
+            else "It failed a check"
+        )
+        parts += [
+            '<div class="pf-line pf-line-model pf-anim-ai" aria-hidden="true">',
+            f'<span class="pf-tag pf-tag-model">{icon_svg("ai-checked")}Written by the AI, now being checked</span>',
+            '<p class="pf-anim-text"></p>',
+            f'<p class="pf-dots-row">{check_dots_html(CHECKS, failed_names)}'
+            f'<span class="pf-why">&#10007; {escape(why)}</span></p>',
+            "</div>",
+        ]
     # Profit season by season, after the sentences: the strip shows the
     # pattern the green sentence states.
     parts.append(season_strip_html(result.field_map, next_context(result, None)))
+    parts.append(REPLAY_HTML)
     # The terminal's "Therefore:" line (result.therefore) is left off the
     # card: it restates the calculated answer, and the card's job is to show
     # growers which sentence is arithmetic and which is the AI's.

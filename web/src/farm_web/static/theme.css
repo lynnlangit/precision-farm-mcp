@@ -556,3 +556,41 @@ button.pf-messy-link {
 .pf-map-crops .pf-key { vertical-align: -1px; }
 .pf-footer, .pf-footer .pf-launcher-main { flex-wrap: nowrap !important; }
 .pf-footer .pf-launcher-main { gap: 4px !important; }
+
+/* "Watch it get checked" (farm_web.checking + static/checking.js): numbers
+   that point to where they came from, the records chips, the nine check
+   dots and the stamps. The finished card is plain HTML; .pf-playing is set
+   only while the checking plays. */
+.pf-trace { border-radius: 4px; padding: 0 1px; text-decoration: underline dotted; text-decoration-color: var(--pf-card-edge); text-underline-offset: 4px; cursor: help; transition: background .3s, box-shadow .3s; }
+.pf-trace.pf-trace-lit { background: var(--pf-verified-bg); box-shadow: 0 0 0 2px var(--pf-verified); text-decoration: none; }
+.pf-playing .pf-trace.pf-on { background: var(--pf-verified-bg); }
+#pf-wires { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 60; overflow: visible; }
+#pf-wires path.pf-wire { fill: none; stroke: var(--pf-verified); stroke-width: 2.5; stroke-dasharray: 6 5; animation: pf-flow 1s linear infinite; }
+#pf-wires marker path { fill: var(--pf-verified); }
+@keyframes pf-flow { to { stroke-dashoffset: -22; } }
+.pf-map-field.pf-trace-lit .pf-map-box { stroke: var(--pf-verified); stroke-width: 6; }
+.pf-season.pf-trace-lit { box-shadow: 0 0 0 3px var(--pf-page), 0 0 0 6px var(--pf-verified); }
+.pf-from { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: -6px 0 14px 23px; font-size: 0.85rem; color: var(--pf-ink-soft); }
+.pf-chip-rec { border: 1px solid var(--pf-card-edge); background: var(--pf-paper); color: var(--pf-ink); border-radius: 99px; padding: 2px 10px; transition: background .3s, box-shadow .3s; }
+.pf-chip-rec.pf-trace-lit { background: var(--pf-verified-bg); border-color: var(--pf-verified); box-shadow: 0 0 0 2px var(--pf-verified); }
+.pf-stamp { display: inline-block; font-size: 0.8rem; font-weight: 600; border-radius: 99px; padding: 1px 10px; margin-top: 6px; background: var(--pf-verified-bg); color: var(--pf-verified); transition: opacity .35s; }
+.pf-dots-row { display: flex !important; align-items: center; gap: 8px; flex-wrap: wrap; margin: 8px 0 0 !important; }
+.pf-dots-row .pf-stamp { margin-top: 0; }
+.pf-dots { display: inline-flex; gap: 4px; }
+.pf-dot { width: 18px; height: 18px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; line-height: 1; color: #ffffff; background: var(--pf-verified); border: 2px solid var(--pf-verified); transition: background .15s, border-color .15s; }
+.pf-dot.no { background: var(--pf-loss); border-color: var(--pf-loss); }
+.dark .pf-dot { color: #17130e; }
+.pf-why { color: var(--pf-loss); font-weight: 600; font-size: 0.85rem; }
+.pf-anim-ai { display: none; }
+.pf-replay { display: block; background: none; border: 0; padding: 0; margin: 2px 0 8px; color: var(--pf-model); font-size: 0.85rem; cursor: pointer; }
+.pf-replay:hover { text-decoration: underline; }
+.pf-playing .pf-stamp:not(.pf-on) { opacity: 0; }
+.pf-playing .pf-dot:not(.pf-on) { background: transparent; border-color: var(--pf-card-edge); color: transparent; }
+.pf-playing .pf-why:not(.pf-on) { visibility: hidden; }
+.pf-playing:not(.pf-ai-in) .pf-line-model { visibility: hidden; }
+.pf-playing .pf-line-withheld { display: none; }
+.pf-playing .pf-anim-ai { display: block; transition: transform .7s ease-in, opacity .7s ease-in; }
+.pf-playing .pf-anim-text.pf-on { color: var(--pf-loss); background: var(--pf-warn-bg); box-shadow: 0 0 0 2px var(--pf-loss); border-radius: 4px; }
+.pf-pulling .pf-anim-ai { transform: translateY(40px) scale(.96); opacity: 0; }
+.pf-playing .pf-replay { visibility: hidden; }
+@media (prefers-reduced-motion: reduce) { #pf-wires path.pf-wire { animation: none; } }

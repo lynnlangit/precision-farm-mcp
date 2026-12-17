@@ -39,6 +39,7 @@ from farm_host.preflight_cli import (  # noqa: E402
 
 from . import __version__, launcher  # noqa: E402
 from .banner import TITLE_HTML  # noqa: E402
+from .checking import CHECKING_JS  # noqa: E402
 from .farmmap import MAP_CLICK_JS, map_card_html  # noqa: E402
 from .history import HISTORY_PATH, history_link_html, history_page, new_session_id  # noqa: E402
 from .icons import EXAMPLE_ICONS, label_icons_css  # noqa: E402
@@ -1029,7 +1030,7 @@ def main(argv: list[str] | None = None) -> int:
         share=False,
         inbrowser=not args.no_browser,
         footer_links=[],
-        head=NEW_SUBJECT_JS + SETUP_HELP_JS + MAP_CLICK_JS,
+        head=NEW_SUBJECT_JS + SETUP_HELP_JS + MAP_CLICK_JS + CHECKING_JS,
         ssr_mode=False,
         theme=theme(),
         css_paths=[Path(str(files("farm_web") / "static" / "theme.css"))],

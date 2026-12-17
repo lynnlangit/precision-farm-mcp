@@ -287,6 +287,7 @@ Each answer has labelled parts:
 | **Added by the AI, then checked** (blue) | At most one AI sentence, one try, shown only if it passes all 9 checks |
 | **AI sentence withheld** | The sentence failed a check. **How we checked it** opens by itself and shows what it tried to say, struck out, and the check that stopped it; the checks it passed fold under one line |
 | **How we checked it** | The 9 checks, folded to a summary such as "All 9 passed" |
+| **Watch it get checked** | When an answer arrives, about six seconds of checking play out: each number in the green sentence lights up with a dotted line to where it came from (the field on the map, a year on the strip, or the **From your records** chips), then the AI's sentence arrives and its 9 checks tick one by one, ending with a stamp, or with the sentence pulled out if a check failed. Click anywhere to skip; **▶ Watch it check again** replays it. Afterwards, hovering a number draws its line again. It doesn't play if your computer is set to reduce motion |
 | **The numbers behind it** | The exact figures, and **Where it came from** (one more click): the lookup used and **Show the records**, every file, tab and row behind the answer, so you can check it by hand ([how](YOUR_RECORDS.md#show-the-records-behind-an-answer)) |
 
 ![East 80 on Farm 1: the calculated sentence, the AI sentence withheld, and How we checked it opened by itself, showing what the AI wrote struck out and the one check it failed, with the 8 passed checks folded](images/farm-web-checks.png)
