@@ -20,7 +20,7 @@ async def test_audit_chain_survives_host_plus_two_real_server_subprocesses(tmp_p
     env = {
         "FARM_DATA_DIR": str(Path(__file__).resolve().parents[2] / "data" / "synthetic"),
         "FARM_AUDIT_LOG": str(audit_path),
-        "FARM_CONFIRM_STORE": str(FARMS["farm2"].confirm_store),
+        "FARM_CONFIRM_STORE": str(FARMS["farm1b"].confirm_store),
     }
     host_log = AuditLog(audit_path)
 

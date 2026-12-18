@@ -42,7 +42,7 @@ def _retime(path, entry_hash, when):
     path.write_text("\n".join(lines) + "\n")
 
 
-def _shown(minute, question, session="web-a", farm="farm1"):
+def _shown(minute, question, session="web-a", farm="farm1a"):
     labels = {"source": "web", "farm": farm, "session_id": session} if session else {}
     return [
         (minute, "query", {"question": question, **labels}),
@@ -57,7 +57,7 @@ def _shown(minute, question, session="web-a", farm="farm1"):
 
 
 def _withheld(minute, question, session="web-a"):
-    labels = {"source": "web", "farm": "farm1", "session_id": session} if session else {}
+    labels = {"source": "web", "farm": "farm1a", "session_id": session} if session else {}
     return [
         (minute, "query", {"question": question, **labels}),
         (minute, "parsed", {"intent": "season_weather", "season": 2018}),
@@ -72,7 +72,7 @@ def _withheld(minute, question, session="web-a"):
 
 
 def _refused(minute, question, session="web-a"):
-    labels = {"source": "web", "farm": "farm2", "session_id": session} if session else {}
+    labels = {"source": "web", "farm": "farm1b", "session_id": session} if session else {}
     return [
         (minute, "query", {"question": question, **labels}),
         (minute, "parse_refused", {"question": question, "kind": "unresolved_followup", "reason": "r"}),
@@ -99,6 +99,15 @@ def test_questions_group_by_session_id_and_older_entries_by_time(tmp_path):
     assert sessions[-1].farms == ["Farm 1A", "Farm 1B"]
     assert "Web app" in sessions[-1].label() and "3 questions" in sessions[-1].label()
     assert "grouped by time" in sessions[0].label()
+
+
+def test_questions_logged_before_the_farm_key_rename_keep_their_farm(tmp_path):
+    # Logs from before the rename say farm1 (clean) and farm2 (messy).
+    log = _write(tmp_path / "audit.jsonl",
+                 _shown(0, "clean", farm="farm1") + _shown(1, "messy", farm="farm2"))
+    [session] = sessions_from(questions_from(log.entries()))
+    assert [q.farm for q in session.questions] == ["farm1a", "farm1b"]
+    assert session.farms == ["Farm 1A", "Farm 1B"]
 
 
 def test_page_shows_what_was_read_and_withheld(tmp_path):
@@ -189,10 +198,10 @@ def test_every_web_question_carries_the_same_session(monkeypatch, tmp_path):
 
     monkeypatch.setattr(web_app, "answer_question", fake)
     ask = web_app.make_ask(tmp_path / "audit.jsonl", pools)
-    ask("one", None, "farm1")
-    ask("two", None, "farm2")
+    ask("one", None, "farm1a")
+    ask("two", None, "farm1b")
     assert [s["source"] for s in seen] == ["web", "web"]
-    assert [s["farm"] for s in seen] == ["farm1", "farm2"]
+    assert [s["farm"] for s in seen] == ["farm1a", "farm1b"]
     assert seen[0]["session_id"] == seen[1]["session_id"]
     assert seen[0]["session_id"].startswith("web-")
 

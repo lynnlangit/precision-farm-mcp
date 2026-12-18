@@ -95,7 +95,7 @@ uv run --project host farm-cli --version
 | `farm-metrics` | Governance report from the audit log (`--out` writes it to a file) |
 | `scripts/reset_setup.sh` | Deletes both example farms' records and saved answers, so `farm-web` opens on setup again (`-y`, `--audit`, `--tools`) |
 | `scripts/probe_narration.py` | Asks questions through the real model and prints what each check did |
-| `scripts/run_evals.py` | Asks every [eval question](EVAL_QUESTIONS.md) through the real model and writes `data/eval_results.md`: expected answer, tool called and actual answer side by side (`1 7 F2` runs just those; `--farm farm1`; `--model`; `--out`) |
+| `scripts/run_evals.py` | Asks every [eval question](EVAL_QUESTIONS.md) through the real model and writes `data/eval_results.md`: expected answer, tool called and actual answer side by side (`1 7 F2` runs just those; `--farm farm1a`; `--model`; `--out`) |
 
 The MCP servers read these settings from the environment. The web app
 sets the first two per farm, and `farm-cli --audit-log` sets the third.

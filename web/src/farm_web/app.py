@@ -544,7 +544,7 @@ def build_app(
             """The farm picker (Farm 1B only once it's onboarded) and the
             link to its walk-through (only until then)."""
             messy_ready = setup.messy_ready()
-            choices = [(switch_label(f), f.key) for f in FARMS.values() if f.key != "farm2" or messy_ready]
+            choices = [(switch_label(f), f.key) for f in FARMS.values() if f.key != "farm1b" or messy_ready]
             value = farm if farm in [k for _, k in choices] else DEFAULT_FARM
             return [
                 gr.update(choices=choices, value=value),
@@ -583,7 +583,7 @@ def build_app(
 
         def finish(current: str) -> list:
             # Straight from Farm 1B's walk-through: show Farm 1B's records.
-            farm = "farm2" if current == "messy" and setup.messy_ready() else None
+            farm = "farm1b" if current == "messy" and setup.messy_ready() else None
             return [gr.update(visible=False), gr.update(visible=True), gr.Timer(active=False),
                     *status_panels(), *app_extras(farm), pools.farm_map(farm or DEFAULT_FARM)]
 
@@ -665,7 +665,7 @@ def _build_main(app: gr.Blocks, ask, pools: FarmPools, empty: AnswerView) -> tup
                 elem_classes="pf-farm-picker",
             )
             messy_link = gr.Button(
-                f"{switch_label(FARMS['farm2'])} (see how they're onboarded)", size="sm", visible=False,
+                f"{switch_label(FARMS['farm1b'])} (see how they're onboarded)", size="sm", visible=False,
                 elem_classes="pf-messy-link", elem_id="pf-messy-link",
             )
         # One line that grows to four: Enter asks, Shift+Enter starts a

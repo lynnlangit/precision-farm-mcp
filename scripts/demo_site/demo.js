@@ -49,7 +49,7 @@
     });
   ready.catch(() => {}); // reported above; each click checks it again
 
-  const state = { farm: "farm1", subject: null, busy: false };
+  const state = { farm: "farm1a", subject: null, busy: false };
 
   // ---- the farm switch ----
   const farmLabels = [...document.querySelectorAll(".pf-farm-picker label")];

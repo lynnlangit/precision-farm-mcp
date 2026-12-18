@@ -30,11 +30,11 @@ class Eval:
     contains: tuple[str, ...] = ()  # verified figures that must appear in the answer
     therefore: str | None = None  # expected Therefore line (substring); None = no line
     refusal_code: str | None = None  # expected structured refusal instead of an answer
-    farm: str = "farm2"  # the web app's Farm 1B (messy records) is data/synthetic
+    farm: str = "farm1b"  # the web app's Farm 1B (messy records) is data/synthetic
 
     @property
     def id(self) -> str:
-        return f"eval{self.number}" if self.farm == "farm2" else f"{self.farm}-eval{self.number}"
+        return f"eval{self.number}" if self.farm == "farm1b" else f"{self.farm}-eval{self.number}"
 
 
 EVALS = [
@@ -126,26 +126,26 @@ FARM1_EVALS = [
          "bad_field_or_bad_year", "report-export", "bad_field_or_bad_year",
          {"field_name": "East 80"},
          contains=("bad year, not a bad field", "2020", "$68.19/ac"),
-         therefore="the loss was isolated to 2020", farm="farm1"),
+         therefore="the loss was isolated to 2020", farm="farm1a"),
     # Farm 1A's ledger never misspells N 80, so there is nothing to resolve.
     Eval(6, 'What does "north eighty" refer to in 2017?',
          "resolve_field_name", "field-registry", "resolve_field_name",
          {"raw_name": "north eighty", "season": 2017},
-         refusal_code="not_found", farm="farm1"),
+         refusal_code="not_found", farm="farm1a"),
     Eval(7, "Do the yield monitor and scale tickets agree on Home Quarter in 2019?",
          "yield_reconciliation", "yield-history", "get_yield_reconciliation",
          {"field_name": "Home Quarter", "season": 2019},
-         contains=("4,696.1 bu", "4,683.5 bu", "agree within tolerance"), farm="farm1"),
+         contains=("4,696.1 bu", "4,683.5 bu", "agree within tolerance"), farm="farm1a"),
     Eval(9, "Does the seed cost on Sheyenne Bottom in 2022 look right?",
          "cost_reconciliation", "cost-ledger", "get_cost_reconciliation",
          {"field_name": "Sheyenne Bottom", "season": 2022},
-         contains=("is in line with its as-applied records",), farm="farm1"),
+         contains=("is in line with its as-applied records",), farm="farm1a"),
     # Farm 1A's robot logs acres and quarts, so there is nothing to convert.
     Eval(16, "Did the robot cut my herbicide use on West 120?",
          "herbicide_history", "as-applied", "get_herbicide_history",
          {"field_name": "West 120"},
          contains=("0.55 qt/ac of herbicide averaged over the whole field",
-                   "2.18 qt/ac (80%) less"), farm="farm1"),
+                   "2.18 qt/ac (80%) less"), farm="farm1a"),
 ]
 
 

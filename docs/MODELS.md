@@ -43,7 +43,7 @@ answer key in `host/src/farm_host/eval_key.py`, the same key the
 
 ```bash
 uv run --project host farm-evals --models gemma3:4b phi4-mini granite4:micro
-uv run --project host farm-evals --models phi4-mini --ids 2 9 farm1-eval7   # just these
+uv run --project host farm-evals --models phi4-mini --ids 2 9 farm1a-eval7   # just these
 ```
 
 It prints a summary and writes `data/model_comparison.md` (git-ignored;

@@ -22,7 +22,7 @@ from farm_host.preflight_cli import (
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DATA_DIR = REPO_ROOT / "data" / "synthetic"
 # conftest: a fresh, auto-approved store and a throwaway audit log, never data/'s.
-CONFIRM_STORE_PATH = FARMS["farm2"].confirm_store
+CONFIRM_STORE_PATH = FARMS["farm1b"].confirm_store
 AUDIT_LOG_PATH = CONFIRM_STORE_PATH.with_name("preflight-audit.jsonl")
 
 

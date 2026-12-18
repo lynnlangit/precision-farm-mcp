@@ -86,7 +86,7 @@ WITHHELD_DEMO_QUESTION = "Was East 80 a bad field or just a bad year?"
     strict=False,
     reason="records gemma3:4b's wording on one machine and model build, not code behaviour",
 )
-@pytest.mark.parametrize("farm", ["farm1", "farm2"])
+@pytest.mark.parametrize("farm", ["farm1a", "farm1b"])
 async def test_withheld_sentence_demo(farm: str, tmp_path):
     audit_path = tmp_path / "audit.jsonl"
     env = {"FARM_AUDIT_LOG": str(audit_path), **FARMS[farm].server_env()}

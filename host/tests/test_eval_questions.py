@@ -301,7 +301,7 @@ async def test_q2_the_records_never_name_a_cause():
     from farm_model.verification import check_no_unsupported_cause, failed_semantic_checks
 
     assert _GROUND_TRUTH["catastrophic_year"] == {"field_id": "root_02", "season": 2020, "cause": "hail"}
-    for key in ("farm1", "farm2"):
+    for key in ("farm1a", "farm1b"):
         if not (FARMS[key].data_dir / "ground_truth.json").is_file():
             continue  # Farm 1A not generated here; Farm 1B always is
         async with MCPFleet(["report-export"], env_overrides=FARMS[key].server_env()) as fleet:
