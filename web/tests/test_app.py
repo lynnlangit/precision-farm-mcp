@@ -392,3 +392,10 @@ def test_main_page_offers_the_desktop_icon_until_it_is_current(monkeypatch):
     assert not row["visible"] and not btn["visible"]
     row, note, btn = web_app.main_launcher_view("✓ Added")
     assert row["visible"] and "✓ Added" in note and not btn["visible"]
+
+
+def test_switch_names_the_records_not_the_farm():
+    """Both farms are the same farm recorded two ways, so the switch says
+    "Clean records" / "Messy records", not "Farm 1" / "Farm 2"."""
+    assert web_app.switch_label(FARMS["farm1"]) == "Clean records"
+    assert web_app.switch_label(FARMS["farm2"]) == "Messy records"

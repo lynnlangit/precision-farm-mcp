@@ -65,8 +65,10 @@ from .view import (  # noqa: E402
 
 
 def switch_label(farm) -> str:
-    """A farm's name on the switch in the top bar: "Farm 1 · clean"."""
-    return f"{farm.name} · {farm.records.split()[0]}"
+    """A farm's name on the switch in the top bar: "Clean records" or
+    "Messy records". Both farms are the same farm and the same seasons,
+    recorded two ways, so the switch names the records, not the farm."""
+    return farm.records.capitalize()
 
 
 def example_group_class(heading: str) -> str:
@@ -663,7 +665,7 @@ def _build_main(app: gr.Blocks, ask, pools: FarmPools, empty: AnswerView) -> tup
                 elem_classes="pf-farm-picker",
             )
             messy_link = gr.Button(
-                f"{switch_label(FARMS['farm2'])} (see how it's onboarded)", size="sm", visible=False,
+                f"{switch_label(FARMS['farm2'])} (see how they're onboarded)", size="sm", visible=False,
                 elem_classes="pf-messy-link", elem_id="pf-messy-link",
             )
         # One line that grows to four: Enter asks, Shift+Enter starts a

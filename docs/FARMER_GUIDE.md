@@ -224,8 +224,8 @@ differs.
 ### Optional: see how messy records are onboarded (Farm 2)
 
 Setup only makes Farm 1. To add Farm 2, click **Optional: See how messy
-records are onboarded** when setup finishes, or **Farm 2 · messy (see how it's
-onboarded)** beside Farm 1 in the app's top bar. It takes about
+records are onboarded** when setup finishes, or **Messy records (see how they're
+onboarded)** beside Clean records in the app's top bar. It takes about
 two minutes: the page makes Farm 2's records, then asks 14 quick questions
 about what it can't be sure of, one at a time. This is the only time the
 tool asks you anything, and it's what loading your own records looks like.
@@ -269,7 +269,7 @@ means Ollama, the model and the farms are ready (click it for the list).
 
 | To | Do this |
 |---|---|
-| Pick the records | The **Farm 1 · clean / Farm 2 · messy** switch in the top bar. Switching asks the same question again, so you can compare. The first switch to Farm 2 takes a few seconds |
+| Pick the records | The **Clean records / Messy records** switch in the top bar (same farm, same seasons, recorded two ways). Switching asks the same question again, so you can compare. The first switch to Farm 2 takes a few seconds |
 | Ask | Type a question, then **Enter** or **Ask**. A long question stays on one line and scrolls inside the box. The button reads "Looking it up..." and the box locks until the answer arrives, so a question is never sent twice |
 | Use the map | Click a field on the map to ask the same question you just asked, about that field ("What did I put on Coulee Field in 2023?" becomes "What did I put on East 80 in 2023?"). With nothing asked yet, it asks whether the field was a bad field or a bad year. Click a year in the red and green strip to ask the same question about that year |
 | Use an example | Open **Example questions (6 types)**, on the right under the question box, pick a type, tap a question |
@@ -340,7 +340,7 @@ hand the first time.
    `data/audit.jsonl` (your confirmations and the question log). Both are
    recreated.
 3. Start the app (or restart it): `uv run --project web farm-web`, then
-   click **Farm 2 · messy (see how it's onboarded)** in the top bar. It asks about
+   click **Messy records (see how they're onboarded)** in the top bar. It asks about
    your field names and columns, once. Then ask away. (In the terminal,
    `uv run --project host farm-ingest` asks the same questions.)
 
