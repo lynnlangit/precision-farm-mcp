@@ -49,7 +49,7 @@
     });
   ready.catch(() => {}); // reported above; each click checks it again
 
-  const state = { farm: "farm1", subject: null, busy: false };
+  const state = { farm: "farm1a", subject: null, busy: false };
 
   // ---- the farm switch ----
   const farmLabels = [...document.querySelectorAll(".pf-farm-picker label")];
@@ -62,7 +62,12 @@
       input.checked = on;
       input.setAttribute("aria-checked", String(on));
     }
+    // Farm 2 (Johnson Farm) has its own fields, so its own example questions.
+    const johnson = farm === "johnson";
+    document.querySelectorAll(".pf-examples-farm1").forEach((el) => (el.style.display = johnson ? "none" : ""));
+    document.querySelectorAll(".pf-examples-johnson").forEach((el) => (el.style.display = johnson ? "" : "none"));
   };
+  showFarm(state.farm);
 
   // ---- drawing an answer ----
   const subjectHtml = (label) =>
