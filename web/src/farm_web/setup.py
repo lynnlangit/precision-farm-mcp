@@ -493,13 +493,13 @@ class Setup:
         until they're ready."""
         self.env = env
         self.start_farm = start_farm or (lambda key: None)
-        self.jobs = {k: Job() for k in ("tools", "ollama", "model", "farm1", "farm2")}
+        self.jobs = {k: Job() for k in ("tools", "ollama", "model", "farm1a", "farm1b")}
         # Once Farm 1B's questions are all answered, its tools start in the
         # background, so the first Farm 1B question doesn't wait for them.
         self.questions = Questions(
-            env, FARMS["farm2"],
+            env, FARMS["farm1b"],
             on_done=lambda: threading.Thread(
-                target=self.start_farm, args=("farm2",), daemon=True
+                target=self.start_farm, args=("farm1b",), daemon=True
             ).start(),
         )
         self._lock = threading.Lock()
@@ -580,7 +580,7 @@ class Setup:
     def steps(self) -> list[Step]:
         ollama_state, pulled = self.env.ollama_state()
         jobs = self.jobs
-        f1 = FARMS["farm1"]
+        f1 = FARMS["farm1a"]
         steps = [Step("uv", "Install uv and open this page", DONE, "Done in the terminal.")]
 
         # Tools: the one download besides the model, so it asks first.
@@ -645,29 +645,29 @@ class Setup:
         # The example farm: made, loaded and its lookup tools started by
         # itself as soon as the app opens. Shown only so its progress (or a
         # problem) is visible; nothing to click unless it fails.
-        farm = jobs["farm1"]
+        farm = jobs["farm1a"]
         title = "Get the example farm ready"
         if farm.running:
-            steps.append(Step("farm1", title, RUNNING, f"{farm.message} {farm.elapsed()}"))
+            steps.append(Step("farm1a", title, RUNNING, f"{farm.message} {farm.elapsed()}"))
         elif farm.state == "failed":
-            steps.append(Step("farm1", title, FAILED, farm.message, action="Try again"))
+            steps.append(Step("farm1a", title, FAILED, farm.message, action="Try again"))
         elif self.env.is_loaded(f1) and tools_ok:
-            steps.append(Step("farm1", title, DONE, "Ready."))
+            steps.append(Step("farm1a", title, DONE, "Ready."))
         elif not tools_ok:
             steps.append(Step(
-                "farm1", title, WAITING, "Starts by itself once the tools are installed."
+                "farm1a", title, WAITING, "Starts by itself once the tools are installed."
             ))
         else:
-            steps.append(Step("farm1", title, NEXT, "Starts by itself in a moment."))
+            steps.append(Step("farm1a", title, NEXT, "Starts by itself in a moment."))
         return _mark_next(steps)
 
     def messy_steps(self) -> list[Step]:
         """The optional part: Farm 1B's messy records, and the questions the
         tool asks about them before it will answer anything."""
-        f2 = FARMS["farm2"]
+        f2 = FARMS["farm1b"]
         return _mark_next([
             self._farm_step(
-                "farm2", "Make Farm 1B's messy records", f2,
+                "farm1b", "Make Farm 1B's messy records", f2,
                 ready=lambda: self.env.has_data(f2),
                 hint="The same farm, with the mistakes real records have. A few seconds.",
                 action="Make Farm 1B's records",
@@ -680,7 +680,7 @@ class Setup:
         if job.running:
             return Step(key, title, RUNNING, f"{job.message} {job.elapsed()}")
         if ready():
-            return Step(key, title, DONE, "Ready." if key == "farm1" else "Made.")
+            return Step(key, title, DONE, "Ready." if key == "farm1a" else "Made.")
         if job.state == "failed":
             return Step(key, title, FAILED, job.message, action="Try again")
         return Step(key, title, NEXT, hint, action=action)
@@ -733,7 +733,7 @@ class Setup:
 
     def messy_ready(self) -> bool:
         """Farm 1B's records are made and every question about them answered."""
-        return self.env.is_loaded(FARMS["farm2"])
+        return self.env.is_loaded(FARMS["farm1b"])
 
     @property
     def busy(self) -> bool:
@@ -766,8 +766,8 @@ class Setup:
             target = {
                 "ollama": self._start_ollama,
                 "model": self._pull_model,
-                "farm1": self._make_farm1,
-                "farm2": self._make_farm2,
+                "farm1a": self._make_farm1a,
+                "farm1b": self._make_farm1b,
                 "tools": self._install_tools,
             }[key]
             job.state, job.message, job.fraction, job.started = "running", "Starting...", None, time.monotonic()
@@ -779,11 +779,11 @@ class Setup:
         either way, so nobody has to wait for them or click anything."""
         if not self.env.tools_installed():
             return  # the install step starts it, once the tools are there
-        if not self.env.is_loaded(FARMS["farm1"]):
-            self.do("farm1")
+        if not self.env.is_loaded(FARMS["farm1a"]):
+            self.do("farm1a")
             return
         try:
-            self.start_farm("farm1")
+            self.start_farm("farm1a")
         except Exception:  # noqa: BLE001 -- the first question retries and reports it
             pass
 
@@ -791,11 +791,11 @@ class Setup:
         """Makes the example farm if it's missing and nothing is making it
         (say, its records were deleted while the app was open)."""
         if (
-            self.jobs["farm1"].state == "idle"
+            self.jobs["farm1a"].state == "idle"
             and self.env.tools_installed()
-            and not self.env.is_loaded(FARMS["farm1"])
+            and not self.env.is_loaded(FARMS["farm1a"])
         ):
-            self.do("farm1")
+            self.do("farm1a")
 
     def _run_job(self, key: str, target: Callable[[Job], None]) -> None:
         job = self.jobs[key]
@@ -832,14 +832,14 @@ class Setup:
             else:
                 job.message = status.capitalize() + "..."
 
-    def _make_farm1(self, job: Job) -> None:
-        farm = FARMS["farm1"]
+    def _make_farm1a(self, job: Job) -> None:
+        farm = FARMS["farm1a"]
         job.message = "Writing ten seasons of example records..."
         self.env.generate(farm)
         job.message = "Loading them..."
         self.env.ingest_auto(farm)
         job.message = "Starting the lookup tools (the first time takes about a minute)..."
-        self.start_farm("farm1")
+        self.start_farm("farm1a")
 
     def _install_tools(self, job: Job) -> None:
         for done, total, name in self.env.install_tools():
@@ -852,9 +852,9 @@ class Setup:
         # The example farm needs nothing else: start it now, in the background.
         threading.Thread(target=self.start_example_farm, daemon=True).start()
 
-    def _make_farm2(self, job: Job) -> None:
+    def _make_farm1b(self, job: Job) -> None:
         job.message = "Writing ten seasons of records..."
-        self.env.generate(FARMS["farm2"])
+        self.env.generate(FARMS["farm1b"])
 
 
 

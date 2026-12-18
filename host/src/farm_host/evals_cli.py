@@ -6,7 +6,7 @@ Developers only. The grower web app always uses gemma3:4b. From the repo root:
 
     uv run --project host farm-evals                          # gemma3:4b only
     uv run --project host farm-evals --models gemma3:4b phi4-mini
-    uv run --project host farm-evals --models phi4-mini --ids 2 9 farm1-eval7
+    uv run --project host farm-evals --models phi4-mini --ids 2 9 farm1a-eval7
 
 Pull each model first (`ollama pull phi4-mini`); a model that isn't pulled is
 skipped and named in the report. Writes data/model_comparison.md (git-ignored)
@@ -167,13 +167,13 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--models", nargs="+", default=[REQUIRED_MODEL],
                    help=f"Ollama models to compare (default: {REQUIRED_MODEL})")
     p.add_argument("--ids", nargs="+",
-                   help="only these evals, e.g. 2 9 farm1-eval7 (default: all 16 + 5 Farm 1A)")
+                   help="only these evals, e.g. 2 9 farm1a-eval7 (default: all 16 + 5 Farm 1A)")
     p.add_argument("--out", type=Path, default=DEFAULT_OUT)
     args = p.parse_args(argv)
 
     evs = EVALS + FARM1_EVALS
     if args.ids:
-        wanted = {i if i.startswith(("eval", "farm1-")) else f"eval{i}" for i in args.ids}
+        wanted = {i if i.startswith(("eval", "farm1a-")) else f"eval{i}" for i in args.ids}
         unknown = wanted - {e.id for e in evs}
         if unknown:
             p.error(f"no such eval(s): {', '.join(sorted(unknown))}")

@@ -126,8 +126,8 @@ def test_a_new_computer_asks_before_installing_the_tools():
     steps = setup.steps()
     # Five steps; the example farm gets ready by itself. Farm 1B's messy
     # records are optional, apart.
-    assert [s.key for s in steps] == ["uv", "tools", "ollama", "model", "farm1"]
-    assert [s.key for s in setup.messy_steps()] == ["farm2", "questions"]
+    assert [s.key for s in steps] == ["uv", "tools", "ollama", "model", "farm1a"]
+    assert [s.key for s in setup.messy_steps()] == ["farm1b", "questions"]
     assert steps[0].status == DONE  # the page is open, so uv and the code are there
     # The one download besides the model waits for a click.
     assert steps[1].status == NEXT and steps[1].action == "Install the tools"
@@ -141,12 +141,12 @@ def test_a_new_computer_asks_before_installing_the_tools():
     # Opening the app doesn't start the example farm before the tools are there.
     setup.start_example_farm()
     setup.auto_continue()
-    assert setup.jobs["farm1"].state == "idle" and "farm1" not in env.data
+    assert setup.jobs["farm1a"].state == "idle" and "farm1a" not in env.data
 
     # The click installs them, then the example farm starts by itself.
     setup.do_next()
-    wait_for(lambda: by_key(setup)["farm1"].status == DONE)
-    assert by_key(setup)["tools"].status == DONE and "farm1" in env.loaded
+    wait_for(lambda: by_key(setup)["farm1a"].status == DONE)
+    assert by_key(setup)["tools"].status == DONE and "farm1a" in env.loaded
     assert by_key(setup)["ollama"].status == NEXT
     assert by_key(setup)["ollama"].action == "I've installed Ollama"
     assert setup.records_ready() is False  # Ollama and the model still to do
@@ -165,7 +165,7 @@ def test_a_failed_install_says_why_and_offers_to_try_again():
     wait_for(lambda: by_key(setup)["tools"].status == FAILED)
     step = by_key(setup)["tools"]
     assert "no internet" in step.detail and step.action == "Try again"
-    assert by_key(setup)["farm1"].status == WAITING
+    assert by_key(setup)["farm1a"].status == WAITING
 
 
 def test_the_one_button_walks_through_setup_then_the_optional_messy_records():
@@ -176,8 +176,8 @@ def test_the_one_button_walks_through_setup_then_the_optional_messy_records():
     # When the app opens, the example farm gets ready by itself: records
     # made and loaded, then its lookup tools started. No click needed.
     setup.start_example_farm()
-    wait_for(lambda: by_key(setup)["farm1"].status == DONE)
-    assert "farm1" in env.loaded and started == ["farm1"]
+    wait_for(lambda: by_key(setup)["farm1a"].status == DONE)
+    assert "farm1a" in env.loaded and started == ["farm1a"]
 
     assert by_key(setup)["ollama"].action == "Start Ollama"
     setup.do_next()
@@ -190,11 +190,11 @@ def test_the_one_button_walks_through_setup_then_the_optional_messy_records():
 
     assert setup.records_ready() and setup.is_complete()
     assert "Setup complete" in progress_html(setup.steps())
-    assert not setup.messy_ready() and "farm2" not in env.data
+    assert not setup.messy_ready() and "farm1b" not in env.data
 
     # Optional: Farm 1B's messy records, then its questions.
     setup.do_next(messy=True)
-    wait_for(lambda: by_key(setup)["farm2"].status == DONE)
+    wait_for(lambda: by_key(setup)["farm1b"].status == DONE)
     assert by_key(setup)["questions"].status == NEXT
     setup.do_next(messy=True)
     wait_for(lambda: setup.questions.question() is not None)
@@ -213,13 +213,13 @@ def test_the_one_button_walks_through_setup_then_the_optional_messy_records():
     wait_for(lambda: setup.questions.state == "done")
     assert env.answers[HOM.key] == {"canonical_boundary_name": "Home Quarter"}
     assert setup.messy_ready()
-    wait_for(lambda: started == ["farm1", "farm2"])  # Farm 1B's tools start by themselves
+    wait_for(lambda: started == ["farm1a", "farm1b"])  # Farm 1B's tools start by themselves
     assert setup.is_complete(setup.messy_steps())
 
 
 def test_saying_no_stops_without_guessing_and_keeps_earlier_answers():
     env = FakeEnv(ollama="running")
-    env.data.add("farm2")
+    env.data.add("farm1b")
     setup = Setup(env)
     setup.do("questions")
     wait_for(lambda: setup.questions.question() is not None)
@@ -269,9 +269,9 @@ def test_a_failed_step_says_why_and_offers_to_try_again():
 
     env.generate = broken
     setup = Setup(env)
-    setup.do("farm1")
-    wait_for(lambda: by_key(setup)["farm1"].status == FAILED)
-    step = by_key(setup)["farm1"]
+    setup.do("farm1a")
+    wait_for(lambda: by_key(setup)["farm1a"].status == FAILED)
+    step = by_key(setup)["farm1a"]
     assert "disk full" in step.detail and step.action == "Try again"
 
 
@@ -323,9 +323,9 @@ def test_help_per_system():
     linux = help_html("ollama_install", open_now=True, system="linux")
     assert "On this Linux" in linux and "install.sh" in linux and 'class="pf-copy"' in linux
     # Steps that are the same everywhere have one list, no per-system part.
-    farm1 = help_html("farm1", open_now=True)
-    assert "On this" not in farm1 and "Nothing to click" in farm1
-    assert "doesn't need the internet" in farm1
+    farm1a = help_html("farm1a", open_now=True)
+    assert "On this" not in farm1a and "Nothing to click" in farm1a
+    assert "doesn't need the internet" in farm1a
     assert "Install the tools" in help_html("tools", open_now=True)
 
 

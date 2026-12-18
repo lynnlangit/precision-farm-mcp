@@ -24,8 +24,8 @@ DATA = BUILD / "data"
 
 # key -> (folder, generator flags)
 _FARMS = {
-    "farm1": ("synthetic-clean", ["--clean"]),
-    "farm2": ("synthetic", []),
+    "farm1a": ("synthetic-clean", ["--clean"]),
+    "farm1b": ("synthetic", []),
 }
 
 

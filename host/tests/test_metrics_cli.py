@@ -18,7 +18,7 @@ from farm_host.farms import FARMS
 from farm_host.metrics_cli import main as metrics_main
 
 DATA_DIR = Path(__file__).resolve().parents[2] / "data" / "synthetic"
-CONFIRM_STORE = FARMS["farm2"].confirm_store  # conftest: a fresh, auto-approved copy
+CONFIRM_STORE = FARMS["farm1b"].confirm_store  # conftest: a fresh, auto-approved copy
 
 
 @pytest.mark.ollama

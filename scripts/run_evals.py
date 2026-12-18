@@ -10,7 +10,7 @@ Needs Ollama with gemma3:4b. From the repo root:
 
     uv run --project host python scripts/run_evals.py              # all, Farm 1B
     uv run --project host python scripts/run_evals.py 1 7 F2       # just these
-    uv run --project host python scripts/run_evals.py --farm farm1 # clean records
+    uv run --project host python scripts/run_evals.py --farm farm1a # clean records
     uv run --project host python scripts/run_evals.py --model phi4-mini
 
 For a graded pass/fail table across several models, use farm-evals instead
@@ -171,7 +171,7 @@ async def run(cases: list[EvalCase], farm_key: str, model: str | None = None) ->
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     p.add_argument("ids", nargs="*", help="eval ids to run, e.g. 1 7 F2 (default: all)")
-    p.add_argument("--farm", choices=sorted(FARMS), default="farm2")
+    p.add_argument("--farm", choices=sorted(FARMS), default="farm1b")
     p.add_argument("--out", type=Path, default=DEFAULT_OUT)
     p.add_argument("--model", help="Ollama model to use instead of gemma3:4b, e.g. phi4-mini")
     args = p.parse_args(argv)

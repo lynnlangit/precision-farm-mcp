@@ -21,7 +21,7 @@ from pathlib import Path
 from urllib.parse import quote
 
 from farm_core.audit import AuditLog
-from farm_host.farms import FARMS
+from farm_host.farms import FARMS, farm_key
 from farm_host.followups import TOPIC_LABELS
 from farm_model.query_schema import QueryIntent
 
@@ -90,7 +90,7 @@ class Question:
 
     @property
     def farm(self) -> str | None:
-        return self.query.get("farm")
+        return farm_key(self.query.get("farm"))
 
     @property
     def session_id(self) -> str | None:

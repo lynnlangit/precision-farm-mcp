@@ -58,12 +58,12 @@ async def test_web_question_logs_source_farm_and_session(tmp_path, monkeypatch):
         AuditLog(path),
         fleet=_Fleet(),
         source="web",
-        farm="farm1",
+        farm="farm1a",
         session_id="web-1",
     )
     events = _by_event(path)
     assert events["query"]["source"] == "web"
-    assert events["query"]["farm"] == "farm1"
+    assert events["query"]["farm"] == "farm1a"
     assert events["query"]["session_id"] == "web-1"
     assert events["narration"]["lead"] == "East 80 had a bad year."
     assert events["narration"]["shown_text"] == "Its profit was low in 2020."

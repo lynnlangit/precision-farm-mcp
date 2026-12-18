@@ -23,7 +23,7 @@ import pytest
 from farm_host.farms import FARMS
 from farm_host.mcp_client import MCPFleet
 
-FARM1, FARM2 = FARMS["farm1"], FARMS["farm2"]
+FARM1, FARM2 = FARMS["farm1a"], FARMS["farm1b"]
 
 pytestmark = pytest.mark.skipif(
     not (FARM1.data_dir / "ground_truth.json").is_file() or not FARM1.confirm_store.is_file(),
@@ -40,7 +40,7 @@ async def _both(server: str, tool: str, **args) -> tuple[dict, dict]:
     return await _ask(FARM1, server, tool, **args), await _ask(FARM2, server, tool, **args)
 
 
-def test_farm1_is_the_same_farm_with_clean_records():
+def test_farm1a_is_the_same_farm_with_clean_records():
     gt1 = json.loads((FARM1.data_dir / "ground_truth.json").read_text())
     gt2 = json.loads((FARM2.data_dir / "ground_truth.json").read_text())
     assert gt1["generator"]["clean_records"] is True
@@ -80,7 +80,7 @@ async def test_q6_misspelled_name_only_exists_on_the_messy_farm():
     assert (f2["canonical_boundary_name"], f2["method"]) == ("N 80", "alias")
 
 
-async def test_q7_yield_monitor_agrees_on_farm1_and_is_caught_on_farm2():
+async def test_q7_yield_monitor_agrees_on_farm1a_and_is_caught_on_farm1b():
     f1, f2 = await _both(
         "yield-history", "get_yield_reconciliation", field_name="Home Quarter", season=2019
     )
@@ -90,7 +90,7 @@ async def test_q7_yield_monitor_agrees_on_farm1_and_is_caught_on_farm2():
     assert f2["scale_total_bu"] == f1["scale_total_bu"]  # same harvest, different monitor
 
 
-async def test_q8_no_coverage_gap_on_farm1():
+async def test_q8_no_coverage_gap_on_farm1a():
     f1, f2 = await _both(
         "yield-history", "get_yield_reconciliation", field_name="Marginal Eighty", season=2024
     )
@@ -98,7 +98,7 @@ async def test_q8_no_coverage_gap_on_farm1():
     assert f2["coverage_gap_flagged"] is True
 
 
-async def test_q9_seed_cost_is_right_on_farm1_and_flagged_on_farm2():
+async def test_q9_seed_cost_is_right_on_farm1a_and_flagged_on_farm1b():
     f1, f2 = await _both(
         "cost-ledger", "get_cost_reconciliation", field_name="Sheyenne Bottom", season=2022
     )
@@ -114,7 +114,7 @@ async def test_q10_lost_lease_is_refused_on_both_farms():
     assert f1["code"] == f2["code"] == "not_found"
 
 
-async def test_auto_approved_misspelling_costs_farm2_a_season_of_home_quarter():
+async def test_auto_approved_misspelling_costs_farm1b_a_season_of_home_quarter():
     """DEF-ALIASTIE: auto-approving 'Hom Corner' (synthetic setup only) files
     Home Quarter's 2023 costs under the wrong field, so Farm 1B sees 9 seasons
     of Home Quarter where Farm 1A sees all 10 -- why a person confirms names."""

@@ -47,7 +47,7 @@ for _key, _farm in list(farms.FARMS.items()):
     # Replaced in place, so `from farm_host.farms import FARMS` sees it.
     farms.FARMS[_key] = dataclasses.replace(_farm, confirm_store=_store)
 
-TEST_CONFIRM_STORE = farms.FARMS["farm2"].confirm_store
+TEST_CONFIRM_STORE = farms.FARMS["farm1b"].confirm_store
 
 for _module in (cli, ingest_cli, metrics_cli, preflight_cli):
     if hasattr(_module, "DEFAULT_CONFIRM_STORE"):

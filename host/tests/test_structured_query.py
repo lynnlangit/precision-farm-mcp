@@ -19,7 +19,7 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DATA_DIR = REPO_ROOT / "data" / "synthetic"
-CONFIRM_STORE_PATH = FARMS["farm2"].confirm_store  # conftest: a fresh, auto-approved copy
+CONFIRM_STORE_PATH = FARMS["farm1b"].confirm_store  # conftest: a fresh, auto-approved copy
 
 
 async def test_structured_bad_field_or_bad_year_matches_direct_call(tmp_path):

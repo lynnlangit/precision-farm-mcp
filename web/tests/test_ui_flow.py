@@ -361,8 +361,8 @@ def test_switching_farm_asks_the_question_again_once(box):
     box.ask.click()
     box.idle()
     box.sent()
-    box.page.get_by_text(switch_label(FARMS["farm2"]), exact=True).click()
-    playwright_api.expect(box.answer.locator('[data-farm="farm2"]')).to_have_count(
+    box.page.get_by_text(switch_label(FARMS["farm1b"]), exact=True).click()
+    playwright_api.expect(box.answer.locator('[data-farm="farm1b"]')).to_have_count(
         1, timeout=ANSWER_TIMEOUT_MS
     )
     box.settle()
@@ -372,7 +372,7 @@ def test_switching_farm_asks_the_question_again_once(box):
 
 
 def test_switching_farm_with_an_empty_box_sends_nothing(box):
-    box.page.get_by_text(switch_label(FARMS["farm2"]), exact=True).click()
+    box.page.get_by_text(switch_label(FARMS["farm1b"]), exact=True).click()
     box.settle(3000)
     assert box.sent() == []
 

@@ -28,7 +28,7 @@ from farm_host.farms import FARMS
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DATA_DIR = REPO_ROOT / "data" / "synthetic"
-CONFIRM_STORE_PATH = FARMS["farm2"].confirm_store  # conftest: a fresh, auto-approved copy
+CONFIRM_STORE_PATH = FARMS["farm1b"].confirm_store  # conftest: a fresh, auto-approved copy
 # Loaded the same way every MCP server loads its snapshot -- from whatever
 # farm-ingest already persisted -- so "matches direct call" is a genuine
 # apples-to-apples comparison, not one side quietly using a less-confirmed

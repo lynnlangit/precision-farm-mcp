@@ -130,26 +130,26 @@ def test_each_farm_has_its_own_servers_started_only_when_picked(monkeypatch, tmp
     ask = make_ask(tmp_path / "audit.jsonl", _fake_pools(tmp_path, made))
 
     out = ask("Was east 80 a bad field or just a bad year?", None)  # default farm
-    assert made == ["farm1"]
+    assert made == ["farm1a"]
     # Every answer is marked with its farm (on the card, not as another
     # badge: the farm switch in the top bar shows which one is picked).
-    assert 'data-farm="farm1"' in out[0]
+    assert 'data-farm="farm1a"' in out[0]
 
-    out = ask("Was east 80 a bad field or just a bad year?", None, "farm2")
-    assert made == ["farm1", "farm2"]  # Farm 1B only once someone picks it
-    assert 'data-farm="farm2"' in out[0] and "farm1" not in out[0]
+    out = ask("Was east 80 a bad field or just a bad year?", None, "farm1b")
+    assert made == ["farm1a", "farm1b"]  # Farm 1B only once someone picks it
+    assert 'data-farm="farm1b"' in out[0] and "farm1a" not in out[0]
 
-    ask("nonsense", None, "farm2")  # every answer, refusals too, names its farm
-    assert made == ["farm1", "farm2"]
-    assert 'data-farm="farm2"' in ask("nonsense", None, "farm2")[0]
+    ask("nonsense", None, "farm1b")  # every answer, refusals too, names its farm
+    assert made == ["farm1a", "farm1b"]
+    assert 'data-farm="farm1b"' in ask("nonsense", None, "farm1b")[0]
 
 
 def test_farms_point_the_servers_at_their_own_records():
-    farm1, farm2 = FARMS["farm1"], FARMS["farm2"]
-    assert farm1.data_dir != farm2.data_dir
-    assert farm1.confirm_store != farm2.confirm_store
-    assert farm2.data_dir.name == "synthetic"  # the existing data, and its evals, are Farm 1B
-    assert set(farm1.server_env()) == {"FARM_DATA_DIR", "FARM_CONFIRM_STORE"}
+    farm1a, farm1b = FARMS["farm1a"], FARMS["farm1b"]
+    assert farm1a.data_dir != farm1b.data_dir
+    assert farm1a.confirm_store != farm1b.confirm_store
+    assert farm1b.data_dir.name == "synthetic"  # the existing data, and its evals, are Farm 1B
+    assert set(farm1a.server_env()) == {"FARM_DATA_DIR", "FARM_CONFIRM_STORE"}
 
 
 def test_status_checks_both_farms(monkeypatch):
@@ -288,10 +288,10 @@ def test_without_farm_2_the_app_offers_its_walk_through(tmp_path):
             return "running", ["gemma3:4b"]
 
         def has_data(self, farm):
-            return farm.key == "farm1"
+            return farm.key == "farm1a"
 
         def is_loaded(self, farm):
-            return farm.key == "farm1"
+            return farm.key == "farm1a"
 
     setup = Setup(OnlyFarm1())
     app = build_app(tmp_path / "audit.jsonl", _fake_pools(tmp_path), setup)
@@ -299,7 +299,7 @@ def test_without_farm_2_the_app_offers_its_walk_through(tmp_path):
     setup_view, main_view, mode, *rest = fns["first_view"]()
     assert main_view["visible"] is True
     picker, messy_link = rest[-2:]
-    assert [k for _, k in picker["choices"]] == ["farm1"]
+    assert [k for _, k in picker["choices"]] == ["farm1a"]
     assert messy_link["visible"] is True
 
     setup_view, main_view, mode, html, *_ = fns["open_messy"]()
@@ -336,9 +336,9 @@ def test_a_returning_visitor_skips_setup_and_nothing_restarts(tmp_path):
     assert setup_view["visible"] is False and main_view["visible"] is True
     timer, _launcher_row, picker, messy_link = rest[-4:]
     assert timer.active is False
-    assert [k for _, k in picker["choices"]] == ["farm1", "farm2"]
+    assert [k for _, k in picker["choices"]] == ["farm1a", "farm1b"]
     assert messy_link["visible"] is False  # Farm 1B is already onboarded
-    assert setup.jobs["farm1"].state == "idle" and started == []
+    assert setup.jobs["farm1a"].state == "idle" and started == []
 
 
 def test_a_busy_port_stops_at_once_with_what_to_do(capsys):
@@ -397,5 +397,5 @@ def test_main_page_offers_the_desktop_icon_until_it_is_current(monkeypatch):
 def test_switch_names_the_farm_and_its_records():
     """Farm 1A and 1B are the same farm recorded two ways, so the switch
     names the records too."""
-    assert web_app.switch_label(FARMS["farm1"]) == "Farm 1A · clean records"
-    assert web_app.switch_label(FARMS["farm2"]) == "Farm 1B · messy records"
+    assert web_app.switch_label(FARMS["farm1a"]) == "Farm 1A · clean records"
+    assert web_app.switch_label(FARMS["farm1b"]) == "Farm 1B · messy records"

@@ -81,7 +81,7 @@ def smoke(site: Path = SITE) -> None:
             first = _js(page, "document.querySelector('button.pf-example').textContent.trim()")
             html = _asked(page, "document.querySelector('button.pf-example').click()",
                           "An example question", first)
-            if "pf-lead" not in html or 'data-farm="farm1"' not in html:
+            if "pf-lead" not in html or 'data-farm="farm1a"' not in html:
                 raise SystemExit("The first example didn't show Farm 1A's calculated answer")
             if _js(page, "document.querySelector('#pf-details').style.display") == "none":
                 raise SystemExit("The two folded panels didn't appear under the answer")
@@ -114,10 +114,10 @@ def smoke(site: Path = SITE) -> None:
             html = _asked(
                 page,
                 "[...document.querySelectorAll('.pf-farm-picker label')]"
-                ".find(l => l.querySelector('input').value === 'farm2').click()",
+                ".find(l => l.querySelector('input').value === 'farm1b').click()",
                 "The farm switch", first,
             )
-            if 'data-farm="farm2"' not in html:
+            if 'data-farm="farm1b"' not in html:
                 raise SystemExit("Switching farms didn't show Farm 1B's answer")
 
             # A field on the map (an SVG group: dispatch the click).

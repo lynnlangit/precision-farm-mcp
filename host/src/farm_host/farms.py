@@ -52,8 +52,8 @@ class Farm:
 
 
 FARMS: dict[str, Farm] = {
-    "farm1": Farm(
-        key="farm1",
+    "farm1a": Farm(
+        key="farm1a",
         name="Farm 1A",
         records="clean records",
         data_dir=DATA_ROOT / "synthetic-clean",
@@ -67,8 +67,8 @@ FARMS: dict[str, Farm] = {
             "--data-dir data/synthetic-clean --confirm-store data/confirmed_mappings_clean.json"
         ),
     ),
-    "farm2": Farm(
-        key="farm2",
+    "farm1b": Farm(
+        key="farm1b",
         name="Farm 1B",
         records="messy records",
         data_dir=DATA_ROOT / "synthetic",
@@ -78,9 +78,18 @@ FARMS: dict[str, Farm] = {
     ),
 }
 
-DEFAULT_FARM = "farm1"
+DEFAULT_FARM = "farm1a"
+
+# The keys these farms had before Farm 2 (a different farm) was planned:
+# question logs (data/audit.jsonl) written before the rename still carry them.
+LEGACY_FARM_KEYS = {"farm1": "farm1a", "farm2": "farm1b"}
+
+
+def farm_key(value: str | None) -> str | None:
+    """A farm key as logged, with a pre-rename key mapped to today's."""
+    return LEGACY_FARM_KEYS.get(value, value) if value else value
 
 # The command-line tools (farm-cli, farm-ingest, farm-preflight, farm-metrics)
 # default to Farm 1B, the data the eval questions are written against.
-DEFAULT_DATA_DIR = FARMS["farm2"].data_dir
-DEFAULT_CONFIRM_STORE = FARMS["farm2"].confirm_store
+DEFAULT_DATA_DIR = FARMS["farm1b"].data_dir
+DEFAULT_CONFIRM_STORE = FARMS["farm1b"].confirm_store
