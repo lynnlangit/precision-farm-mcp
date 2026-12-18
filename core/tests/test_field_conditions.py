@@ -186,7 +186,7 @@ def test_farm_1_robot_gives_the_same_answer_without_converting():
     from farm_core import confirm, pipeline
 
     if not (CLEAN_DIR / "cost_ledger.xlsx").exists():
-        pytest.skip("Farm 1 data not generated")
+        pytest.skip("Farm 1A data not generated")
     clean = pipeline.build_farm_snapshot(CLEAN_DIR, confirm.auto_approve)
     h = fc.herbicide_history(clean, "West 120")
     robot = h["herbicide_by_season"][-1]

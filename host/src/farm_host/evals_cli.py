@@ -167,7 +167,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--models", nargs="+", default=[REQUIRED_MODEL],
                    help=f"Ollama models to compare (default: {REQUIRED_MODEL})")
     p.add_argument("--ids", nargs="+",
-                   help="only these evals, e.g. 2 9 farm1-eval7 (default: all 16 + 5 Farm 1)")
+                   help="only these evals, e.g. 2 9 farm1-eval7 (default: all 16 + 5 Farm 1A)")
     p.add_argument("--out", type=Path, default=DEFAULT_OUT)
     args = p.parse_args(argv)
 

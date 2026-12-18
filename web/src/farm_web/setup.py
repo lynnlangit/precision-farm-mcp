@@ -13,12 +13,12 @@ then walks through the rest, one button at a time, with a progress bar:
 Before each download, a pre-flight check: enough free space (a hard stop,
 with "Check again"), enough memory and an internet connection (warnings).
 
-Then, optionally, "See how messy records are onboarded": Farm 2's records
+Then, optionally, "See how messy records are onboarded": Farm 1B's records
 are made and farm-ingest's questions about them are asked on the page.
 
 Long jobs run in background threads and the page polls them, so a reload
 or a second tab shows the same progress. Nothing here is a new way of
-doing a step: Farm 1 uses farm-ingest's own run_ingest, and Farm 2's
+doing a step: Farm 1A uses farm-ingest's own run_ingest, and Farm 1B's
 questions go through the same ConfirmationGate (same confirmed-mappings
 file, same audit events) as `farm-ingest` in a terminal.
 """
@@ -279,7 +279,7 @@ def _mac_ollama_app() -> Path | None:
 
 
 # ---------------------------------------------------------------------------
-# Background jobs and the Farm 2 questions.
+# Background jobs and the Farm 1B questions.
 
 
 @dataclasses.dataclass
@@ -494,8 +494,8 @@ class Setup:
         self.env = env
         self.start_farm = start_farm or (lambda key: None)
         self.jobs = {k: Job() for k in ("tools", "ollama", "model", "farm1", "farm2")}
-        # Once Farm 2's questions are all answered, its tools start in the
-        # background, so the first Farm 2 question doesn't wait for them.
+        # Once Farm 1B's questions are all answered, its tools start in the
+        # background, so the first Farm 1B question doesn't wait for them.
         self.questions = Questions(
             env, FARMS["farm2"],
             on_done=lambda: threading.Thread(
@@ -662,15 +662,15 @@ class Setup:
         return _mark_next(steps)
 
     def messy_steps(self) -> list[Step]:
-        """The optional part: Farm 2's messy records, and the questions the
+        """The optional part: Farm 1B's messy records, and the questions the
         tool asks about them before it will answer anything."""
         f2 = FARMS["farm2"]
         return _mark_next([
             self._farm_step(
-                "farm2", "Make Farm 2's messy records", f2,
+                "farm2", "Make Farm 1B's messy records", f2,
                 ready=lambda: self.env.has_data(f2),
                 hint="The same farm, with the mistakes real records have. A few seconds.",
-                action="Make Farm 2's records",
+                action="Make Farm 1B's records",
             ),
             self._questions_step(f2),
         ])
@@ -686,10 +686,10 @@ class Setup:
         return Step(key, title, NEXT, hint, action=action)
 
     def _questions_step(self, farm: Farm) -> Step:
-        title = "Check how to read Farm 2's records"
+        title = "Check how to read Farm 1B's records"
         q = self.questions
         if q.state == "reading":
-            return Step("questions", title, RUNNING, "Reading Farm 2's records...")
+            return Step("questions", title, RUNNING, "Reading Farm 1B's records...")
         if q.state == "asking":
             of = f" of {q.total}" if q.total >= q.asked else ""
             return Step(
@@ -699,7 +699,7 @@ class Setup:
                 fraction=(q.asked - 1) / q.total if q.total >= q.asked else None,
             )
         if not self.env.has_data(farm):
-            return Step("questions", title, WAITING, "Needs Farm 2's records first.")
+            return Step("questions", title, WAITING, "Needs Farm 1B's records first.")
         if self.env.is_loaded(farm):
             return Step("questions", title, DONE, "All answered.")
         if q.state == "stopped":
@@ -732,7 +732,7 @@ class Setup:
         return self.is_complete()
 
     def messy_ready(self) -> bool:
-        """Farm 2's records are made and every question about them answered."""
+        """Farm 1B's records are made and every question about them answered."""
         return self.env.is_loaded(FARMS["farm2"])
 
     @property
@@ -775,7 +775,7 @@ class Setup:
 
     def start_example_farm(self) -> None:
         """Called when the app opens, in the background: makes the example
-        farm (Farm 1) if it isn't there yet, and starts its lookup tools
+        farm (Farm 1A) if it isn't there yet, and starts its lookup tools
         either way, so nobody has to wait for them or click anything."""
         if not self.env.tools_installed():
             return  # the install step starts it, once the tools are there
@@ -943,16 +943,16 @@ _ICONS = {DONE: "✓", RUNNING: "", NEXT: "→", WAITING: "", FAILED: "!"}
 SETUP_TEXT = {
     "todo": "Set up Precision Farm",
     "done": "Setup complete",
-    "done_sub": "Farm 1's records are ready to ask about. They stay on this computer.",
+    "done_sub": "Farm 1A's records are ready to ask about. They stay on this computer.",
     "intro": "",
 }
 MESSY_TEXT = {
     "todo": "Onboarding messy records",
-    "done": "Farm 2 is ready",
-    "done_sub": "Ask it the same questions as Farm 1: its checks catch the mistakes. "
-    "Switch farms any time with the Farm 1 / Farm 2 switch at the top.",
+    "done": "Farm 1B is ready",
+    "done_sub": "Ask it the same questions as Farm 1A: its checks catch the mistakes. "
+    "Switch farms any time with the Farm 1A / Farm 1B switch at the top.",
     "intro": "Real records are messy: a field spelled five ways, a field split in two, "
-    "a spreadsheet in the wrong units. Farm 2 is the same farm as Farm 1 with those "
+    "a spreadsheet in the wrong units. Farm 1B is the same farm as Farm 1A with those "
     "mistakes on purpose. Before answering anything, the tool asks you about each "
     "one, once, instead of guessing.",
 }

@@ -82,10 +82,10 @@ def test_run_all_reports_ready_against_real_setup():
         "MCP servers start",
         "Ollama running",
         "gemma3:4b pulled",
-        "Farm 1 data generated",
-        "Farm 1 farm-ingest has run",
-        "Farm 2 data generated",
-        "Farm 2 farm-ingest has run",
+        "Farm 1A data generated",
+        "Farm 1A farm-ingest has run",
+        "Farm 1B data generated",
+        "Farm 1B farm-ingest has run",
         "end-to-end query",
     ]
     assert all(r.ok for r in results)

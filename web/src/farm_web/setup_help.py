@@ -176,7 +176,7 @@ def _same_everywhere(key: str) -> list[str]:
         ],
         "farm1": [
             "Nothing to click: this starts by itself once the tools are installed.",
-            "It writes ten years of made-up records for an example farm (Farm 1), then "
+            "It writes ten years of made-up records for an example farm (Farm 1A), then "
             "starts the tools that look things up in them. Nothing of yours is read or "
             "changed.",
             "It doesn't need the internet. The first time takes about a minute; after "
@@ -184,8 +184,8 @@ def _same_everywhere(key: str) -> list[str]:
             "If it fails, click <strong>Try again</strong>.",
         ],
         "farm2": [
-            "Click <strong>Make Farm 2's records</strong> below.",
-            "It's the same example farm as Farm 1, with the kind of mistakes real records "
+            "Click <strong>Make Farm 1B's records</strong> below.",
+            "It's the same example farm as Farm 1A, with the kind of mistakes real records "
             "have, put there on purpose. A few seconds.",
         ],
         "questions": [

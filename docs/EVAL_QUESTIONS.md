@@ -8,7 +8,7 @@ Type any of them into the web app (`uv run --project web farm-web`), or run them
 uv run --project host farm-cli "<question>"
 ```
 
-In the web app, every numbered question except 10 is also an example button. **Pick Farm 2 (messy records)** to get the answers below: they come from `data/synthetic`. Farm 1 (clean records, `data/synthetic-clean`) has the same fields, seasons and true profits but none of the record-keeping mistakes, so questions 6-9 and 14, which are about those mistakes, come back clean there. The terminal CLI uses Farm 2's records.
+In the web app, every numbered question except 10 is also an example button. **Pick Farm 1B (messy records)** to get the answers below: they come from `data/synthetic`. Farm 1A (clean records, `data/synthetic-clean`) has the same fields, seasons and true profits but none of the record-keeping mistakes, so questions 6-9 and 14, which are about those mistakes, come back clean there. The terminal CLI uses Farm 1B's records.
 
 ---
 
@@ -102,7 +102,7 @@ In the web app, every numbered question except 10 is also an example button. **P
 - **7-9** exercise all three reconciliation defects, including the one (#8) specifically designed so a naive totals-only check would pass it silently.
 - **11** exercises zone-level profitability -- a shortfall that's genuinely invisible at the field level, only visible once yield_monitor_points are gridded into zones.
 - **12-15** exercise the weather-history and as-applied servers: a season's rain against the farm's own record, a field's soil, and as-applied rates where nitrogen logged in gal/ac of UAN 32% must be converted to lb N/ac before any comparison.
-- **16** joins a new machine's own log (the weeding robot's, in its own units on Farm 2) with the sprayer's as-applied log, and compares the robot season only with sprayer seasons of the same crop.
+- **16** joins a new machine's own log (the weeding robot's, in its own units on Farm 1B) with the sprayer's as-applied log, and compares the robot season only with sprayer seasons of the same crop.
 
 ---
 

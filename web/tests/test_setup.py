@@ -124,7 +124,7 @@ def test_a_new_computer_asks_before_installing_the_tools():
     env = FakeEnv(tools=False)
     setup = Setup(env)
     steps = setup.steps()
-    # Five steps; the example farm gets ready by itself. Farm 2's messy
+    # Five steps; the example farm gets ready by itself. Farm 1B's messy
     # records are optional, apart.
     assert [s.key for s in steps] == ["uv", "tools", "ollama", "model", "farm1"]
     assert [s.key for s in setup.messy_steps()] == ["farm2", "questions"]
@@ -192,7 +192,7 @@ def test_the_one_button_walks_through_setup_then_the_optional_messy_records():
     assert "Setup complete" in progress_html(setup.steps())
     assert not setup.messy_ready() and "farm2" not in env.data
 
-    # Optional: Farm 2's messy records, then its questions.
+    # Optional: Farm 1B's messy records, then its questions.
     setup.do_next(messy=True)
     wait_for(lambda: by_key(setup)["farm2"].status == DONE)
     assert by_key(setup)["questions"].status == NEXT
@@ -213,7 +213,7 @@ def test_the_one_button_walks_through_setup_then_the_optional_messy_records():
     wait_for(lambda: setup.questions.state == "done")
     assert env.answers[HOM.key] == {"canonical_boundary_name": "Home Quarter"}
     assert setup.messy_ready()
-    wait_for(lambda: started == ["farm1", "farm2"])  # Farm 2's tools start by themselves
+    wait_for(lambda: started == ["farm1", "farm2"])  # Farm 1B's tools start by themselves
     assert setup.is_complete(setup.messy_steps())
 
 

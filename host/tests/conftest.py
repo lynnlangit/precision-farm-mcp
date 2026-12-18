@@ -5,7 +5,7 @@ data/audit.jsonl are runtime state: farm-ingest writes them, and so does a
 grower answering a confirmation in the web app or farm-cli. Tests that read
 them see whatever the person last answered. For example, a person who
 correctly confirms that 'Hom Corner' means Home Quarter (DEF-ALIASTIE) gets
-10 seasons of Home Quarter on Farm 2 where the tests expect the 9 that the
+10 seasons of Home Quarter on Farm 1B where the tests expect the 9 that the
 auto-approved answer gives.
 
 So before any test module is imported, this builds fresh auto-approved

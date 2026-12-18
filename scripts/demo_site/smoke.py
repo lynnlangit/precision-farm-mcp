@@ -82,7 +82,7 @@ def smoke(site: Path = SITE) -> None:
             html = _asked(page, "document.querySelector('button.pf-example').click()",
                           "An example question", first)
             if "pf-lead" not in html or 'data-farm="farm1"' not in html:
-                raise SystemExit("The first example didn't show Farm 1's calculated answer")
+                raise SystemExit("The first example didn't show Farm 1A's calculated answer")
             if _js(page, "document.querySelector('#pf-details').style.display") == "none":
                 raise SystemExit("The two folded panels didn't appear under the answer")
             if not _js(page, "document.querySelectorAll('#pf-followups .pf-next').length"):
@@ -118,7 +118,7 @@ def smoke(site: Path = SITE) -> None:
                 "The farm switch", first,
             )
             if 'data-farm="farm2"' not in html:
-                raise SystemExit("Switching farms didn't show Farm 2's answer")
+                raise SystemExit("Switching farms didn't show Farm 1B's answer")
 
             # A field on the map (an SVG group: dispatch the click).
             field_q = _js(page, "document.querySelector('#pf-map .pf-map-field').getAttribute('data-ask')")

@@ -171,7 +171,7 @@ def test_units_check_leaves_other_payloads_alone():
     assert check_units_consistent("It lost 12 lb of something.", {"verdict": "bad_year"})
 
 
-# The weeding robot (Farm 2: its own log in liters and hectares, converted).
+# The weeding robot (Farm 1B: its own log in liters and hectares, converted).
 _SPRAYER = [
     {"season": s, "field_name": "West 120", "crop": "corn", "method": "broadcast sprayer",
      "herbicide_qt_ac": q}

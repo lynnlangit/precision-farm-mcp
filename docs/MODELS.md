@@ -37,7 +37,7 @@ withhold. It can't change a figure.
 ## Grade the eval questions for each model
 
 `farm-evals` asks the 16 [eval questions](EVAL_QUESTIONS.md), plus 5 of them
-asked of Farm 1, with each model you name. It grades every answer against the
+asked of Farm 1A, with each model you name. It grades every answer against the
 answer key in `host/src/farm_host/eval_key.py`, the same key the
 `pytest -m eval_nl` suite uses. Ollama must be running.
 
@@ -66,7 +66,7 @@ First run on Lynn's Mac, 2026-11-22, all 19 questions per model (before the weed
 | Model | Passed | Wrong answers shown | Failed on | AI sentence shown / withheld | Avg seconds |
 |---|---|---|---|---|---|
 | Gemma 3 4B (`gemma3:4b`) | 19 of 19 | 0 | nothing | 13 / 4 | 9.8 |
-| Phi-4-mini (`phi4-mini`) | 14 of 19 | 0 | evals 6, 7, 10; Farm 1 evals 6, 7 | 12 / 1 | 6.1 |
+| Phi-4-mini (`phi4-mini`) | 14 of 19 | 0 | evals 6, 7, 10; Farm 1A evals 6, 7 | 12 / 1 | 6.1 |
 | Granite 4 Micro (`granite4:micro`) | 17 of 19 | 0 | evals 10, 11 | 9 / 1 | 6.0 |
 
 | What we learned | Why it matters |

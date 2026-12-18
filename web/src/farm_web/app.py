@@ -65,10 +65,10 @@ from .view import (  # noqa: E402
 
 
 def switch_label(farm) -> str:
-    """A farm's name on the switch in the top bar: "Clean records" or
-    "Messy records". Both farms are the same farm and the same seasons,
-    recorded two ways, so the switch names the records, not the farm."""
-    return farm.records.capitalize()
+    """A farm's name on the switch in the top bar: "Farm 1A · clean
+    records". Farm 1A and 1B are the same farm and the same seasons,
+    recorded two ways, so the switch names the records as well."""
+    return farm.label
 
 
 def example_group_class(heading: str) -> str:
@@ -84,7 +84,7 @@ def status_html() -> str:
     checks = [ollama_check, check_model_pulled(pulled)]
     for farm in FARMS.values():
         data_check, ingest_check = farm_checks(farm)
-        # Farm 2 (messy records) is optional: listed once it's been made.
+        # Farm 1B (messy records) is optional: listed once it's been made.
         if farm.key == DEFAULT_FARM or data_check.ok:
             checks += [data_check, ingest_check]
     chips = "".join(
@@ -154,7 +154,7 @@ def _context_dump(context: FollowUpContext | None) -> dict | None:
 class FarmPools:
     """One ServerPool per farm, each started the first time it's needed.
 
-    Farm 1's servers start when the app opens; Farm 2's start when someone
+    Farm 1A's servers start when the app opens; Farm 1B's start when someone
     first picks it (about 7 s, once), so a session that never switches
     farms never pays for the second set."""
 
@@ -463,8 +463,8 @@ def build_app(
 
     with gr.Blocks(title="Precision Farm", analytics_enabled=False) as app:
 
-        # First-run setup: shown instead of the app until Farm 1's records
-        # are in. Also the optional "messy records" walk-through (Farm 2).
+        # First-run setup: shown instead of the app until Farm 1A's records
+        # are in. Also the optional "messy records" walk-through (Farm 1B).
         # Until the page has checked this computer (a moment), it says so.
         mode = gr.State("setup")  # "setup" | "messy", per browser tab
         with gr.Column(visible=True, elem_classes="pf-setup-view") as setup_view:
@@ -531,7 +531,7 @@ def build_app(
                 gr.update(
                     visible=complete or (messy and not setup.busy),
                     value="Start asking" if not messy else (
-                        "Ask Farm 2's records" if complete else "Back to asking"
+                        "Ask Farm 1B's records" if complete else "Back to asking"
                     ),
                     variant="primary" if complete else "secondary",
                 ),
@@ -541,7 +541,7 @@ def build_app(
             ]
 
         def app_extras(farm: str | None = None) -> list:
-            """The farm picker (Farm 2 only once it's onboarded) and the
+            """The farm picker (Farm 1B only once it's onboarded) and the
             link to its walk-through (only until then)."""
             messy_ready = setup.messy_ready()
             choices = [(switch_label(f), f.key) for f in FARMS.values() if f.key != "farm2" or messy_ready]
@@ -582,7 +582,7 @@ def build_app(
             return render_setup(current)
 
         def finish(current: str) -> list:
-            # Straight from Farm 2's walk-through: show Farm 2's records.
+            # Straight from Farm 1B's walk-through: show Farm 1B's records.
             farm = "farm2" if current == "messy" and setup.messy_ready() else None
             return [gr.update(visible=False), gr.update(visible=True), gr.Timer(active=False),
                     *status_panels(), *app_extras(farm), pools.farm_map(farm or DEFAULT_FARM)]
@@ -1090,11 +1090,11 @@ def main(argv: list[str] | None = None) -> int:
     # so the page opens straight onto the app (or setup) without waiting.
     setup.prime()
 
-    # Get the example farm (Farm 1) ready while the page opens: make its
+    # Get the example farm (Farm 1A) ready while the page opens: make its
     # records if this is a new computer, then start its MCP servers, so the
     # first question doesn't wait for them (about 7 s once, instead of about
     # 4 s per question). Servers start only once the records exist; any
-    # earlier, each would fail to read files that aren't there yet. Farm 2's
+    # earlier, each would fail to read files that aren't there yet. Farm 1B's
     # start the first time someone picks it.
     threading.Thread(target=setup.start_example_farm, daemon=True).start()
     app = build_app(args.audit_log, pools, setup)

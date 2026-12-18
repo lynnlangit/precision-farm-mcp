@@ -1,6 +1,6 @@
 """The weeding robot's log: one corn field, one season, in place of that
-field's broadcast herbicide pass. Farm 2's robot logs hectares and liters;
-Farm 1's logs acres and quarts; the passes themselves are the same."""
+field's broadcast herbicide pass. Farm 1B's robot logs hectares and liters;
+Farm 1A's logs acres and quarts; the passes themselves are the same."""
 
 import csv
 

@@ -268,7 +268,7 @@ async def test_q16_weeding_robot_herbicide():
         (2025, "weeding robot", 0.55),
     ]
     robot = r["herbicide_by_season"][-1]
-    # Farm 2's robot logs liters and hectares; converted before comparing.
+    # Farm 1B's robot logs liters and hectares; converted before comparing.
     assert robot["converted"] is True
     assert (robot["as_logged_herbicide"], robot["as_logged_herbicide_unit"]) == (58.76, "L")
     assert (robot["as_logged_area_sprayed"], robot["as_logged_area_unit"]) == (9.29, "ha")
@@ -303,7 +303,7 @@ async def test_q2_the_records_never_name_a_cause():
     assert _GROUND_TRUTH["catastrophic_year"] == {"field_id": "root_02", "season": 2020, "cause": "hail"}
     for key in ("farm1", "farm2"):
         if not (FARMS[key].data_dir / "ground_truth.json").is_file():
-            continue  # Farm 1 not generated here; Farm 2 always is
+            continue  # Farm 1A not generated here; Farm 1B always is
         async with MCPFleet(["report-export"], env_overrides=FARMS[key].server_env()) as fleet:
             r = (await fleet.call("report-export", "bad_field_or_bad_year", field_name="East 80")).data
         gemma = (

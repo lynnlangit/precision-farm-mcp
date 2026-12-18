@@ -487,11 +487,11 @@ def render_eval_questions(ground_truth: dict, data_dir: Path | None = None) -> s
         "```",
         "",
         "In the web app, every numbered question except 10 is also an example button. "
-        "**Pick Farm 2 (messy records)** to get the answers below: they come from "
-        "`data/synthetic`. Farm 1 (clean records, `data/synthetic-clean`) has the same "
+        "**Pick Farm 1B (messy records)** to get the answers below: they come from "
+        "`data/synthetic`. Farm 1A (clean records, `data/synthetic-clean`) has the same "
         "fields, seasons and true profits but none of the record-keeping mistakes, so "
         "questions 6-9 and 14, which are about those mistakes, come back clean there. "
-        "The terminal CLI uses Farm 2's records.",
+        "The terminal CLI uses Farm 1B's records.",
         "",
         "---",
         "",
@@ -658,7 +658,7 @@ def render_eval_questions(ground_truth: dict, data_dir: Path | None = None) -> s
         if ground_truth.get("weeding_robot"):
             lines.append(
                 "- **16** joins a new machine's own log (the weeding robot's, in its own "
-                "units on Farm 2) with the sprayer's as-applied log, and compares the robot "
+                "units on Farm 1B) with the sprayer's as-applied log, and compares the robot "
                 "season only with sprayer seasons of the same crop."
             )
     lines.append("")

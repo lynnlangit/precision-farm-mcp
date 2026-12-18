@@ -6,7 +6,7 @@
 - Root fields: 12
 - Seasons: 2016-2025 (10 seasons)
 - Generator version: 0.3.0
-- Records: messy (Farm 2 in the web app)
+- Records: messy (Farm 1B in the web app)
 
 Regenerate identically with:
 
