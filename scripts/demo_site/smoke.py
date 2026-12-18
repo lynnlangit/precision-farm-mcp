@@ -156,12 +156,29 @@ def smoke(site: Path = SITE) -> None:
             if "no recorded answer" not in html:
                 raise SystemExit("A question the demo can't answer didn't say so")
 
+            # Farm 2 (Johnson Farm): its own example list replaces Farm 1's.
+            # (An empty question box first, so switching farms doesn't ask again.)
+            _js(page, "document.querySelector('#pf-question textarea').value = ''")
+            _js(page, "[...document.querySelectorAll('.pf-farm-picker label')]"
+                      ".find(l => l.querySelector('input').value === 'johnson').click()")
+            shown = _js(page, "[...document.querySelectorAll('.pf-example-types')]"
+                              ".filter(e => getComputedStyle(e).display !== 'none')"
+                              ".map(e => e.className)")
+            if len(shown) != 1 or "pf-examples-johnson" not in shown[0]:
+                raise SystemExit(f"Farm 2 didn't show only its own example list: {shown}")
+            johnson_q = _js(page, "document.querySelector('.pf-examples-johnson button.pf-example')"
+                                  ".textContent.trim()")
+            html = _asked(page, "document.querySelector('.pf-examples-johnson button.pf-example').click()",
+                          "A Farm 2 example question", johnson_q)
+            if 'data-farm="johnson"' not in html:
+                raise SystemExit("Farm 2's first example didn't show Farm 2's answer")
+
             if page.errors:
                 raise SystemExit("The page had errors:\n" + "\n".join(page.errors))
     finally:
         server.shutdown()
     print("Smoke test passed: examples, season story, Gemma alone, farm switch, map, next questions, "
-          "New subject, typing")
+          "New subject, typing, Farm 2 examples")
 
 
 if __name__ == "__main__":

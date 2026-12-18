@@ -30,7 +30,7 @@ to try it at http://127.0.0.1:8000 without publishing.
 It needs Google Chrome or Chromium (set `CHROME=/path/to/it` if it isn't
 found), but not Ollama: Gemma's replies are played back from
 `demo/gemma-replies.jsonl`. It doesn't touch `data/`: the demo makes its own
-copy of both example farms in `demo/.build/` (seed 42, every name and mapping
+copy of the three example farms in `demo/.build/` (seed 42, every name and mapping
 auto-approved), so every build reads the same records.
 
 | You changed | What to do |
@@ -43,7 +43,7 @@ auto-approved), so every build reads the same records.
 To record the replies a change needs, start Ollama with `gemma3:4b` and add
 `--record`: only the requests that aren't recorded yet go to Gemma, so it
 takes a minute or two after a small change (recording everything from scratch
-takes about 35 minutes). `--prune` drops replies nothing asks for any more.
+takes about 50 minutes). `--prune` drops replies nothing asks for any more.
 Commit the file to `main`, so the next build needs no Gemma:
 
 ```bash
@@ -59,12 +59,13 @@ the demo's farms, `--strict` fails when an example has no answer.
 
 ## What's recorded
 
-The questions the page offers, on both farms (switching farms asks the same
-question again): its 15 example questions, "What can I ask?", and every
+The questions the page offers, on all three farms (switching farms asks the
+same question again, so a field from another farm gets its "no field by that
+name" answer): Farm 1's 15 example questions and Farm 2's 11, "What can I ask?", and every
 field on the farm map. Then every map button on those answers (each field,
 each year on the season strip), and on the answers those lead to, until
 there's nothing new: a map button asks a templated question
-(`farm_host.followups.map_question`), so this is a fixed set, about 600
+(`farm_host.followups.map_question`), so this is a fixed set, about 1,500
 answers. Every map button in the demo works.
 
 Every answer also keeps its season story page ("See ...'s season story",
