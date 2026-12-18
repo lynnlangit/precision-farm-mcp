@@ -8,7 +8,7 @@ flowchart TD
     Farmer(("Farmer"))
 
     Farmer -->|"once, interactively,<br/>per new/changed data"| Ingest["farm-ingest"]
-    Farmer -->|"any question, in the browser"| Web["farm-web<br/>local web app for growers<br/>Farm 1A / Farm 1B switch, follow-ups"]
+    Farmer -->|"any question, in the browser"| Web["farm-web<br/>local web app for growers<br/>Farm 1A / Farm 1B / Farm 2 switch, follow-ups"]
     Dev(("Developer")) -->|"any question, in the terminal"| CLI["farm-cli"]
 
     Ingest --> Gate["ConfirmationGate<br/>propose → human confirms → persist"]
@@ -90,11 +90,11 @@ sequenceDiagram
     end
 
     rect rgb(232, 240, 228)
-    Note over G,S: Farm 1A / Farm 1B switch (optional)
-    G->>W: Pick Farm 1A (clean records) or Farm 1B (messy records,<br/>listed once its records are onboarded on the setup page)
+    Note over G,S: Farm switch (optional)
+    G->>W: Pick Farm 1A (clean records), Farm 1B (messy records,<br/>listed once onboarded on the setup page) or Farm 2 (Johnson Farm)
     W->>S: Start that farm's servers, the first time it is picked
     W->>W: Forget the follow-up context (it came from the other farm)
-    W->>W: Ask the same question again, so the two farms can be compared
+    W->>W: Ask the same question again, so the farms can be compared
     end
 
     Note over G,C: Asking a question
@@ -181,7 +181,7 @@ What each piece is and where it lives. What growers see is in
 | Weeding robot | Built | `core/ingest_robot_weeding.py`, `core/field_conditions.herbicide_history`, `as-applied.get_herbicide_history`. A simulated robot ("Prairie Hoe") keeps its own log (`robot_weeding/`, hectares and liters on Farm 1B); its spot spraying is converted and compared with the sprayer's qt/ac seasons of the same crop. Herbicide quantity only, no cost or yield claims |
 | Grower web app (`farm-web`) | Built | `web/`. Thin Gradio layer over `farm_host.cli.answer_question`, so it can't drift from the CLI or evals. Local only unless `--lan` |
 | Persistent servers | Built | `host/server_pool.py`. Six servers start once (about 7 s), then about 0.2 s per lookup. Restart the app after regenerating data |
-| Farm switch | Built | `host/farms.py`. Farm 1A = `data/synthetic-clean` (clean), Farm 1B = `data/synthetic` (messy); one server pool per farm via `FARM_DATA_DIR`/`FARM_CONFIRM_STORE` |
+| Farm switch | Built | `host/farms.py`. Farm 1A = `data/synthetic-clean` (clean), Farm 1B = `data/synthetic` (messy), Farm 2 = `data/johnson` (a different farm, `generator --farm johnson`); one server pool per farm via `FARM_DATA_DIR`/`FARM_CONFIRM_STORE`. Seasons, example questions and "What can I ask?" text are per farm (`seasons_for`, `examples_for`) |
 | Farm map | Built | `core/field_map.py`, `web/farmmap.py`. Field outlines from the boundary files (bounding boxes, normalized to lon/lat on ingest) tinted by crop, the asked-about field's yield-monitor grid (in a labelled box under the map) and profit by season; inline SVG, no basemap, works offline. Clicking a field or a year asks a question. Fetched after the checks, never shown to the AI |
 | "Watch it get checked" | Built | `web/checking.py`, `web/static/checking.js`. The answer card is built finished (numbers marked with what they point to, records chips, 9 check dots, stamps); the script hides it and reveals it in order, with dotted lines to the map, the season strip and the chips. The blocked sentence is copied in from "How we checked it", never put in the card. Off with reduced motion; the browser tests run with it off, except one that plays it |
 | "Same question, two ways" | Built | `model/unaided.py`, `web/compare.py`. On a click, Gemma gets only the question (no records), and what it writes runs through the narrator's 9 checks (`narrator.failed_checks_for`) against the answer's own payload. Shown in place of the map; logged as an `unaided_answer` entry after the question. Teaching aid only: never part of the answer |
@@ -196,7 +196,7 @@ What each piece is and where it lives. What growers see is in
 | Weather attribution model | Built | `core/expectation.py` splits a shortfall into `season_effect` and `residual`; `EXPLAIN_SHORTFALL` intent |
 | Zone-level profitability | Built | `core/zone_profitability.py`. 2x2 zones per field, as-applied seasons only |
 | Readiness check (`farm-preflight`) | Built | `host/preflight_cli.py`. uv, Ollama, model, data and ingest, then a live query |
-| Non-interactive ingest (`--auto-approve-synthetic-only`) | Built | Refused outside the two example farms; `DEF-ALIASTIE` shows why it must never touch real records |
+| Non-interactive ingest (`--auto-approve-synthetic-only`) | Built | Refused outside the example farms' folders; `DEF-ALIASTIE` shows why it must never touch real records |
 | Model-free query path (`farm-cli --intent`) | Built | No `ollama.chat` call anywhere on this path |
 | "Therefore" line | Built, terminal only | `host/therefore.py`. Template-built, omitted where there is no verdict. `farm-cli` prints it; the web answer card leaves it out so growers see only the calculated sentence and the AI's checked sentence |
 | Clear failures (`ParseFailure.kind`, exit codes) | Built | A dead model and an out-of-scope question get different messages; CLIs exit 1 on any refusal |

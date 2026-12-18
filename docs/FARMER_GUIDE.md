@@ -211,19 +211,23 @@ app, and close it to stop. Without the icon, repeat steps
 2, 5 and 6 of Step 1 (skip installing uv: that's once). The setup screen
 also shows how, under **How to open Precision Farm again next time**.
 
-The two example farms:
+The three example farms:
 
 | Farm | Records | Folder |
 |---|---|---|
 | **Farm 1A** | Clean | `data/synthetic-clean/` |
 | **Farm 1B** | Messy, like real ones: misspelled field names, a field split in two, a spreadsheet column that changes meaning one year | `data/synthetic/` |
+| **Farm 2 · Johnson Farm** | Clean, for a different farm near Minot: 8 fields of spring wheat, canola and soybeans, 2018-2025 | `data/johnson/` |
 
-Both are the same farm with the same true profits; only the record keeping
-differs.
+Farm 1A and Farm 1B are the same farm with the same true profits; only the
+record keeping differs. Farm 2 is a different farm with its own fields,
+map and numbers, so the same question gets a different answer there, or
+"no field by that name". That's how you can tell the answers come from the
+records. Setup makes Farm 1A and Farm 2 by itself.
 
 ### Optional: see how messy records are onboarded (Farm 1B)
 
-Setup only makes Farm 1A. To add Farm 1B, click **Optional: See how messy
+Setup doesn't make Farm 1B. To add it, click **Optional: See how messy
 records are onboarded** when setup finishes, or **Farm 1B · messy records (see how they're
 onboarded)** beside Farm 1A in the app's top bar. It takes about
 two minutes: the page makes Farm 1B's records, then asks 14 quick questions
@@ -262,14 +266,14 @@ uv run --project web farm-web
 ```
 
 Or double-click the **Precision Farm** desktop icon. A browser tab opens at
-`http://127.0.0.1:7860` (the first time, on setup: see Step 2). "Prerequisites loaded: 4 of 4" in the footer line at the bottom (6 of 6 with Farm 1B)
+`http://127.0.0.1:7860` (the first time, on setup: see Step 2). "Prerequisites loaded: 6 of 6" in the footer line at the bottom (8 of 8 with Farm 1B)
 means Ollama, the model and the farms are ready (click it for the list).
 
 ![The web app answering "Was Marginal Eighty a bad field or just a bad year?" for Farm 1A, with the farm map, the record chips, the AI sentence with its 9 check marks and the profit-by-season strip](images/farm-web-answer.png)
 
 | To | Do this |
 |---|---|
-| Pick the records | The **Farm 1A · clean records / Farm 1B · messy records** switch in the top bar (same farm, same seasons, recorded two ways). Switching asks the same question again, so you can compare. The first switch to Farm 1B takes a few seconds |
+| Pick the records | The **Farm 1A · clean records / Farm 1B · messy records / Farm 2 · Johnson Farm** switch in the top bar. Farm 1A and 1B are the same farm recorded two ways; Farm 2 is a different farm with its own fields and example questions. Switching asks the same question again, so you can compare. The first switch to Farm 1B or Farm 2 takes a few seconds |
 | Ask | Type a question, then **Enter** or **Ask**. A long question stays on one line and scrolls inside the box. The button reads "Looking it up..." and the box locks until the answer arrives, so a question is never sent twice |
 | Use the map | Click a field on the map to ask the same question you just asked, about that field ("What did I put on Coulee Field in 2023?" becomes "What did I put on East 80 in 2023?"). With nothing asked yet, it asks whether the field was a bad field or a bad year. Click a year in the red and green strip to ask the same question about that year |
 | Use an example | Open **Example questions (6 types)**, on the right under the question box, pick a type, tap a question |
@@ -301,6 +305,7 @@ Each answer has labelled parts:
 | Question | What it shows |
 |---|---|
 | "Does the seed cost on Sheyenne Bottom in 2022 look right?" on Farm 1A, then Farm 1B | Farm 1A says the costs are in line; Farm 1B catches the mistyped seed cost |
+| "Was Tree Claim a bad field or just a bad year?" on Farm 2, then Farm 1A | Farm 2 says 2021 was a bad year, not a bad field; Farm 1A has no field by that name and says so instead of guessing |
 | Example questions → **Bad field or bad year?** → "Was East 80 a bad field or just a bad year?" | The AI often adds that 2020's loss was due to unusual weather. Your records show 2020 was a bad year, not why, so that sentence is withheld (what the AI writes can vary by computer) |
 
 [EVAL_QUESTIONS.md](EVAL_QUESTIONS.md) lists sixteen questions, each with

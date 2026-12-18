@@ -37,7 +37,8 @@ withhold. It can't change a figure.
 ## Grade the eval questions for each model
 
 `farm-evals` asks the 16 [eval questions](EVAL_QUESTIONS.md), plus 5 of them
-asked of Farm 1A, with each model you name. It grades every answer against the
+asked of Farm 1A and 12 about Farm 2 (Johnson Farm, ids `johnson-eval1` to
+`johnson-eval12`), with each model you name. It grades every answer against the
 answer key in `host/src/farm_host/eval_key.py`, the same key the
 `pytest -m eval_nl` suite uses. Ollama must be running.
 

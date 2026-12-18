@@ -171,7 +171,9 @@ async def run(cases: list[EvalCase], farm_key: str, model: str | None = None) ->
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     p.add_argument("ids", nargs="*", help="eval ids to run, e.g. 1 7 F2 (default: all)")
-    p.add_argument("--farm", choices=sorted(FARMS), default="farm1b")
+    # docs/EVAL_QUESTIONS.md is about Farm 1A/1B; Farm 2 has its own answer key
+    # (farm-evals runs it).
+    p.add_argument("--farm", choices=["farm1a", "farm1b"], default="farm1b")
     p.add_argument("--out", type=Path, default=DEFAULT_OUT)
     p.add_argument("--model", help="Ollama model to use instead of gemma3:4b, e.g. phi4-mini")
     args = p.parse_args(argv)

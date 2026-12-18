@@ -84,7 +84,7 @@ def status_html() -> str:
     checks = [ollama_check, check_model_pulled(pulled)]
     for farm in FARMS.values():
         data_check, ingest_check = farm_checks(farm)
-        # Farm 1B (messy records) is optional: listed once it's been made.
+        # Farm 1B (messy records) and Farm 2 are listed once they've been made.
         if farm.key == DEFAULT_FARM or data_check.ok:
             checks += [data_check, ingest_check]
     chips = "".join(
