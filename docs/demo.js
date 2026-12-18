@@ -101,10 +101,40 @@
     }
   }
 
+  // The season story and "Same question, two ways" pages, over the map:
+  // story.js and compare.js (the app's own scripts) show and hide them.
+  // The comparison goes on the page only when its link is clicked, as the
+  // app asks Gemma then; only the example questions have one recorded, so
+  // other answers lose the link.
+  let comparison = "";
+  let pages = 0;
+  function setPages(record) {
+    slot("pf-story").innerHTML = (record && record.story) || "";
+    const story = slot("pf-story").querySelector(".pf-story");
+    // A new key for every answer, as in the app: a new answer, even the
+    // same question again, starts with its story closed.
+    if (story) story.dataset.key = `${story.dataset.key}-${++pages}`;
+    slot("pf-compare").innerHTML = "";
+    comparison = (record && record.compare) || "";
+    if (!comparison) for (const link of document.querySelectorAll("#pf-answer .pf-compare-link")) link.remove();
+  }
+  // Capturing, so the comparison is there before compare.js handles the click.
+  document.addEventListener(
+    "click",
+    (e) => {
+      const link = e.target.closest ? e.target.closest(".pf-compare-link") : null;
+      if (link && comparison && !slot("pf-compare").querySelector(".pf-compare")) {
+        slot("pf-compare").innerHTML = comparison;
+      }
+    },
+    true,
+  );
+
   function showEmpty() {
     slot("pf-answer").innerHTML = data.empty_answer;
     slot("pf-map").innerHTML = manifest ? manifest.empty_maps[state.farm] : "";
     setFollowups([]);
+    setPages(null);
     details.style.display = "none";
     state.subject = null;
     markUnrecorded();
@@ -128,6 +158,7 @@
     slot("pf-numbers").innerHTML = record.numbers;
     slot("pf-map").innerHTML = record.map;
     setFollowups(record.followups);
+    setPages(record);
     details.style.display = "";
     markUnrecorded();
   }
@@ -147,6 +178,7 @@
     // Like a refusal in the app: the whole farm, nothing picked out.
     slot("pf-map").innerHTML = manifest.empty_maps[state.farm];
     setFollowups([]);
+    setPages(null);
     details.style.display = "none";
     markUnrecorded();
   }
