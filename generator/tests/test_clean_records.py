@@ -1,4 +1,4 @@
-"""--clean (Farm 1 in the web app): the same farm, without the record-keeping
+"""--clean (Farm 1A in the web app): the same farm, without the record-keeping
 defects. Its answer key must match the default (messy) farm exactly -- the
 two farms differ only in what the records say, never in what happened."""
 

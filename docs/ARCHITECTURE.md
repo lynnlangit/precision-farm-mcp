@@ -8,7 +8,7 @@ flowchart TD
     Farmer(("Farmer"))
 
     Farmer -->|"once, interactively,<br/>per new/changed data"| Ingest["farm-ingest"]
-    Farmer -->|"any question, in the browser"| Web["farm-web<br/>local web app for growers<br/>Farm 1 / Farm 2 switch, follow-ups"]
+    Farmer -->|"any question, in the browser"| Web["farm-web<br/>local web app for growers<br/>Farm 1A / Farm 1B switch, follow-ups"]
     Dev(("Developer")) -->|"any question, in the terminal"| CLI["farm-cli"]
 
     Ingest --> Gate["ConfirmationGate<br/>propose → human confirms → persist"]
@@ -81,8 +81,8 @@ sequenceDiagram
     rect rgb(246, 233, 200)
     Note over W,S: When the app opens (once)
     W->>AI: Load Gemma in the background, so the first question doesn't wait for it
-    W->>W: First run only: the setup page instead of the app,<br/>until Farm 1's records are made and loaded
-    W->>S: Start Farm 1's six servers in the background, once its records exist (about 7 s)
+    W->>W: First run only: the setup page instead of the app,<br/>until Farm 1A's records are made and loaded
+    W->>S: Start Farm 1A's six servers in the background, once its records exist (about 7 s)
     S->>S: Load the farm's records into an in-memory DuckDB copy
     Note over S: Servers stay running, so each lookup takes about 0.2 s
     W->>S: Whole-farm map (field-registry field_map)
@@ -90,8 +90,8 @@ sequenceDiagram
     end
 
     rect rgb(232, 240, 228)
-    Note over G,S: Farm 1 / Farm 2 switch (optional)
-    G->>W: Pick Farm 1 (clean records) or Farm 2 (messy records,<br/>listed once its records are onboarded on the setup page)
+    Note over G,S: Farm 1A / Farm 1B switch (optional)
+    G->>W: Pick Farm 1A (clean records) or Farm 1B (messy records,<br/>listed once its records are onboarded on the setup page)
     W->>S: Start that farm's servers, the first time it is picked
     W->>W: Forget the follow-up context (it came from the other farm)
     W->>W: Ask the same question again, so the two farms can be compared
@@ -178,10 +178,10 @@ What each piece is and where it lives. What growers see is in
 | Confirmation at ingest (`ConfirmationGate`, `farm-ingest`) | Built | `core/governance.py`, `host/ingest_cli.py`. Every name, field change and column mapping confirmed once, persisted, versioned |
 | 6 MCP servers | Built | `servers/mcp-*`, sharing `core/server_support.py` (data paths, snapshot, refusals). Read-only tools over `farm_core`; each has at least one question type routed to it (`_INTENT_TO_SERVER` in `host/cli.py`) |
 | Weather, soil and as-applied questions | Built | `core/field_conditions.py`. Nitrogen always in lb N/ac (UAN 32% converted from gal/ac); records, never causes |
-| Weeding robot | Built | `core/ingest_robot_weeding.py`, `core/field_conditions.herbicide_history`, `as-applied.get_herbicide_history`. A simulated robot ("Prairie Hoe") keeps its own log (`robot_weeding/`, hectares and liters on Farm 2); its spot spraying is converted and compared with the sprayer's qt/ac seasons of the same crop. Herbicide quantity only, no cost or yield claims |
+| Weeding robot | Built | `core/ingest_robot_weeding.py`, `core/field_conditions.herbicide_history`, `as-applied.get_herbicide_history`. A simulated robot ("Prairie Hoe") keeps its own log (`robot_weeding/`, hectares and liters on Farm 1B); its spot spraying is converted and compared with the sprayer's qt/ac seasons of the same crop. Herbicide quantity only, no cost or yield claims |
 | Grower web app (`farm-web`) | Built | `web/`. Thin Gradio layer over `farm_host.cli.answer_question`, so it can't drift from the CLI or evals. Local only unless `--lan` |
 | Persistent servers | Built | `host/server_pool.py`. Six servers start once (about 7 s), then about 0.2 s per lookup. Restart the app after regenerating data |
-| Farm switch | Built | `host/farms.py`. Farm 1 = `data/synthetic-clean` (clean), Farm 2 = `data/synthetic` (messy); one server pool per farm via `FARM_DATA_DIR`/`FARM_CONFIRM_STORE` |
+| Farm switch | Built | `host/farms.py`. Farm 1A = `data/synthetic-clean` (clean), Farm 1B = `data/synthetic` (messy); one server pool per farm via `FARM_DATA_DIR`/`FARM_CONFIRM_STORE` |
 | Farm map | Built | `core/field_map.py`, `web/farmmap.py`. Field outlines from the boundary files (bounding boxes, normalized to lon/lat on ingest) tinted by crop, the asked-about field's yield-monitor grid (in a labelled box under the map) and profit by season; inline SVG, no basemap, works offline. Clicking a field or a year asks a question. Fetched after the checks, never shown to the AI |
 | "Watch it get checked" | Built | `web/checking.py`, `web/static/checking.js`. The answer card is built finished (numbers marked with what they point to, records chips, 9 check dots, stamps); the script hides it and reveals it in order, with dotted lines to the map, the season strip and the chips. The blocked sentence is copied in from "How we checked it", never put in the card. Off with reduced motion; the browser tests run with it off, except one that plays it |
 | "Same question, two ways" | Built | `model/unaided.py`, `web/compare.py`. On a click, Gemma gets only the question (no records), and what it writes runs through the narrator's 9 checks (`narrator.failed_checks_for`) against the answer's own payload. Shown in place of the map; logged as an `unaided_answer` entry after the question. Teaching aid only: never part of the answer |

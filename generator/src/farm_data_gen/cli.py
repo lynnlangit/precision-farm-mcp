@@ -1,7 +1,7 @@
 """Single CLI entry point for the synthetic farm data generator.
 
 uv run python -m farm_data_gen.cli --seed 42 --fields 12 --seasons 10 --out data/synthetic
-uv run python -m farm_data_gen.cli --seed 42 --clean --out data/synthetic-clean   # Farm 1
+uv run python -m farm_data_gen.cli --seed 42 --clean --out data/synthetic-clean   # Farm 1A
 """
 
 from __future__ import annotations
@@ -51,7 +51,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         "--clean",
         action="store_true",
         help="Same farm with clean record keeping: no record-keeping defects "
-        "(Farm 1 in the web app; write it to data/synthetic-clean)",
+        "(Farm 1A in the web app; write it to data/synthetic-clean)",
     )
     parser.add_argument(
         "--config",
@@ -131,7 +131,7 @@ def main(argv: list[str] | None = None) -> int:
         # generated-data tree -- only written by the CLI entry point, never
         # by generate() itself (which tests call directly against a tmp_path
         # out_dir and must have no side effect outside it).
-        # The doc's answer key is the messy farm's (Farm 2): its questions
+        # The doc's answer key is the messy farm's (Farm 1B): its questions
         # are about the defects the clean farm doesn't have.
         if not config.clean_records:
             write_text(

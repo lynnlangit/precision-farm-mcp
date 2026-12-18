@@ -136,7 +136,7 @@ def test_each_farm_has_its_own_servers_started_only_when_picked(monkeypatch, tmp
     assert 'data-farm="farm1"' in out[0]
 
     out = ask("Was east 80 a bad field or just a bad year?", None, "farm2")
-    assert made == ["farm1", "farm2"]  # Farm 2 only once someone picks it
+    assert made == ["farm1", "farm2"]  # Farm 1B only once someone picks it
     assert 'data-farm="farm2"' in out[0] and "farm1" not in out[0]
 
     ask("nonsense", None, "farm2")  # every answer, refusals too, names its farm
@@ -148,7 +148,7 @@ def test_farms_point_the_servers_at_their_own_records():
     farm1, farm2 = FARMS["farm1"], FARMS["farm2"]
     assert farm1.data_dir != farm2.data_dir
     assert farm1.confirm_store != farm2.confirm_store
-    assert farm2.data_dir.name == "synthetic"  # the existing data, and its evals, are Farm 2
+    assert farm2.data_dir.name == "synthetic"  # the existing data, and its evals, are Farm 1B
     assert set(farm1.server_env()) == {"FARM_DATA_DIR", "FARM_CONFIRM_STORE"}
 
 
@@ -158,8 +158,8 @@ def test_status_checks_both_farms(monkeypatch):
     monkeypatch.setattr(preflight_cli, "check_synthetic_data", lambda d: _check("data", "clean" not in str(d)))
     monkeypatch.setattr(preflight_cli, "check_confirmed_mappings", lambda d: _check("ingest", True))
     html = web_app.status_html()
-    assert "Farm 1 data generated" in html and "Farm 2 data generated" in html
-    assert "--clean --out data/synthetic-clean" in html  # the fix names Farm 1's command
+    assert "Farm 1A data generated" in html and "Farm 1B data generated" in html
+    assert "--clean --out data/synthetic-clean" in html  # the fix names Farm 1A's command
 
 
 def test_how_it_works_strip_is_gone(tmp_path):
@@ -276,7 +276,7 @@ def test_each_example_type_has_its_own_icon(tmp_path):
 
 
 def test_without_farm_2_the_app_offers_its_walk_through(tmp_path):
-    """Setup only makes Farm 1; Farm 2 stays out of the picker, and a link
+    """Setup only makes Farm 1A; Farm 1B stays out of the picker, and a link
     offers to show how messy records are onboarded."""
     from farm_web.setup import Setup
 
@@ -337,7 +337,7 @@ def test_a_returning_visitor_skips_setup_and_nothing_restarts(tmp_path):
     timer, _launcher_row, picker, messy_link = rest[-4:]
     assert timer.active is False
     assert [k for _, k in picker["choices"]] == ["farm1", "farm2"]
-    assert messy_link["visible"] is False  # Farm 2 is already onboarded
+    assert messy_link["visible"] is False  # Farm 1B is already onboarded
     assert setup.jobs["farm1"].state == "idle" and started == []
 
 
@@ -392,3 +392,10 @@ def test_main_page_offers_the_desktop_icon_until_it_is_current(monkeypatch):
     assert not row["visible"] and not btn["visible"]
     row, note, btn = web_app.main_launcher_view("✓ Added")
     assert row["visible"] and "✓ Added" in note and not btn["visible"]
+
+
+def test_switch_names_the_farm_and_its_records():
+    """Farm 1A and 1B are the same farm recorded two ways, so the switch
+    names the records too."""
+    assert web_app.switch_label(FARMS["farm1"]) == "Farm 1A · clean records"
+    assert web_app.switch_label(FARMS["farm2"]) == "Farm 1B · messy records"

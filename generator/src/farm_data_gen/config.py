@@ -107,7 +107,7 @@ class SimConfig:
 
     random_seed: int = 42
 
-    # Farm 1 in the grower web app: the same farm with clean record keeping.
+    # Farm 1A in the grower web app: the same farm with clean record keeping.
     # Turns off every record-keeping defect (misspelled names, a mistyped
     # seed cost, monitor calibration and GPS dropouts, unit and spreadsheet
     # mess, the injected note, the no-monitor seasons) and keeps the farm's

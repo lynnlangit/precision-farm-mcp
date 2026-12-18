@@ -4,15 +4,15 @@ Both are the same twelve fields over the same ten seasons, from the same
 seed, so every true profit figure is identical. Only the record keeping
 differs:
 
-- Farm 1, clean records: what the farm's files look like when nothing went
+- Farm 1A, clean records: what the farm's files look like when nothing went
   wrong. Every record agrees with every other.
-- Farm 2, messy records: the default data/synthetic/ farm, with the mistakes
+- Farm 1B, messy records: the default data/synthetic/ farm, with the mistakes
   real records have -- a mistyped seed cost, yield monitors out of
   calibration, a GPS dropout, a field name spelled five ways, a cost tab in
   total dollars instead of $/ac, and more (see data/synthetic/README.md).
 
 Asking the same question of both farms shows what the checks are for: on
-Farm 1 they pass quietly; on Farm 2 they catch the problems.
+Farm 1A they pass quietly; on Farm 1B they catch the problems.
 
 A farm is only a data directory plus its confirmed-mappings file; the MCP
 servers read both from FARM_DATA_DIR / FARM_CONFIRM_STORE, so switching farms
@@ -33,7 +33,7 @@ DEFAULT_AUDIT_LOG = DATA_ROOT / "audit.jsonl"
 @dataclasses.dataclass(frozen=True)
 class Farm:
     key: str
-    name: str  # "Farm 1"
+    name: str  # "Farm 1A"
     records: str  # "clean records"
     data_dir: Path
     confirm_store: Path
@@ -54,7 +54,7 @@ class Farm:
 FARMS: dict[str, Farm] = {
     "farm1": Farm(
         key="farm1",
-        name="Farm 1",
+        name="Farm 1A",
         records="clean records",
         data_dir=DATA_ROOT / "synthetic-clean",
         confirm_store=DATA_ROOT / "confirmed_mappings_clean.json",
@@ -69,7 +69,7 @@ FARMS: dict[str, Farm] = {
     ),
     "farm2": Farm(
         key="farm2",
-        name="Farm 2",
+        name="Farm 1B",
         records="messy records",
         data_dir=DATA_ROOT / "synthetic",
         confirm_store=DATA_ROOT / "confirmed_mappings.json",
@@ -81,6 +81,6 @@ FARMS: dict[str, Farm] = {
 DEFAULT_FARM = "farm1"
 
 # The command-line tools (farm-cli, farm-ingest, farm-preflight, farm-metrics)
-# default to Farm 2, the data the eval questions are written against.
+# default to Farm 1B, the data the eval questions are written against.
 DEFAULT_DATA_DIR = FARMS["farm2"].data_dir
 DEFAULT_CONFIRM_STORE = FARMS["farm2"].confirm_store

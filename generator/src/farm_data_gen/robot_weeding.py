@@ -9,8 +9,8 @@ one CSV per season, one row per pass over the field. That is the teaching
 point: a new machine brings a new record that has to be joined with the
 others before "did the robot cut my herbicide use?" can be answered.
 
-On the messy farm (Farm 2) the robot's export is in its maker's own units,
-hectares and liters, the way a closed system often logs; Farm 1's clean
+On the messy farm (Farm 1B) the robot's export is in its maker's own units,
+hectares and liters, the way a closed system often logs; Farm 1A's clean
 records log acres and quarts. Either way the farm history is the same: the
 messy log is just the same passes written in other units.
 """

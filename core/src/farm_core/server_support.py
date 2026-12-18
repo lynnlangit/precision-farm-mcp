@@ -4,7 +4,7 @@ refusal, and the provenance block on every response.
 
 The host starts each server with FARM_DATA_DIR, FARM_CONFIRM_STORE and
 FARM_AUDIT_LOG set for the farm being asked about (farm_host.farms); without
-them a server reads Farm 2 (data/synthetic). Each server is its own process,
+them a server reads Farm 1B (data/synthetic). Each server is its own process,
 so the caches below hold one farm's snapshot per server.
 """
 

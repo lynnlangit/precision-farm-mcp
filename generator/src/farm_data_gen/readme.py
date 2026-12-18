@@ -47,7 +47,7 @@ def render_readme(config: SimConfig, ground_truth: dict) -> str:
         f"- Root fields: {config.num_fields}",
         f"- Seasons: {seasons[0]}-{seasons[-1]} ({len(seasons)} seasons)",
         f"- Generator version: {ground_truth['generator']['version']}",
-        f"- Records: {'clean (Farm 1 in the web app)' if config.clean_records else 'messy (Farm 2 in the web app)'}",
+        f"- Records: {'clean (Farm 1A in the web app)' if config.clean_records else 'messy (Farm 1B in the web app)'}",
         "",
         "Regenerate identically with:",
         "",

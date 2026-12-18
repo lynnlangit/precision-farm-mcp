@@ -20,7 +20,7 @@ from farm_core.pipeline import build_farm_snapshot
 
 from .farms import DEFAULT_AUDIT_LOG, DEFAULT_CONFIRM_STORE, DEFAULT_DATA_DIR, FARMS
 
-# The two example farms the generator writes (Farm 2 messy, Farm 1 clean):
+# The two example farms the generator writes (Farm 1B messy, Farm 1A clean):
 # the only places --auto-approve-synthetic-only will run.
 SYNTHETIC_DATA_DIRS = (DEFAULT_DATA_DIR, FARMS["farm1"].data_dir)
 

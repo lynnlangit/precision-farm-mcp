@@ -96,7 +96,7 @@ def test_questions_group_by_session_id_and_older_entries_by_time(tmp_path):
     assert [s.labelled for s in sessions] == [False, False, True]
     assert sessions[-1].key == "web-a"
     assert [q.outcome for q in sessions[-1].questions] == ["shown", "withheld", "refused"]
-    assert sessions[-1].farms == ["Farm 1", "Farm 2"]
+    assert sessions[-1].farms == ["Farm 1A", "Farm 1B"]
     assert "Web app" in sessions[-1].label() and "3 questions" in sessions[-1].label()
     assert "grouped by time" in sessions[0].label()
 

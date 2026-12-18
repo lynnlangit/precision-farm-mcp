@@ -1,5 +1,5 @@
 """The answer key for the 16 evaluation questions in docs/EVAL_QUESTIONS.md
-(plus 5 asked of Farm 1's clean records): for each question, the intent,
+(plus 5 asked of Farm 1A's clean records): for each question, the intent,
 server, tool and arguments it must route to, and the verified figures,
 Therefore line or refusal code its answer must contain.
 
@@ -30,7 +30,7 @@ class Eval:
     contains: tuple[str, ...] = ()  # verified figures that must appear in the answer
     therefore: str | None = None  # expected Therefore line (substring); None = no line
     refusal_code: str | None = None  # expected structured refusal instead of an answer
-    farm: str = "farm2"  # the web app's Farm 2 (messy records) is data/synthetic
+    farm: str = "farm2"  # the web app's Farm 1B (messy records) is data/synthetic
 
     @property
     def id(self) -> str:
@@ -117,9 +117,9 @@ EVALS = [
 ]
 
 
-# The same questions asked of Farm 1 (same fields, clean records): the
+# The same questions asked of Farm 1A (same fields, clean records): the
 # answer key is identical, but every record agrees, so the record checks
-# pass where Farm 2's catch a problem -- the comparison growers see when
+# pass where Farm 1B's catch a problem -- the comparison growers see when
 # they switch farms in the web app.
 FARM1_EVALS = [
     Eval(2, "Was East 80 a bad field or just a bad year?",
@@ -127,7 +127,7 @@ FARM1_EVALS = [
          {"field_name": "East 80"},
          contains=("bad year, not a bad field", "2020", "$68.19/ac"),
          therefore="the loss was isolated to 2020", farm="farm1"),
-    # Farm 1's ledger never misspells N 80, so there is nothing to resolve.
+    # Farm 1A's ledger never misspells N 80, so there is nothing to resolve.
     Eval(6, 'What does "north eighty" refer to in 2017?',
          "resolve_field_name", "field-registry", "resolve_field_name",
          {"raw_name": "north eighty", "season": 2017},
@@ -140,7 +140,7 @@ FARM1_EVALS = [
          "cost_reconciliation", "cost-ledger", "get_cost_reconciliation",
          {"field_name": "Sheyenne Bottom", "season": 2022},
          contains=("is in line with its as-applied records",), farm="farm1"),
-    # Farm 1's robot logs acres and quarts, so there is nothing to convert.
+    # Farm 1A's robot logs acres and quarts, so there is nothing to convert.
     Eval(16, "Did the robot cut my herbicide use on West 120?",
          "herbicide_history", "as-applied", "get_herbicide_history",
          {"field_name": "West 120"},

@@ -10,7 +10,7 @@ on your own laptop. Never a prediction, never a guess, never sent anywhere.
 the app itself, replaying answers recorded from the two example farms, with
 nothing to install. It can't take questions of your own ([how it's made](demo/README.md)).
 
-![The grower web app answering "Was Marginal Eighty a bad field or just a bad year?" for Farm 1: the farm map with Marginal Eighty outlined and its 2025 yield in a labelled box, the green calculated sentence with the records it came from, the real Gemma sentence with its 9 check marks (passed all 9), and the profit-by-season strip (lost money in all 10)](docs/images/farm-web-answer.png)
+![The grower web app answering "Was Marginal Eighty a bad field or just a bad year?" for Farm 1A: the farm map with Marginal Eighty outlined and its 2025 yield in a labelled box, the green calculated sentence with the records it came from, the real Gemma sentence with its 9 check marks (passed all 9), and the profit-by-season strip (lost money in all 10)](docs/images/farm-web-answer.png)
 
 ## Start here
 
@@ -31,8 +31,8 @@ nothing to install. It can't take questions of your own ([how it's made](demo/RE
 | **How we checked it** / **The numbers behind it** | Code | The 9 checks, the exact figures, and **Show the records**: every file, tab and row used, so you can check by hand. |
 | **▶ Watch it check again**, **⇄ What would Gemma say without your records?**, **📊 See (field)'s season story** | Code (the comparison also asks Gemma once more) | Replay the six-second check, see what Gemma guesses with no records (its numbers checked and marked red), or see every season of the field in one picture. |
 
-The web app comes with two made-up North Dakota example farms: **Farm 1**
-has clean records, **Farm 2** has the mistakes real records have, and its
+The web app comes with two made-up North Dakota example farms: **Farm 1A**
+has clean records, **Farm 1B** has the mistakes real records have, and its
 record checks catch them. On both, a small weeding robot (the made-up
 "Prairie Hoe") did West 120's weed control in 2025 and kept its own log, so
 you can ask "Did the robot cut my herbicide use on West 120?" and see a new
@@ -53,7 +53,7 @@ The page does the rest, one button at a time, with a progress bar: install
 the tools (one click, asks first; the only download besides the model), start
 [Ollama](https://ollama.com) (or a link to install it) and download the AI
 model, while the example farm gets ready by itself, offline. Optional afterwards:
-make Farm 2's messy records and answer its questions, to see how real
+make Farm 1B's messy records and answer its questions, to see how real
 records are onboarded. The terminal commands for each step are in
 [docs/DEVELOPER.md](docs/DEVELOPER.md#setup-from-the-terminal).
 

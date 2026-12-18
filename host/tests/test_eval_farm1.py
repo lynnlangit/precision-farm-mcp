@@ -1,15 +1,15 @@
-"""Farm 1 in the grower web app: the same farm as data/synthetic/ (Farm 2),
-generated with --clean, so its records have none of Farm 2's record-keeping
+"""Farm 1A in the grower web app: the same farm as data/synthetic/ (Farm 1B),
+generated with --clean, so its records have none of Farm 1B's record-keeping
 mistakes. Tool level, no model (test_eval_nl.py asks the same questions in
 plain English).
 
 Each test asks a docs/EVAL_QUESTIONS.md question of both farms. Where the
 question is about the farm itself (profit, bad field or bad year, zones) the
 answers are identical; where it is about the records (do they agree, does a
-cost look right, what does a misspelling mean) Farm 1's pass and Farm 2's
+cost look right, what does a misspelling mean) Farm 1A's pass and Farm 1B's
 are caught. That contrast is what growers see when they switch farms.
 
-Needs Farm 1's data and mappings; skipped otherwise:
+Needs Farm 1A's data and mappings; skipped otherwise:
 
     uv run --project generator python -m farm_data_gen.cli --seed 42 --clean --out data/synthetic-clean
     uv run --project host farm-ingest --auto-approve-synthetic-only \\
@@ -27,7 +27,7 @@ FARM1, FARM2 = FARMS["farm1"], FARMS["farm2"]
 
 pytestmark = pytest.mark.skipif(
     not (FARM1.data_dir / "ground_truth.json").is_file() or not FARM1.confirm_store.is_file(),
-    reason="Farm 1 data not generated/ingested (see this file's docstring)",
+    reason="Farm 1A data not generated/ingested (see this file's docstring)",
 )
 
 
@@ -76,7 +76,7 @@ async def test_same_answer_on_both_farms_when_the_question_is_about_the_farm():
 
 async def test_q6_misspelled_name_only_exists_on_the_messy_farm():
     f1, f2 = await _both("field-registry", "resolve_field_name", raw_name="north eighty", season=2017)
-    assert f1["code"] == "not_found"  # Farm 1's ledger always says "N 80"
+    assert f1["code"] == "not_found"  # Farm 1A's ledger always says "N 80"
     assert (f2["canonical_boundary_name"], f2["method"]) == ("N 80", "alias")
 
 
@@ -116,8 +116,8 @@ async def test_q10_lost_lease_is_refused_on_both_farms():
 
 async def test_auto_approved_misspelling_costs_farm2_a_season_of_home_quarter():
     """DEF-ALIASTIE: auto-approving 'Hom Corner' (synthetic setup only) files
-    Home Quarter's 2023 costs under the wrong field, so Farm 2 sees 9 seasons
-    of Home Quarter where Farm 1 sees all 10 -- why a person confirms names."""
+    Home Quarter's 2023 costs under the wrong field, so Farm 1B sees 9 seasons
+    of Home Quarter where Farm 1A sees all 10 -- why a person confirms names."""
     f1, f2 = await _both("report-export", "bad_field_or_bad_year", field_name="Home Quarter")
     assert f1["evidence"]["num_seasons"] == 10
     assert f2["evidence"]["num_seasons"] == 9

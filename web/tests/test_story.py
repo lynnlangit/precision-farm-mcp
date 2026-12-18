@@ -80,10 +80,10 @@ def test_robot_season_gets_a_note_and_a_row():
 
 
 def test_page_has_heading_rows_notes_highlight_and_back():
-    html = story_html(_map(EAST_80), highlight=2020, farm_name="Farm 1", key="7")
+    html = story_html(_map(EAST_80), highlight=2020, farm_name="Farm 1A", key="7")
     assert 'data-key="7"' in html
     assert "East 80: 10 seasons in one picture" in html
-    assert "Farm 1 · 172 acres · corn and soybeans in rotation, 2016 to 2025" in html
+    assert "Farm 1A · 172 acres · corn and soybeans in rotation, 2016 to 2025" in html
     for row in ("Crop", "Profit per acre", "Yield", "Rain", "Nitrogen"):
         assert f">{row}</text>" in html
     assert "not logged before 2022" in html

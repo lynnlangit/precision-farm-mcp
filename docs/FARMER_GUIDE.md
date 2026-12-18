@@ -195,7 +195,7 @@ What the steps do, for reference:
 | Install the tools | Click **Install the tools**. It downloads what Precision Farm needs (everything except Ollama and its model), once, into the Precision Farm folder. About a minute |
 | Start Ollama | Ollama runs the AI model on your laptop. If it isn't installed, the step links to [ollama.com/download](https://ollama.com/download): install it, then click **I've installed Ollama**. If it's installed but not running, **Start Ollama** starts it |
 | Download the AI model | `gemma3:4b`, about 3.3 GB, once, with a progress bar and about how long is left. You can carry on with the next steps while it downloads |
-| Get the example farm ready | Nothing to click: once the tools are installed, it makes Farm 1's example records and starts the tools that look things up in them. No internet needed |
+| Get the example farm ready | Nothing to click: once the tools are installed, it makes Farm 1A's example records and starts the tools that look things up in them. No internet needed |
 
 When it says **Setup complete**, click **Start asking**. Next time, the app
 opens straight onto the question box. If something stops working later
@@ -215,18 +215,18 @@ The two example farms:
 
 | Farm | Records | Folder |
 |---|---|---|
-| **Farm 1** | Clean | `data/synthetic-clean/` |
-| **Farm 2** | Messy, like real ones: misspelled field names, a field split in two, a spreadsheet column that changes meaning one year | `data/synthetic/` |
+| **Farm 1A** | Clean | `data/synthetic-clean/` |
+| **Farm 1B** | Messy, like real ones: misspelled field names, a field split in two, a spreadsheet column that changes meaning one year | `data/synthetic/` |
 
 Both are the same farm with the same true profits; only the record keeping
 differs.
 
-### Optional: see how messy records are onboarded (Farm 2)
+### Optional: see how messy records are onboarded (Farm 1B)
 
-Setup only makes Farm 1. To add Farm 2, click **Optional: See how messy
-records are onboarded** when setup finishes, or **Farm 2 · messy (see how it's
-onboarded)** beside Farm 1 in the app's top bar. It takes about
-two minutes: the page makes Farm 2's records, then asks 14 quick questions
+Setup only makes Farm 1A. To add Farm 1B, click **Optional: See how messy
+records are onboarded** when setup finishes, or **Farm 1B · messy records (see how they're
+onboarded)** beside Farm 1A in the app's top bar. It takes about
+two minutes: the page makes Farm 1B's records, then asks 14 quick questions
 about what it can't be sure of, one at a time. This is the only time the
 tool asks you anything, and it's what loading your own records looks like.
 Each question shows its best guess, for example:
@@ -249,8 +249,8 @@ what's left.
 On your own data, the ⚠ line is the warning sign: the tool can't tell two
 fields apart and needs you to say which.
 
-When the questions are done, **Ask Farm 2's records** opens the app on
-Farm 2. Ask it the same questions as Farm 1: its checks catch the mistakes.
+When the questions are done, **Ask Farm 1B's records** opens the app on
+Farm 1B. Ask it the same questions as Farm 1A: its checks catch the mistakes.
 
 Prefer the terminal? Every step has a command in
 [DEVELOPER.md](DEVELOPER.md#setup-from-the-terminal).
@@ -262,14 +262,14 @@ uv run --project web farm-web
 ```
 
 Or double-click the **Precision Farm** desktop icon. A browser tab opens at
-`http://127.0.0.1:7860` (the first time, on setup: see Step 2). "Prerequisites loaded: 4 of 4" in the footer line at the bottom (6 of 6 with Farm 2)
+`http://127.0.0.1:7860` (the first time, on setup: see Step 2). "Prerequisites loaded: 4 of 4" in the footer line at the bottom (6 of 6 with Farm 1B)
 means Ollama, the model and the farms are ready (click it for the list).
 
-![The web app answering "Was Marginal Eighty a bad field or just a bad year?" for Farm 1, with the farm map, the record chips, the AI sentence with its 9 check marks and the profit-by-season strip](images/farm-web-answer.png)
+![The web app answering "Was Marginal Eighty a bad field or just a bad year?" for Farm 1A, with the farm map, the record chips, the AI sentence with its 9 check marks and the profit-by-season strip](images/farm-web-answer.png)
 
 | To | Do this |
 |---|---|
-| Pick the records | The **Farm 1 · clean / Farm 2 · messy** switch in the top bar. Switching asks the same question again, so you can compare. The first switch to Farm 2 takes a few seconds |
+| Pick the records | The **Farm 1A · clean records / Farm 1B · messy records** switch in the top bar (same farm, same seasons, recorded two ways). Switching asks the same question again, so you can compare. The first switch to Farm 1B takes a few seconds |
 | Ask | Type a question, then **Enter** or **Ask**. A long question stays on one line and scrolls inside the box. The button reads "Looking it up..." and the box locks until the answer arrives, so a question is never sent twice |
 | Use the map | Click a field on the map to ask the same question you just asked, about that field ("What did I put on Coulee Field in 2023?" becomes "What did I put on East 80 in 2023?"). With nothing asked yet, it asks whether the field was a bad field or a bad year. Click a year in the red and green strip to ask the same question about that year |
 | Use an example | Open **Example questions (6 types)**, on the right under the question box, pick a type, tap a question |
@@ -292,15 +292,15 @@ Each answer has labelled parts:
 | **📊 See East 80's season story** | Under an answer about one field. Every season of that field in one picture: crop, profit per acre, yield, the farm's rain and the nitrogen from the as-applied log (plus a weeding robot row on a field the robot worked). The season your answer is about is picked out, and numbered notes point out the worst, driest and best seasons. The notes say what happened, never why. Drawn by code from your records, with no extra lookup. **✕ Back to the map** returns |
 | **The numbers behind it** | The exact figures, and **Where it came from** (one more click): the lookup used and **Show the records**, every file, tab and row behind the answer, so you can check it by hand ([how](YOUR_RECORDS.md#show-the-records-behind-an-answer)) |
 
-![West 120's season story on Farm 1: ten seasons of crop, profit per acre, yield, rain, nitrogen and the 2025 weeding robot, with 2025 picked out and four numbered notes](images/farm-web-story.png)
+![West 120's season story on Farm 1A: ten seasons of crop, profit per acre, yield, rain, nitrogen and the 2025 weeding robot, with 2025 picked out and four numbered notes](images/farm-web-story.png)
 
-![East 80 on Farm 1: the calculated sentence, the AI sentence withheld, and How we checked it opened by itself, showing what the AI wrote struck out and the one check it failed, with the 8 passed checks folded](images/farm-web-checks.png)
+![East 80 on Farm 1A: the calculated sentence, the AI sentence withheld, and How we checked it opened by itself, showing what the AI wrote struck out and the one check it failed, with the 8 passed checks folded](images/farm-web-checks.png)
 
 **Two questions worth trying:**
 
 | Question | What it shows |
 |---|---|
-| "Does the seed cost on Sheyenne Bottom in 2022 look right?" on Farm 1, then Farm 2 | Farm 1 says the costs are in line; Farm 2 catches the mistyped seed cost |
+| "Does the seed cost on Sheyenne Bottom in 2022 look right?" on Farm 1A, then Farm 1B | Farm 1A says the costs are in line; Farm 1B catches the mistyped seed cost |
 | Example questions → **Bad field or bad year?** → "Was East 80 a bad field or just a bad year?" | The AI often adds that 2020's loss was due to unusual weather. Your records show 2020 was a bad year, not why, so that sentence is withheld (what the AI writes can vary by computer) |
 
 [EVAL_QUESTIONS.md](EVAL_QUESTIONS.md) lists sixteen questions, each with
@@ -331,7 +331,7 @@ layout as the example data, and reformatting them is the fiddliest part. If
 you know a tech-savvy friend, agronomist or ag-tech consultant, ask for a
 hand the first time.
 
-1. Put your files in `data/synthetic/`, in place of Farm 2's. Every file
+1. Put your files in `data/synthetic/`, in place of Farm 1B's. Every file
    name and column heading you need is in
    **[YOUR_RECORDS.md](YOUR_RECORDS.md#the-files-you-need-for-your-own-farm)**.
    Headings must match exactly; when one is unclear, open the same file in
@@ -340,7 +340,7 @@ hand the first time.
    `data/audit.jsonl` (your confirmations and the question log). Both are
    recreated.
 3. Start the app (or restart it): `uv run --project web farm-web`, then
-   click **Farm 2 · messy (see how it's onboarded)** in the top bar. It asks about
+   click **Farm 1B · messy records (see how they're onboarded)** in the top bar. It asks about
    your field names and columns, once. Then ask away. (In the terminal,
    `uv run --project host farm-ingest` asks the same questions.)
 
@@ -351,7 +351,7 @@ When you add a new season later, it only asks about what's new.
 | What you see | What to do |
 |---|---|
 | The browser tab didn't open, or can't connect | Check the terminal running `farm-web` is still open, then go to `http://127.0.0.1:7860` yourself. If another program uses that port, add `--port 7861` |
-| A "confirmation_required" refusal | Some of the records' questions haven't been answered, or the data changed since. Restart `farm-web` and open the Farm 2 walk-through: it asks what's left |
+| A "confirmation_required" refusal | Some of the records' questions haven't been answered, or the data changed since. Restart `farm-web` and open the Farm 1B walk-through: it asks what's left |
 | A plain refusal instead of an answer | By design: the tool refuses rather than guesses (an unknown field name, a season outside your records, a prediction or recommendation). Check the field name and season match your data, or rephrase |
 | "Couldn't reach the local model" | A setup problem, not your question: Ollama isn't running or the model isn't pulled. Reload the page: setup shows what's missing |
 | A whole season missing, or numbers that don't add up | Compare your file names and column headings with `data/synthetic-clean/`; a misnamed file or column is the usual cause |

@@ -8,7 +8,7 @@ first question, then the follow-up with the first answer's context.
 
 Needs Ollama with gemma3:4b. From the repo root:
 
-    uv run --project host python scripts/run_evals.py              # all, Farm 2
+    uv run --project host python scripts/run_evals.py              # all, Farm 1B
     uv run --project host python scripts/run_evals.py 1 7 F2       # just these
     uv run --project host python scripts/run_evals.py --farm farm1 # clean records
     uv run --project host python scripts/run_evals.py --model phi4-mini
