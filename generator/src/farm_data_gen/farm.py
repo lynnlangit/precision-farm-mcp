@@ -27,7 +27,7 @@ class FarmModel:
     weather_by_season: dict[int, weather_mod.SeasonWeather]
     records: dict[tuple[str, int], FieldSeasonEconomics]
     weathershortfall: dict
-    mgmtshortfall: dict
+    mgmtshortfall: dict | None
 
     def seasons(self) -> list[int]:
         return self.config.seasons
@@ -61,9 +61,11 @@ def build_farm(config: SimConfig) -> FarmModel:
     )
 
     mgmtshortfall = select_mgmtshortfall(identity, config)
-    management_multiplier_overrides = {
-        (mgmtshortfall["field_id"], mgmtshortfall["season"]): config.mgmtshortfall_multiplier
-    }
+    management_multiplier_overrides = (
+        {(mgmtshortfall["field_id"], mgmtshortfall["season"]): config.mgmtshortfall_multiplier}
+        if mgmtshortfall
+        else {}
+    )
 
     records = compute_farm_economics(
         identity,

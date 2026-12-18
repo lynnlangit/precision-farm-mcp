@@ -60,6 +60,10 @@ CREATE TABLE IF NOT EXISTS unit_prices (
     fuel_price_per_gal DOUBLE NOT NULL,
     source_file VARCHAR NOT NULL
 );
+-- Small-grain seed prices: only a farm that grows them (Farm 2) has them.
+-- Added after the table first shipped, so a database made before keeps working.
+ALTER TABLE unit_prices ADD COLUMN IF NOT EXISTS seed_wheat_price_per_unit DOUBLE;
+ALTER TABLE unit_prices ADD COLUMN IF NOT EXISTS seed_canola_price_per_unit DOUBLE;
 
 CREATE TABLE IF NOT EXISTS yield_monitor_points (
     field_name VARCHAR NOT NULL,

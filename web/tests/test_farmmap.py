@@ -135,3 +135,11 @@ def test_the_answer_heading_names_the_crop_once():
     assert answer_heading_html(_map()) == "" and answer_heading_html(None) == ""
     # The map's field label is name and acres; the crop is its tint.
     assert "Marginal Eighty · 166 ac · soybean" not in map_card_html(_map(_selected()))
+
+
+def test_farm_2_crops_have_their_own_tints():
+    fields = [_box("Souris Bottom", -101.05, 48.27, crop="wheat"),
+              _box("Coteau Hill", -101.03, 48.27, crop="canola")]
+    html = map_card_html({"season": 2025, "fields": fields, "selected": None})
+    assert "pf-map-box pf-crop-wheat" in html and "pf-map-box pf-crop-canola" in html
+    assert "Spring wheat · 1 field" in html and "Canola · 1 field" in html

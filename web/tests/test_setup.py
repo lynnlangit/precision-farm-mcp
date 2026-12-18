@@ -408,3 +408,16 @@ def test_the_download_step_shows_time_left(monkeypatch):
     # 4 MB/s with 3.2 GB to go: about 13 minutes (the clock also ticks for other reads)
     assert re.search(r"about 1[2-4] minutes left", by_key(setup)["model"].detail)
     gate.set()
+
+
+def test_johnson_farm_is_made_quietly_after_the_example_farm():
+    env = FakeEnv(ollama="running")
+    started: list[str] = []
+    setup = Setup(env, start_farm=started.append)
+    setup.start_example_farm()
+    wait_for(lambda: setup.johnson_ready())
+    # Made and loaded in the background: no step on the page, no click,
+    # and its tools start only when a grower picks Farm 2.
+    assert "johnson" in env.data and "johnson" not in started
+    assert "johnson" not in by_key(setup)
+    assert not setup.busy

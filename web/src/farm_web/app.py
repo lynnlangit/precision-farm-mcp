@@ -26,7 +26,7 @@ import gradio as gr  # noqa: E402
 
 from farm_core.audit import AuditLog  # noqa: E402
 from farm_host.cli import DEFAULT_AUDIT_LOG, AnswerResult, answer_question, fetch_field_map  # noqa: E402
-from farm_host.examples import EXAMPLES, EXAMPLES_LABEL  # noqa: E402 -- shared with the "What can I ask?" answer
+from farm_host.examples import EXAMPLES, EXAMPLES_LABEL, JOHNSON_EXAMPLES  # noqa: E402 -- shared with the "What can I ask?" answer
 from farm_host.farms import DEFAULT_FARM, FARMS  # noqa: E402
 from farm_host.followups import MAX_SUGGESTIONS, next_context, suggest_followups  # noqa: E402
 from farm_host.server_pool import ServerPool  # noqa: E402
@@ -541,10 +541,11 @@ def build_app(
             ]
 
         def app_extras(farm: str | None = None) -> list:
-            """The farm picker (Farm 1B only once it's onboarded) and the
-            link to its walk-through (only until then)."""
+            """The farm picker (Farm 1B only once it's onboarded, Farm 2 once
+            it's made) and the link to Farm 1B's walk-through (until then)."""
             messy_ready = setup.messy_ready()
-            choices = [(switch_label(f), f.key) for f in FARMS.values() if f.key != "farm1b" or messy_ready]
+            ready = {"farm1b": messy_ready, "johnson": setup.johnson_ready()}
+            choices = [(switch_label(f), f.key) for f in FARMS.values() if ready.get(f.key, True)]
             value = farm if farm in [k for _, k in choices] else DEFAULT_FARM
             return [
                 gr.update(choices=choices, value=value),
@@ -692,18 +693,24 @@ def _build_main(app: gr.Blocks, ask, pools: FarmPools, empty: AnswerView) -> tup
     map_go = gr.Button("Ask from map", elem_id="pf-map-go", elem_classes="pf-hidden")
     example_buttons: list[tuple[gr.Button, str]] = []
     # One folded line holds the question types; each type folds again
-    # over its questions.
-    with gr.Accordion(EXAMPLES_LABEL, open=False, elem_classes="pf-example-types"):
-        for heading, qs in EXAMPLES:
-            with gr.Accordion(
-                f"{heading} ({len(qs)})",
-                open=False,
-                elem_classes=["pf-example-group", example_group_class(heading)],
-            ):
-                with gr.Column(elem_classes="pf-examples-group"):
-                    for q in qs:
-                        b = gr.Button(q, size="sm", elem_classes="pf-example")
-                        example_buttons.append((b, q))
+    # over its questions. Farm 2 (Johnson Farm) has its own fields, so its
+    # own examples: one set shows at a time, for the farm picked.
+    example_sets = {}
+    for set_key, examples in (("farm1", EXAMPLES), ("johnson", JOHNSON_EXAMPLES)):
+        with gr.Accordion(
+            EXAMPLES_LABEL, open=False, visible=set_key == "farm1",
+            elem_classes=["pf-example-types", f"pf-examples-{set_key}"],
+        ) as example_sets[set_key]:
+            for heading, qs in examples:
+                with gr.Accordion(
+                    f"{heading} ({len(qs)})",
+                    open=False,
+                    elem_classes=["pf-example-group", example_group_class(heading)],
+                ):
+                    with gr.Column(elem_classes="pf-examples-group"):
+                        for q in qs:
+                            b = gr.Button(q, size="sm", elem_classes="pf-example")
+                            example_buttons.append((b, q))
     # "Same question, two ways": shown over the map and the answer while it
     # holds a comparison (see compare.COMPARE_JS); the answer card's link
     # presses the hidden button.
@@ -851,6 +858,15 @@ def _build_main(app: gr.Blocks, ask, pools: FarmPools, empty: AnswerView) -> tup
         # context: it described an answer from the other farm's records.
         pools.warm(_farm_key(farm_key))
         return None, None
+
+    def show_examples(farm_key: str):
+        johnson = _farm_key(farm_key) == "johnson"
+        return gr.update(visible=not johnson), gr.update(visible=johnson)
+
+    farm_picker.change(
+        show_examples, inputs=farm_picker,
+        outputs=[example_sets["farm1"], example_sets["johnson"]], queue=False,
+    )
 
     # Then ask the same question again, so the two farms' answers can be
     # compared directly; with an empty box, just reset the panels.

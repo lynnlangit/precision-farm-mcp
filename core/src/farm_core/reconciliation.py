@@ -19,6 +19,14 @@ COVERAGE_EDGE_DENSITY_RATIO = 0.35  # edge bin flagged if under this fraction of
 UAN32_LB_N_PER_GAL = 3.5392  # must match generator/src/farm_data_gen/as_applied.py
 SEEDS_PER_UNIT_CORN = 80_000  # must match generator/src/farm_data_gen/config.py
 SEEDS_PER_UNIT_SOYBEAN = 140_000
+SEEDS_PER_UNIT_WHEAT = 850_000  # one bushel of seed wheat (Farm 2)
+SEEDS_PER_UNIT_CANOLA = 100_000  # one pound of canola seed (Farm 2)
+_SEEDS_PER_UNIT = {
+    "corn": SEEDS_PER_UNIT_CORN,
+    "soybean": SEEDS_PER_UNIT_SOYBEAN,
+    "wheat": SEEDS_PER_UNIT_WHEAT,
+    "canola": SEEDS_PER_UNIT_CANOLA,
+}
 OUTLIER_THRESHOLD_PCT = 0.25
 
 
@@ -163,12 +171,9 @@ class CostReconciliation:
 
 
 def _seed_cost_per_ac(rate_kseeds_ac: float, crop: str, unit_prices_row: dict) -> float:
-    if crop == "corn":
-        return (rate_kseeds_ac * 1000 / SEEDS_PER_UNIT_CORN) * unit_prices_row[
-            "seed_corn_price_per_unit"
-        ]
-    return (rate_kseeds_ac * 1000 / SEEDS_PER_UNIT_SOYBEAN) * unit_prices_row[
-        "seed_soybean_price_per_unit"
+    crop = crop if crop in _SEEDS_PER_UNIT else "soybean"
+    return (rate_kseeds_ac * 1000 / _SEEDS_PER_UNIT[crop]) * unit_prices_row[
+        f"seed_{crop}_price_per_unit"
     ]
 
 
@@ -196,10 +201,13 @@ def reconcile_cost_ledger_vs_as_applied(
             "n_price_per_lb": r[3],
             "p_price_per_lb": r[4],
             "k_price_per_lb": r[5],
+            "seed_wheat_price_per_unit": r[6],
+            "seed_canola_price_per_unit": r[7],
         }
         for r in con.execute(
             "SELECT season, seed_corn_price_per_unit, seed_soybean_price_per_unit, "
-            "n_price_per_lb, p_price_per_lb, k_price_per_lb FROM unit_prices"
+            "n_price_per_lb, p_price_per_lb, k_price_per_lb, "
+            "seed_wheat_price_per_unit, seed_canola_price_per_unit FROM unit_prices"
         ).fetchall()
     }
 

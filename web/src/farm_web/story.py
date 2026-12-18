@@ -34,10 +34,10 @@ RAIN_INK = "#2f5d8a"
 NITROGEN = "#6b5a4a"
 HIGHLIGHT = "#fbefd6"
 HIGHLIGHT_INK = "#8a5a12"
-CROP_FILL = {"corn": "#f0dc96", "soybean": "#d3e0b4"}
-CROP_DOT = {"corn": "#d9a441", "soybean": "#5e7d3a"}
-CROP_WORD = {"corn": "Corn", "soybean": "Soy"}
-CROP_PLURAL = {"corn": "corn", "soybean": "soybeans"}
+CROP_FILL = {"corn": "#f0dc96", "soybean": "#d3e0b4", "wheat": "#e4caa2", "canola": "#f5ea78"}
+CROP_DOT = {"corn": "#d9a441", "soybean": "#5e7d3a", "wheat": "#a9824c", "canola": "#b8a400"}
+CROP_WORD = {"corn": "Corn", "soybean": "Soy", "wheat": "Wheat", "canola": "Canola"}
+CROP_PLURAL = {"corn": "corn", "soybean": "soybeans", "wheat": "spring wheat", "canola": "canola"}
 
 # Rain within this share of the farm's average season counts as normal.
 NORMAL_RAIN = 0.15
@@ -63,6 +63,10 @@ def _crop_summary(seasons: list[dict]) -> str:
         return f"{CROP_PLURAL.get(kinds[0], kinds[0])} every season"
     if set(kinds) == {"corn", "soybean"} and all(a != b for a, b in zip(crops, crops[1:])):
         return "corn and soybeans in rotation"
+    if set(kinds) == {"wheat", "canola", "soybean"} and all(
+        a != b for a, b in zip(crops, crops[1:])
+    ):
+        return "spring wheat, canola and soybeans in rotation"
     return " and ".join(CROP_PLURAL.get(k, k) for k in kinds)
 
 

@@ -116,6 +116,55 @@ class SimConfig:
     # name, so all other numbers match the default (messy) farm exactly.
     clean_records: bool = False
 
+    # ---- Farm profile -------------------------------------------------
+    # Everything below defaults to Farm 1 (Farm 1A / Farm 1B in the web
+    # app). Farm 2, Johnson Farm, is a different farm built from the same
+    # machinery: see profiles.py. None / empty means "Farm 1's".
+    farm_key: str = "farm1"
+    farm_name: str = ""  # shown in the data README; "" = Farm 1A / Farm 1B
+    # Fixed roster (field_id, name, role). None = Farm 1's roster in
+    # field_identity.py. A custom roster skips the 10-field minimum: it
+    # only hosts the roles it lists.
+    roster: tuple[tuple[str, str, str], ...] | None = None
+    # Acreage pinned for some fields (a "Half" is about a half section),
+    # applied after the random draws so no other draw moves.
+    fixed_acres: tuple[tuple[str, float], ...] = ()
+    # Crops in rotation order. A field's crop in a season is
+    # rotation[(season_index + rotation_phase) % len(rotation)].
+    crop_rotation: tuple[str, ...] = ("corn", "soybean")
+    badzone_field_id: str = "root_12"
+    has_robot: bool = True
+    has_mgmtshortfall: bool = True
+    precip_scale: float = 1.0  # < 1 for a drier place than Farm 1
+    grid_spacing_m: float = 1400.0  # distance between field centres on the map
+
+    # Small grains (Farm 2). Yield in bu/ac, price in $/bu, cost in $/ac.
+    wheat_yield_bu_ac_range: tuple[float, float] = (42.0, 65.0)
+    canola_yield_bu_ac_range: tuple[float, float] = (32.0, 50.0)
+    wheat_price_bu_range: tuple[float, float] = (5.00, 9.00)
+    canola_price_bu_range: tuple[float, float] = (8.50, 15.00)
+    wheat_cost_ac_range: tuple[float, float] = (200.0, 270.0)
+    canola_cost_ac_range: tuple[float, float] = (240.0, 320.0)
+    n_rate_lb_ac_wheat_range: tuple[float, float] = (90.0, 140.0)
+    n_rate_lb_ac_canola_range: tuple[float, float] = (100.0, 140.0)
+    seed_price_wheat_per_unit_range: tuple[float, float] = (12.0, 20.0)  # $/bu of seed (850k seeds)
+    seed_price_canola_per_unit_range: tuple[float, float] = (10.0, 14.0)  # $/lb of seed (100k seeds)
+    monitor_moisture_pct_wheat_range: tuple[float, float] = (11.0, 16.0)
+    monitor_moisture_pct_canola_range: tuple[float, float] = (7.0, 12.0)
+
+    def crop_range(self, crop: str, what: str) -> tuple[float, float]:
+        """config.<crop>_<what>_range, e.g. crop_range("wheat", "yield")."""
+        prefix = {"soybean": "soy" if what == "seed_price" else "soybean"}.get(crop, crop)
+        names = {
+            "yield": f"{prefix}_yield_bu_ac_range",
+            "price": f"{prefix}_price_bu_range",
+            "cost": f"{prefix}_cost_ac_range",
+            "n_rate": f"n_rate_lb_ac_{crop}_range",
+            "seed_price": f"seed_price_{prefix}_per_unit_range",
+            "moisture": f"monitor_moisture_pct_{crop}_range",
+        }
+        return getattr(self, names[what])
+
     def with_overrides(self, **overrides: object) -> "SimConfig":
         return dataclasses.replace(self, **overrides)
 

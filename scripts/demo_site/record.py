@@ -40,7 +40,7 @@ from pathlib import Path
 
 from farm_core.audit import AuditLog
 from farm_host.cli import answer_question, fetch_field_map
-from farm_host.examples import EXAMPLES
+from farm_host.examples import all_example_questions
 from farm_host.farms import FARMS, REPO_ROOT
 from farm_host.followups import next_context, suggest_followups
 from farm_host.server_pool import ServerPool
@@ -165,14 +165,14 @@ class Recorder:
 
 def example_questions() -> set[str]:
     """The questions whose answers also get "Same question, two ways"."""
-    return {q for _, qs in EXAMPLES for q in qs}
+    return set(all_example_questions())
 
 
 def roots() -> list[tuple[str, str]]:
     """The questions the page offers before any answer: the example
-    questions and "What can I ask?", each on both farms (switching farms
-    asks the same question again)."""
-    questions = [q for _, qs in EXAMPLES for q in qs] + [CAPABILITY_QUESTION]
+    questions (every farm's) and "What can I ask?", each on every farm
+    (switching farms asks the same question again)."""
+    questions = all_example_questions() + [CAPABILITY_QUESTION]
     return [(farm, q) for q in questions for farm in FARMS]
 
 

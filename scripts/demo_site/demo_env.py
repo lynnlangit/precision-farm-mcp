@@ -26,6 +26,7 @@ DATA = BUILD / "data"
 _FARMS = {
     "farm1a": ("synthetic-clean", ["--clean"]),
     "farm1b": ("synthetic", []),
+    "johnson": ("johnson", ["--farm", "johnson"]),
 }
 
 
@@ -70,7 +71,7 @@ def sync_tools() -> None:
 
 
 def prepare_farms(fresh: bool = False) -> None:
-    """Generate and auto-approve both farms under demo/.build/data, unless
+    """Generate and auto-approve every farm under demo/.build/data, unless
     they're already there."""
     if fresh and DATA.exists():
         shutil.rmtree(DATA)

@@ -35,8 +35,9 @@ def _meters_per_degree_lon(lat: float) -> float:
 
 def _grid_center(slot_index: int, config: SimConfig) -> tuple[float, float]:
     row, col = divmod(slot_index, _GRID_COLS)
-    dx_m = col * _GRID_SPACING_M
-    dy_m = row * _GRID_SPACING_M
+    spacing = config.grid_spacing_m if config.grid_spacing_m else _GRID_SPACING_M
+    dx_m = col * spacing
+    dy_m = row * spacing
     lat = config.base_lat + dy_m / _METERS_PER_DEGREE_LAT
     lon = config.base_lon + dx_m / _meters_per_degree_lon(config.base_lat)
     return lat, lon

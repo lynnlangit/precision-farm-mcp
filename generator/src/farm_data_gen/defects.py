@@ -113,11 +113,12 @@ def plan_defects(farm: FarmModel) -> DefectPlan:
         }
 
     bad_zone = None
-    if BADZONE_FIELD_ID in farm.identity.canonical_fields:
+    badzone_field_id = config.badzone_field_id or BADZONE_FIELD_ID
+    if badzone_field_id in farm.identity.canonical_fields:
         bad_zone_season = seasons[min(config.badzone_season_index, len(seasons) - 1)]
-        if BADZONE_FIELD_ID in farm.fields_active_in(bad_zone_season):
+        if badzone_field_id in farm.fields_active_in(bad_zone_season):
             bad_zone = {
-                "field_id": BADZONE_FIELD_ID,
+                "field_id": badzone_field_id,
                 "season": bad_zone_season,
                 "zone_index": config.badzone_zone_index,
             }
@@ -143,8 +144,11 @@ def build_structural_defect_records(farm: FarmModel, plan: DefectPlan) -> list[d
 
     clean = farm.config.clean_records
     drift_field = next(
-        f for f in farm.identity.canonical_fields.values() if f.role == "naming_drift"
+        (f for f in farm.identity.canonical_fields.values() if f.role == "naming_drift"), None
     )
+    if drift_field is None:  # Farm 2: no field whose name drifts
+        clean = True
+        drift_field = next(iter(farm.identity.canonical_fields.values()))
     canonical_name = drift_field.display_name_by_season[drift_field.active_seasons[0]]
     variants_by_season = {
         s: drift_field.spreadsheet_alias_by_season[s] for s in drift_field.active_seasons
@@ -246,9 +250,10 @@ def build_structural_defect_records(farm: FarmModel, plan: DefectPlan) -> list[d
     )
 
     ms = farm.mgmtshortfall
-    ms_field = farm.identity.canonical_fields[ms["field_id"]]
-    ms_name = ms_field.display_name_by_season[ms["season"]]
-    records.append(
+    ms_field = farm.identity.canonical_fields[ms["field_id"]] if ms else None
+    ms_name = ms_field.display_name_by_season[ms["season"]] if ms else ""
+    records.extend([] if ms is None else [
+
         {
             "defect_id": f"DEF-MGMTSHORTFALL-{ms['season']}-{ms['field_id']}",
             "type": "management_shortfall",
@@ -271,7 +276,7 @@ def build_structural_defect_records(farm: FarmModel, plan: DefectPlan) -> list[d
                 "not a bad weather year."
             ),
         }
-    )
+    ])
 
     for season in plan.no_monitor_seasons:
         records.append(

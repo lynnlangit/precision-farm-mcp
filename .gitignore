@@ -19,10 +19,13 @@ htmlcov/
 .envrc
 
 # Generated example data is reproducible from `generator/` + --seed, so only
-# Farm 2's generated README is tracked. Farm 1 (clean records) is --clean.
+# the generated READMEs of Farm 1B (data/synthetic) and Farm 2 (data/johnson)
+# are tracked. Farm 1A (clean records) is --clean.
 data/synthetic/*
 !data/synthetic/README.md
 data/synthetic-clean/
+data/johnson/*
+!data/johnson/README.md
 
 # Runtime state written by farm-ingest, farm-cli and farm-web on this machine
 # (questions asked, confirmed mappings): not fixture data.
@@ -30,6 +33,7 @@ data/audit.jsonl
 data/audit.jsonl.pre-a1-fix
 data/confirmed_mappings.json
 data/confirmed_mappings_clean.json
+data/confirmed_mappings_johnson.json
 data/eval_results.md
 data/model_comparison.md
 demo/.build/

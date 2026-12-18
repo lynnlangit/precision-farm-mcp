@@ -5,7 +5,7 @@ Ollama) are farm-evals itself; see docs/MODELS.md."""
 from __future__ import annotations
 
 from farm_host.cli import AnswerResult
-from farm_host.eval_key import EVALS, FARM1_EVALS, grade
+from farm_host.eval_key import EVALS, FARM1_EVALS, JOHNSON_EVALS, grade
 from farm_host.evals_cli import Run, _with_tag, report
 
 EV2 = next(e for e in EVALS if e.number == 2)
@@ -28,10 +28,11 @@ GOOD_TEXT = (
 )
 
 
-def test_answer_key_has_16_plus_5_questions():
+def test_answer_key_has_16_plus_5_plus_12_questions():
     assert len(EVALS) == 16
     assert len(FARM1_EVALS) == 5
-    assert len({e.id for e in EVALS + FARM1_EVALS}) == 21
+    assert len(JOHNSON_EVALS) == 12
+    assert len({e.id for e in EVALS + FARM1_EVALS + JOHNSON_EVALS}) == 33
 
 
 def test_grade_passes_a_matching_answer():

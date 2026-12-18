@@ -19,7 +19,7 @@ import io
 from . import rng as rng_mod
 from .farm import FarmModel
 
-STANDARD_MOISTURE = {"corn": 15.5, "soybean": 13.0}
+STANDARD_MOISTURE = {"corn": 15.5, "soybean": 13.0, "wheat": 13.5, "canola": 10.0}
 LOAD_CAPACITY_BU_RANGE = (850.0, 1050.0)
 ELEVATOR_NAME = "Prairie Junction Farmers Co-op"
 
@@ -42,6 +42,9 @@ def _harvest_date(rng, season: int, crop: str, load_index: int) -> str:
     if crop == "corn":
         start = datetime.date(season, 10, 1)
         span = 35
+    elif crop in ("wheat", "canola"):  # small grains come off in August
+        start = datetime.date(season, 8, 10)
+        span = 25
     else:
         start = datetime.date(season, 9, 15)
         span = 25
@@ -77,11 +80,7 @@ def build_scale_tickets_by_season(farm: FarmModel) -> dict[int, str]:
 
             moisture_r = rng_mod.derive_rng(config.random_seed, field_id, "load_moisture", season)
             date_r = rng_mod.derive_rng(config.random_seed, field_id, "load_dates", season)
-            moist_lo, moist_hi = (
-                config.monitor_moisture_pct_corn_range
-                if record.crop == "corn"
-                else config.monitor_moisture_pct_soybean_range
-            )
+            moist_lo, moist_hi = config.crop_range(record.crop, "moisture")
 
             moistures = [float(moisture_r.uniform(moist_lo, moist_hi)) for _ in net_loads]
             # Round every load, then let the last one absorb the rounding

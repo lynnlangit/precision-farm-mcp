@@ -29,7 +29,7 @@ import pytest
 
 from farm_core.audit import AuditLog
 from farm_host.cli import answer_question
-from farm_host.eval_key import EVALS, FARM1_EVALS, Eval, _norm, grade
+from farm_host.eval_key import EVALS, FARM1_EVALS, JOHNSON_EVALS, Eval, _norm, grade
 from farm_host.farms import FARMS
 from farm_host.preflight_cli import REQUIRED_MODEL, check_model_pulled, check_ollama_running
 
@@ -49,12 +49,12 @@ if not _READY:
     pytestmark = [pytest.mark.eval_nl, pytest.mark.skip(reason=f"needs Ollama + {REQUIRED_MODEL}: {_WHY}")]
 
 
-@pytest.mark.parametrize("ev", EVALS + FARM1_EVALS, ids=lambda e: e.id)
+@pytest.mark.parametrize("ev", EVALS + FARM1_EVALS + JOHNSON_EVALS, ids=lambda e: e.id)
 async def test_eval_question_end_to_end(ev: Eval, tmp_path):
     audit_path = tmp_path / "audit.jsonl"
     audit_log = AuditLog(audit_path)
     env = {"FARM_AUDIT_LOG": str(audit_path), **FARMS[ev.farm].server_env()}
-    result = await answer_question(ev.question, audit_log, env_overrides=env)
+    result = await answer_question(ev.question, audit_log, env_overrides=env, farm=ev.farm)
     events = AuditLog(audit_path).entries()
     by_event = {e["event"]: e for e in events}
 

@@ -1,5 +1,5 @@
 """The answer key for the 16 evaluation questions in docs/EVAL_QUESTIONS.md
-(plus 5 asked of Farm 1A's clean records): for each question, the intent,
+(plus 5 asked of Farm 1A's clean records and 12 of Farm 2, Johnson Farm): for each question, the intent,
 server, tool and arguments it must route to, and the verified figures,
 Therefore line or refusal code its answer must contain.
 
@@ -148,6 +148,74 @@ FARM1_EVALS = [
                    "2.18 qt/ac (80%) less"), farm="farm1a"),
 ]
 
+
+
+# Farm 2, Johnson Farm: a different farm (its own fields, crops and years,
+# clean records), asked its own example questions. Different fields and
+# different numbers from Farm 1's answer key -- and a Farm 1 field name is
+# refused, because it isn't in these records.
+def _j(number, question, intent, server, tool, args, **kw) -> Eval:
+    return Eval(number, question, intent, server, tool, args, farm="johnson", **kw)
+
+
+JOHNSON_EVALS = [
+    _j(1, "Was Tree Claim a bad field or just a bad year?",
+       "bad_field_or_bad_year", "report-export", "bad_field_or_bad_year",
+       {"field_name": "Tree Claim"},
+       contains=("bad year, not a bad field", "2021", "$102.45/ac"),
+       therefore="the loss was isolated to 2021"),
+    _j(2, "Was Pothole Half a bad field or just a bad year?",
+       "bad_field_or_bad_year", "report-export", "bad_field_or_bad_year",
+       {"field_name": "Pothole Half"},
+       contains=("bad field, not a bad year", "7 of its 8"),
+       therefore="lost money in 88% of its 8 recorded seasons"),
+    _j(3, "Which fields made money in the last five years?",
+       "which_fields_made_money", "report-export", "which_fields_made_money",
+       {"seasons": [2021, 2022, 2023, 2024, 2025]},
+       contains=("Tree Claim ($89,859.06)",),
+       therefore="7 of 8 fields made money over 2021-2025; Tree Claim ranked highest "
+       "($89,859.06), Pothole Half lowest (-$103,276.44)"),
+    _j(4, "Is any part of Burlington Flats losing money in 2024, even though the field "
+       "overall is profitable?",
+       "zone_profitability", "report-export", "zone_profitability",
+       {"field_name": "Burlington Flats", "season": 2024},
+       contains=("$16,931.43", "zone 0 (-$9,509.81)"),
+       therefore="1 of 4 measurable zones lost money"),
+    _j(5, "Do the yield monitor and scale tickets agree on Coteau Hill in 2023?",
+       "yield_reconciliation", "yield-history", "get_yield_reconciliation",
+       {"field_name": "Coteau Hill", "season": 2023},
+       contains=("6,364.9 bu", "6,358.2 bu", "agree within tolerance")),
+    _j(6, "Does the seed cost on Tree Claim in 2024 look right?",
+       "cost_reconciliation", "cost-ledger", "get_cost_reconciliation",
+       {"field_name": "Tree Claim", "season": 2024},
+       contains=("is in line with its as-applied records",)),
+    _j(7, "How dry was 2021?",
+       "season_weather", "weather-history", "get_season_weather",
+       {"season": 2021},
+       contains=("105.1 mm", "73% below the 8-season farm average of 386.7 mm",
+                 "driest of the 8 seasons")),
+    _j(8, "How much water does Pothole Half's soil hold?",
+       "field_soil", "weather-history", "get_field_soil",
+       {"field_name": "Pothole Half"},
+       contains=("6.27 inches", "5.28 in (Coteau Hill)")),
+    _j(9, "What did I put on Schoolhouse Half in 2024?",
+       "applied_inputs", "as-applied", "get_applied_inputs",
+       {"field_name": "Schoolhouse Half", "season": 2024},
+       contains=("(wheat)", "nitrogen at 125.7 lb N/ac")),
+    _j(10, "Did I put the same nitrogen on Souris Bottom every year?",
+       "nitrogen_history", "as-applied", "get_nitrogen_history",
+       {"field_name": "Souris Bottom"},
+       contains=("2024 wheat 127", "no as-applied log before 2022")),
+    _j(11, "Did the robot cut my herbicide use on Souris Bottom?",
+       "herbicide_history", "as-applied", "get_herbicide_history",
+       {"field_name": "Souris Bottom"},
+       contains=("No weeding robot ran on Souris Bottom",)),
+    # A Farm 1 field: not in Johnson Farm's records, so refused.
+    _j(12, "Was East 80 a bad field or just a bad year?",
+       "bad_field_or_bad_year", "report-export", "bad_field_or_bad_year",
+       {"field_name": "East 80"},
+       refusal_code="not_found"),
+]
 
 def _norm(value):
     return value.strip().lower() if isinstance(value, str) else value

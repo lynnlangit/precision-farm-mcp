@@ -167,7 +167,10 @@ def _build_cost_rows(farm: FarmModel, season: int) -> list[CostRow]:
 def _write_price_tab(wb: openpyxl.Workbook, farm: FarmModel) -> None:
     config = farm.config
     ws = wb.create_sheet("Unit Prices")
-    ws.append(_PRICE_HEADERS)
+    # Seed prices for small grains only on a farm that grows them (Farm 2),
+    # so Farm 1's tab never changes.
+    extra_crops = [c for c in ("wheat", "canola") if c in config.crop_rotation]
+    ws.append(_PRICE_HEADERS + [f"Seed {c.title()} ($/unit)" for c in extra_crops])
     for cell in ws[1]:
         cell.font = Font(bold=True)
     for season in config.seasons:
@@ -182,6 +185,7 @@ def _write_price_tab(wb: openpyxl.Workbook, farm: FarmModel) -> None:
                 round(prices.k_price_per_lb, 3),
                 round(prices.chemical_price_per_ac, 2),
                 round(prices.fuel_price_per_gal, 2),
+                *(round(prices.seed_price(c), 2) for c in extra_crops),
             ]
         )
 

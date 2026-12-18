@@ -295,8 +295,14 @@ code { font-size: 0.85em; }
 .pf-crop-other { --pf-crop: var(--pf-paper); }
 .dark .pf-crop-corn { --pf-crop: #5a4a1a; }
 .dark .pf-crop-soybean { --pf-crop: #34472a; }
-.pf-map-box.pf-crop-corn, .pf-map-box.pf-crop-soybean, .pf-map-box.pf-crop-other { fill: var(--pf-crop); }
-.pf-key.pf-crop-corn, .pf-key.pf-crop-soybean, .pf-key.pf-crop-other {
+.pf-crop-wheat { --pf-crop: #e4caa2; }
+.pf-crop-canola { --pf-crop: #f5ea78; }
+.dark .pf-crop-wheat { --pf-crop: #5a4630; }
+.dark .pf-crop-canola { --pf-crop: #57510f; }
+.pf-map-box.pf-crop-corn, .pf-map-box.pf-crop-soybean, .pf-map-box.pf-crop-wheat,
+.pf-map-box.pf-crop-canola, .pf-map-box.pf-crop-other { fill: var(--pf-crop); }
+.pf-key.pf-crop-corn, .pf-key.pf-crop-soybean, .pf-key.pf-crop-wheat, .pf-key.pf-crop-canola,
+.pf-key.pf-crop-other {
   background: var(--pf-crop); border: 1px solid var(--pf-card-edge);
 }
 .pf-map-crops { display: flex; align-items: center; gap: 6px 12px; flex-wrap: wrap; margin: 2px 0 6px; font-size: 0.95rem; color: var(--pf-ink-soft); }

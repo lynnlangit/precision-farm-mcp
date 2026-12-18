@@ -493,7 +493,7 @@ class Setup:
         until they're ready."""
         self.env = env
         self.start_farm = start_farm or (lambda key: None)
-        self.jobs = {k: Job() for k in ("tools", "ollama", "model", "farm1a", "farm1b")}
+        self.jobs = {k: Job() for k in ("tools", "ollama", "model", "farm1a", "farm1b", "johnson")}
         # Once Farm 1B's questions are all answered, its tools start in the
         # background, so the first Farm 1B question doesn't wait for them.
         self.questions = Questions(
@@ -735,9 +735,15 @@ class Setup:
         """Farm 1B's records are made and every question about them answered."""
         return self.env.is_loaded(FARMS["farm1b"])
 
+    def johnson_ready(self) -> bool:
+        """Farm 2 (Johnson Farm) is made and loaded. It has no setup step of
+        its own: it is made by itself, in the background, after Farm 1A."""
+        return self.env.is_loaded(FARMS["johnson"])
+
     @property
     def busy(self) -> bool:
-        return any(j.running for j in self.jobs.values()) or self.questions.state in (
+        # Johnson Farm is made quietly in the background: never "busy".
+        return any(j.running for k, j in self.jobs.items() if k != "johnson") or self.questions.state in (
             "reading", "asking"
         )
 
@@ -768,6 +774,7 @@ class Setup:
                 "model": self._pull_model,
                 "farm1a": self._make_farm1a,
                 "farm1b": self._make_farm1b,
+                "johnson": self._make_johnson,
                 "tools": self._install_tools,
             }[key]
             job.state, job.message, job.fraction, job.started = "running", "Starting...", None, time.monotonic()
@@ -782,10 +789,17 @@ class Setup:
         if not self.env.is_loaded(FARMS["farm1a"]):
             self.do("farm1a")
             return
+        self.make_johnson()
         try:
             self.start_farm("farm1a")
         except Exception:  # noqa: BLE001 -- the first question retries and reports it
             pass
+
+    def make_johnson(self) -> None:
+        """Makes Farm 2 (Johnson Farm) in the background if it isn't there:
+        clean records, so nothing to ask. Its servers start on first pick."""
+        if self.env.tools_installed() and not self.env.is_loaded(FARMS["johnson"]):
+            self.do("johnson")
 
     def auto_continue(self) -> None:
         """Makes the example farm if it's missing and nothing is making it
@@ -840,6 +854,14 @@ class Setup:
         self.env.ingest_auto(farm)
         job.message = "Starting the lookup tools (the first time takes about a minute)..."
         self.start_farm("farm1a")
+        self.make_johnson()
+
+    def _make_johnson(self, job: Job) -> None:
+        farm = FARMS["johnson"]
+        job.message = "Writing Johnson Farm's eight seasons of records..."
+        self.env.generate(farm)
+        job.message = "Loading them..."
+        self.env.ingest_auto(farm)
 
     def _install_tools(self, job: Job) -> None:
         for done, total, name in self.env.install_tools():
