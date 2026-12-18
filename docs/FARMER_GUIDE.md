@@ -265,7 +265,7 @@ Or double-click the **Precision Farm** desktop icon. A browser tab opens at
 `http://127.0.0.1:7860` (the first time, on setup: see Step 2). "Prerequisites loaded: 4 of 4" in the footer line at the bottom (6 of 6 with Farm 2)
 means Ollama, the model and the farms are ready (click it for the list).
 
-![The web app answering "Was Marginal Eighty a bad field or just a bad year?" for Farm 1, with the farm map and the profit-by-season strip](images/farm-web-answer.png)
+![The web app answering "Was Marginal Eighty a bad field or just a bad year?" for Farm 1, with the farm map, the record chips, the AI sentence with its 9 check marks and the profit-by-season strip](images/farm-web-answer.png)
 
 | To | Do this |
 |---|---|
