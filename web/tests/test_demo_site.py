@@ -63,6 +63,22 @@ def test_every_listed_answer_file_exists_and_matches():
                 assert isinstance(record[key], str)
 
 
+def test_examples_have_their_two_extra_pages():
+    # Every answer with a season story link has the story to show; every
+    # example answer offering "Same question, two ways" has it recorded.
+    examples = {q for _, qs in EXAMPLES for q in qs}
+    compared = 0
+    for farm, answers in manifest()["answers"].items():
+        for question, name in answers.items():
+            record = json.loads((SITE / "answers" / farm / name).read_text())
+            if "pf-story-link" in record["answer"]:
+                assert 'class="pf-story"' in record["story"], f"{farm}: no story for {question!r}"
+            if question in examples and "pf-compare-link" in record["answer"]:
+                assert 'class="pf-compare"' in record["compare"], f"{farm}: no comparison for {question!r}"
+                compared += 1
+    assert compared, "no example answer has a recorded comparison"
+
+
 def test_both_farms_have_a_map_before_the_first_question():
     maps = manifest()["empty_maps"]
     for farm in FARMS:

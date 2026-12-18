@@ -88,6 +88,22 @@ def smoke(site: Path = SITE) -> None:
             if not _js(page, "document.querySelectorAll('#pf-followups .pf-next').length"):
                 raise SystemExit("No suggested next questions under the answer")
 
+            # The season story and "Same question, two ways" open over the map
+            # and close again ("Back to the map").
+            for link, box, shown, back, what in (
+                (".pf-story-link", "#pf-story", "pf-story-show", ".pf-story-back", "The season story"),
+                (".pf-compare-link", "#pf-compare", "pf-cmp-show", ".pf-compare-back",
+                 "Same question, two ways"),
+            ):
+                if not _js(page, f"!!document.querySelector('#pf-answer {link}')"):
+                    raise SystemExit(f"{what}: the first example's answer has no link to it")
+                _js(page, f"document.querySelector('#pf-answer {link}').click()")
+                wait_for(page, f"document.querySelector('{box}').classList.contains('{shown}')",
+                         5, f"{what} didn't open")
+                _js(page, f"document.querySelector('{back}').click()")
+                wait_for(page, f"!document.querySelector('{box}').classList.contains('{shown}')",
+                         5, f"{what} didn't close")
+
             # Every map button (fields, years on the season strip) has an answer.
             off = _js(page, "[...document.querySelectorAll('#pf-map [data-ask].pf-demo-off, "
                             "#pf-answer [data-ask].pf-demo-off')].map(e => e.getAttribute('data-ask'))")
@@ -144,7 +160,8 @@ def smoke(site: Path = SITE) -> None:
                 raise SystemExit("The page had errors:\n" + "\n".join(page.errors))
     finally:
         server.shutdown()
-    print("Smoke test passed: examples, farm switch, map, next questions, New subject, typing")
+    print("Smoke test passed: examples, season story, Gemma alone, farm switch, map, next questions, "
+          "New subject, typing")
 
 
 if __name__ == "__main__":
