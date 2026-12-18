@@ -53,10 +53,11 @@ def _yield_colour(value: float, lo: float, hi: float) -> str:
     return "rgb(74,140,60)"
 
 
-# How each crop reads on the page. A crop not listed (a grower's own
-# records may have wheat, say) shows as written, on a plain tint.
-_CROP_NAMES = {"corn": "Corn", "soybean": "Soybeans"}
-_CROP_TINTED = ("corn", "soybean")
+# How each crop reads on the page. Wheat and canola grow on Farm 2 (Johnson
+# Farm). A crop not listed (a grower's own records may have barley, say)
+# shows as written, on a plain tint.
+_CROP_NAMES = {"corn": "Corn", "soybean": "Soybeans", "wheat": "Spring wheat", "canola": "Canola"}
+_CROP_TINTED = ("corn", "soybean", "wheat", "canola")
 
 
 def crop_name(crop: str | None) -> str:

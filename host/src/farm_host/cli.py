@@ -32,8 +32,8 @@ from farm_model.query_schema import (
 )
 
 from . import __version__
-from .examples import CAPABILITIES, capabilities_text, is_capability_question
-from .farms import DEFAULT_AUDIT_LOG, REPO_ROOT  # noqa: F401 -- REPO_ROOT re-exported for farm_web
+from .examples import capabilities_for, capabilities_text, is_capability_question
+from .farms import DEFAULT_AUDIT_LOG, REPO_ROOT, seasons_for  # noqa: F401 -- REPO_ROOT re-exported for farm_web
 from .mcp_client import MCPFleet, ServerStartTimeout
 from .records import records_request
 from .therefore import build_therefore_line
@@ -237,14 +237,17 @@ async def answer_question(
             **labels,
         )
 
+    # The years this farm's records cover (Farm 2's are 2018-2025).
+    seasons = seasons_for(farm)
     # "What can I ask?" is about the tool, not a field: answered here, in
     # code, before the AI reads anything. Nothing to look up or check.
     if is_capability_question(question):
-        audit_log.log("capabilities_listed", types=[h for h, _ in CAPABILITIES])
+        capabilities = capabilities_for(farm)
+        audit_log.log("capabilities_listed", types=[h for h, _ in capabilities])
         return AnswerResult(
-            text=capabilities_text(SEASONS[0], SEASONS[-1]),
+            text=capabilities_text(seasons[0], seasons[-1], capabilities),
             ok=True,
-            capabilities=CAPABILITIES,
+            capabilities=capabilities,
         )
 
     # Ollama's own load/read/write times for this question's model calls,
@@ -254,9 +257,9 @@ async def answer_question(
     # A first question calls the parser exactly as before; only a follow-up
     # passes the extra context.
     query = (
-        parse_question(question, SEASONS, **model_kw)
+        parse_question(question, seasons, **model_kw)
         if context is None
-        else parse_question(question, SEASONS, context=context, **model_kw)
+        else parse_question(question, seasons, context=context, **model_kw)
     )
     if isinstance(query, ParseFailure):
         # The reason (sometimes a raw validation error from the model's
@@ -291,7 +294,7 @@ async def answer_question(
         if query.kind == "out_of_range":
             return AnswerResult(
                 text=(
-                    f"Your records cover {SEASONS[0]}-{SEASONS[-1]}, and that question "
+                    f"Your records cover {seasons[0]}-{seasons[-1]}, and that question "
                     "asks about a season outside them, so I didn't look anything up. "
                     "Try a year in that range."
                 ),
@@ -312,7 +315,7 @@ async def answer_question(
             text=(
                 "I couldn't map that to a supported lookup -- Precision Farm MCP "
                 "only answers retrospective questions about your own recorded "
-                f"seasons ({SEASONS[0]}-{SEASONS[-1]}). I can look up records, but I "
+                f"seasons ({seasons[0]}-{seasons[-1]}). I can look up records, but I "
                 "can't explain terms or numbers yet. Try asking about a field and "
                 "season, e.g. \"Was East 80 a bad field or a bad year?\", or ask "
                 "\"What can I ask?\" to see the kinds of questions I answer."

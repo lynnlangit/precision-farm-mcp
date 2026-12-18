@@ -55,11 +55,13 @@ jobs:
         run: uv run --project generator python -m farm_data_gen.cli --seed 42 --out data/synthetic
       - name: core tests
         run: uv run --project core pytest -q -n 4 core/tests
-      - name: confirm both example farms
+      - name: confirm the example farms (1A, 1B, 2)
         run: |
           uv run --project host farm-ingest --auto-approve-synthetic-only
           uv run --project generator python -m farm_data_gen.cli --seed 42 --clean --out data/synthetic-clean
           uv run --project host farm-ingest --auto-approve-synthetic-only --data-dir data/synthetic-clean --confirm-store data/confirmed_mappings_clean.json
+          uv run --project generator python -m farm_data_gen.cli --farm johnson --out data/johnson
+          uv run --project host farm-ingest --auto-approve-synthetic-only --data-dir data/johnson --confirm-store data/confirmed_mappings_johnson.json
       - name: host tests that don't call the model
         run: uv run --project host pytest -q -n 4 host/tests -m "not eval_nl and not ollama"
       - name: web app tests (no browser)

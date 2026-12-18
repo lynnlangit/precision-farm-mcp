@@ -108,3 +108,12 @@ def test_link_and_page_only_for_a_field_with_seasons():
 def test_names_are_escaped():
     html = story_html(_map(EAST_80, name="<b>East</b> 80"))
     assert "<b>East</b>" not in html and "&lt;b&gt;East&lt;/b&gt; 80" in html
+
+
+def test_farm_2_rotation_reads_in_plain_words():
+    from farm_web.story import _crop_summary
+
+    crops = ["wheat", "canola", "soybean", "wheat", "canola", "soybean"]
+    assert _crop_summary([{"crop": c} for c in crops]) == (
+        "spring wheat, canola and soybeans in rotation"
+    )

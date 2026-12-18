@@ -23,6 +23,13 @@ _EXPECTED_HEADER = [
 ]
 
 
+# Seed prices only a farm that grows the crop has (Farm 2: wheat, canola).
+_OPTIONAL_SEED_COLUMNS = {
+    "Seed Wheat ($/unit)": "seed_wheat_price_per_unit",
+    "Seed Canola ($/unit)": "seed_canola_price_per_unit",
+}
+
+
 def ingest_unit_prices(con: duckdb.DuckDBPyConnection, data_dir: Path) -> int:
     path = data_dir / "cost_ledger.xlsx"
     wb = openpyxl.load_workbook(path, data_only=True, read_only=True)
@@ -30,8 +37,12 @@ def ingest_unit_prices(con: duckdb.DuckDBPyConnection, data_dir: Path) -> int:
     rows = list(ws.iter_rows(values_only=True))
 
     header = list(rows[0])
-    if header != _EXPECTED_HEADER:
+    extras = header[len(_EXPECTED_HEADER):]
+    if header[: len(_EXPECTED_HEADER)] != _EXPECTED_HEADER or any(
+        h not in _OPTIONAL_SEED_COLUMNS for h in extras
+    ):
         raise ValueError(f"Unexpected Unit Prices header: {header}")
+    extra_columns = [(i, _OPTIONAL_SEED_COLUMNS[h]) for i, h in enumerate(header) if h in extras]
 
     db_rows = [
         {
@@ -43,6 +54,7 @@ def ingest_unit_prices(con: duckdb.DuckDBPyConnection, data_dir: Path) -> int:
             "k_price_per_lb": row[5],
             "chemical_price_per_ac": row[6],
             "fuel_price_per_gal": row[7],
+            **{column: row[i] for i, column in extra_columns},
             "source_file": "cost_ledger.xlsx::Unit Prices",
         }
         for row in rows[1:]

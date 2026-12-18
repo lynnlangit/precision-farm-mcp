@@ -27,6 +27,12 @@ import ollama
 PARSES: dict[str, dict] = {
     "was east 80 a bad field or just a bad year": {
         "intent": "bad_field_or_bad_year", "field_name": "East 80"},
+    # Farm 2, Johnson Farm's examples.
+    "was tree claim a bad field or just a bad year": {
+        "intent": "bad_field_or_bad_year", "field_name": "Tree Claim"},
+    "was pothole half a bad field or just a bad year": {
+        "intent": "bad_field_or_bad_year", "field_name": "Pothole Half"},
+    "how dry was 2021": {"intent": "season_weather", "season": 2021},
     "was the marginal eighty a bad field or just a bad year": {
         "intent": "bad_field_or_bad_year", "field_name": "Marginal Eighty"},
     # What a click on the farm map asks (farmmap.field_question / season_question).

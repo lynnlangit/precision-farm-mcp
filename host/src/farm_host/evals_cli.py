@@ -28,7 +28,7 @@ from pathlib import Path
 from farm_core.audit import AuditLog
 
 from .cli import answer_question
-from .eval_key import EVALS, FARM1_EVALS, Eval, Grade, grade
+from .eval_key import EVALS, FARM1_EVALS, JOHNSON_EVALS, Eval, Grade, grade
 from .farms import FARMS, REPO_ROOT
 from .preflight_cli import REQUIRED_MODEL, check_ollama_running
 
@@ -59,7 +59,9 @@ async def _ask(model: str, ev: Eval, tmp: Path) -> Run:
     env = {"FARM_AUDIT_LOG": str(log), **FARMS[ev.farm].server_env()}
     start = time.monotonic()
     try:
-        result = await answer_question(ev.question, AuditLog(log), env_overrides=env, model=model)
+        result = await answer_question(
+            ev.question, AuditLog(log), env_overrides=env, model=model, farm=ev.farm
+        )
     except Exception as e:  # noqa: BLE001 -- one broken question shouldn't lose the rest
         return Run(model, ev, Grade(route=[f"error: {type(e).__name__}: {e}"]), "none",
                    time.monotonic() - start, "")
@@ -167,13 +169,13 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--models", nargs="+", default=[REQUIRED_MODEL],
                    help=f"Ollama models to compare (default: {REQUIRED_MODEL})")
     p.add_argument("--ids", nargs="+",
-                   help="only these evals, e.g. 2 9 farm1a-eval7 (default: all 16 + 5 Farm 1A)")
+                   help="only these evals, e.g. 2 9 farm1a-eval7 (default: all 16 + 5 Farm 1A + 12 Farm 2)")
     p.add_argument("--out", type=Path, default=DEFAULT_OUT)
     args = p.parse_args(argv)
 
-    evs = EVALS + FARM1_EVALS
+    evs = EVALS + FARM1_EVALS + JOHNSON_EVALS
     if args.ids:
-        wanted = {i if i.startswith(("eval", "farm1a-")) else f"eval{i}" for i in args.ids}
+        wanted = {i if i.startswith(("eval", "farm1a-", "johnson-")) else f"eval{i}" for i in args.ids}
         unknown = wanted - {e.id for e in evs}
         if unknown:
             p.error(f"no such eval(s): {', '.join(sorted(unknown))}")

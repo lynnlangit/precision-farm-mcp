@@ -65,11 +65,77 @@ EXAMPLES: tuple[tuple[str, tuple[str, ...]], ...] = (
     ),
 )
 
+# Farm 2, Johnson Farm: the same six question types about its own fields.
+# A grower who asks a Farm 1 question here (East 80, West 120) is told no
+# such field is in these records: the answers come from the records.
+JOHNSON_EXAMPLES: tuple[tuple[str, tuple[str, ...]], ...] = (
+    (
+        "Bad field or bad year?",
+        (
+            "Was Tree Claim a bad field or just a bad year?",
+            "Was Pothole Half a bad field or just a bad year?",
+        ),
+    ),
+    (
+        "Which fields made money?",
+        (
+            "Which fields made money in the last five years?",
+            "Is any part of Burlington Flats losing money in 2024, even though the field "
+            "overall is profitable?",
+        ),
+    ),
+    (
+        "Do my records agree?",
+        (
+            "Do the yield monitor and scale tickets agree on Coteau Hill in 2023?",
+            "Does the seed cost on Tree Claim in 2024 look right?",
+        ),
+    ),
+    (
+        "Weather and soil",
+        (
+            "How dry was 2021?",
+            "How much water does Pothole Half's soil hold?",
+        ),
+    ),
+    (
+        "What did I apply?",
+        (
+            "What did I put on Schoolhouse Half in 2024?",
+            "Did I put the same nitrogen on Souris Bottom every year?",
+        ),
+    ),
+    (
+        "Weeding robot",
+        (
+            "Did the robot cut my herbicide use on Souris Bottom?",
+        ),
+    ),
+)
+
+EXAMPLES_BY_FARM = {"farm1a": EXAMPLES, "farm1b": EXAMPLES, "johnson": JOHNSON_EXAMPLES}
+
+
+def all_example_questions() -> list[str]:
+    """Every example question on any farm, Farm 1's first (the web demo
+    records each on every farm: the switch asks the same question again)."""
+    return [q for examples in (EXAMPLES, JOHNSON_EXAMPLES) for _, qs in examples for q in qs]
+
 EXAMPLES_LABEL = f"Example questions ({len(EXAMPLES)} types)"
 
-# One example per type for the "What can I ask?" answer: the first of each
-# group, which is also the one the web app lists first.
-CAPABILITIES: tuple[tuple[str, str], ...] = tuple((h, qs[0]) for h, qs in EXAMPLES)
+
+def examples_for(farm: str | None) -> tuple[tuple[str, tuple[str, ...]], ...]:
+    """The example questions for a farm (a FARMS key); Farm 1's by default."""
+    return EXAMPLES_BY_FARM.get(farm or "", EXAMPLES)
+
+
+def capabilities_for(farm: str | None) -> tuple[tuple[str, str], ...]:
+    """One example per type for the "What can I ask?" answer: the first of
+    each group, which is also the one the web app lists first."""
+    return tuple((h, qs[0]) for h, qs in examples_for(farm))
+
+
+CAPABILITIES: tuple[tuple[str, str], ...] = capabilities_for(None)
 
 # Questions about the tool itself, not about a field. Kept narrow on purpose:
 # each pattern needs the question to be about "questions" / "asking" / what
@@ -104,14 +170,16 @@ def is_capability_question(question: str) -> bool:
     return any(p.search(q) for p in _CAPABILITY_PATTERNS)
 
 
-def capabilities_text(first_season: int, last_season: int) -> str:
+def capabilities_text(
+    first_season: int, last_season: int, capabilities: tuple[tuple[str, str], ...] = CAPABILITIES
+) -> str:
     """The plain-text answer (what the terminal prints)."""
     lines = [
-        f"I answer {len(CAPABILITIES)} kinds of questions about your own records "
+        f"I answer {len(capabilities)} kinds of questions about your own records "
         f"({first_season}-{last_season}). One example of each:",
         "",
     ]
-    lines += [f"- {heading}  e.g. \"{example}\"" for heading, example in CAPABILITIES]
+    lines += [f"- {heading}  e.g. \"{example}\"" for heading, example in capabilities]
     lines += [
         "",
         "I only look back at your records: I don't predict, recommend, or explain terms.",

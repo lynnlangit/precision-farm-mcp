@@ -84,6 +84,8 @@ def _generate_season(config: SimConfig, season: int) -> SeasonWeather:
     is_rain = precip_rng.random(days) < rain_prob
     amounts = precip_rng.gamma(_RAIN_GAMMA_SHAPE, _RAIN_GAMMA_SCALE_MM, size=days)
     amounts = amounts * (1 + 0.3 * z_precip)
+    if config.precip_scale != 1.0:  # a drier place (Farm 2); Farm 1 untouched
+        amounts = amounts * config.precip_scale
     precip_mm = np.where(is_rain, np.clip(amounts, 0.0, None), 0.0)
 
     temp_rng = rng_mod.derive_rng(config.random_seed, "weather", "temp", season)
@@ -132,7 +134,10 @@ def select_drought_season(identity: FarmIdentity, config: SimConfig) -> dict:
     """
     seasons = config.seasons
     season = seasons[min(config.weathershortfall_season_index, len(seasons) - 1)]
-    field = next(f for f in identity.canonical_fields.values() if f.role == "continuous_corn")
+    fields = list(identity.canonical_fields.values())
+    field = next((f for f in fields if f.role == "continuous_corn"), None)
+    if field is None:  # no continuous corn (Farm 2): the first field stands in
+        field = next(f for f in fields if f.role == "normal")
     return {"season": season, "field_id": field.field_id}
 
 

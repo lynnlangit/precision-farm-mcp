@@ -13,7 +13,7 @@ import dataclasses
 from . import rng as rng_mod
 from . import weather as weather_mod
 from .config import SimConfig
-from .field_identity import ALIAS_TIE_FIELD_IDS, CORN, SOYBEAN, FarmIdentity
+from .field_identity import ALIAS_TIE_FIELD_IDS, CORN, FarmIdentity
 
 MARGINAL_YIELD_PENALTY = 0.72  # marginal field yields at 72% of the normal draw
 MARGINAL_COST_PREMIUM = 1.22  # and costs 22% more (poor drainage, more inputs)
@@ -103,6 +103,12 @@ def assign_acres(identity: FarmIdentity, config: SimConfig) -> dict[str, float]:
     if ALIAS_TIE_FIELD_IDS[0] in acres and ALIAS_TIE_FIELD_IDS[1] in acres:
         acres[ALIAS_TIE_FIELD_IDS[1]] = acres[ALIAS_TIE_FIELD_IDS[0]]
 
+    # A profile's pinned acreage (a "Half" is about a half section): copied
+    # in after the draws, so no other field's draw moves.
+    for field_id, pinned in config.fixed_acres:
+        if field_id in acres:
+            acres[field_id] = pinned
+
     return acres
 
 
@@ -136,7 +142,7 @@ def assign_soil_awc(identity: FarmIdentity, config: SimConfig) -> dict[str, floa
     return awc
 
 
-def select_mgmtshortfall(identity: FarmIdentity, config: SimConfig) -> dict:
+def select_mgmtshortfall(identity: FarmIdentity, config: SimConfig) -> dict | None:
     """DEF-MGMTSHORTFALL's field+season pick: a *different* continuous-corn
     field than `weather.select_drought_season` picks, and a different season
     index, so its weather that season is ordinary -- the shortfall here is a
@@ -147,6 +153,8 @@ def select_mgmtshortfall(identity: FarmIdentity, config: SimConfig) -> dict:
     seasons = config.seasons
     season = seasons[min(config.mgmtshortfall_season_index, len(seasons) - 1)]
     fields = [f for f in identity.canonical_fields.values() if f.role == "continuous_corn"]
+    if not config.has_mgmtshortfall or not fields:
+        return None
     field = fields[1] if len(fields) > 1 else fields[0]
     return {"season": season, "field_id": field.field_id}
 
@@ -155,8 +163,8 @@ def _crop_for(field, season: int, config: SimConfig) -> str:
     if field.is_continuous_corn:
         return CORN
     season_index = config.seasons.index(season)
-    parity = (season_index + field.rotation_phase) % 2
-    return CORN if parity == 0 else SOYBEAN
+    rotation = config.crop_rotation
+    return rotation[(season_index + field.rotation_phase) % len(rotation)]
 
 
 def compute_farm_economics(
@@ -192,24 +200,17 @@ def compute_farm_economics(
         acres = acres_by_field[field_id]
         for season in field.active_seasons:
             crop = _crop_for(field, season, config)
-            is_corn = crop == CORN
 
             yield_r = rng_mod.derive_rng(config.random_seed, field_id, "yield", season)
-            yield_lo, yield_hi = (
-                config.corn_yield_bu_ac_range if is_corn else config.soybean_yield_bu_ac_range
-            )
+            yield_lo, yield_hi = config.crop_range(crop, "yield")
             yield_bu_ac = float(yield_r.uniform(yield_lo, yield_hi))
 
             price_r = rng_mod.derive_rng(config.random_seed, "price", crop, season)
-            price_lo, price_hi = (
-                config.corn_price_bu_range if is_corn else config.soybean_price_bu_range
-            )
+            price_lo, price_hi = config.crop_range(crop, "price")
             price_per_bu = float(price_r.uniform(price_lo, price_hi))
 
             cost_r = rng_mod.derive_rng(config.random_seed, field_id, "input_cost", season)
-            cost_lo, cost_hi = (
-                config.corn_cost_ac_range if is_corn else config.soybean_cost_ac_range
-            )
+            cost_lo, cost_hi = config.crop_range(crop, "cost")
             input_cost_per_ac = float(cost_r.uniform(cost_lo, cost_hi))
 
             rent_r = rng_mod.derive_rng(config.random_seed, field_id, "cash_rent")
@@ -288,8 +289,10 @@ def find_marginal_field_id(identity: FarmIdentity) -> str:
 
 def find_catastrophic_info(
     identity: FarmIdentity, records: dict[tuple[str, int], FieldSeasonEconomics]
-) -> dict:
-    field = next(f for f in identity.canonical_fields.values() if f.role == "catastrophic")
+) -> dict | None:
+    field = next((f for f in identity.canonical_fields.values() if f.role == "catastrophic"), None)
+    if field is None:
+        return None  # Farm 2 has no single-field catastrophe
     season = next(
         s for (fid, s), rec in records.items() if fid == field.field_id and rec.catastrophic_cause
     )

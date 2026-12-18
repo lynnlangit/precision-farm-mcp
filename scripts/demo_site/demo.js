@@ -62,7 +62,12 @@
       input.checked = on;
       input.setAttribute("aria-checked", String(on));
     }
+    // Farm 2 (Johnson Farm) has its own fields, so its own example questions.
+    const johnson = farm === "johnson";
+    document.querySelectorAll(".pf-examples-farm1").forEach((el) => (el.style.display = johnson ? "none" : ""));
+    document.querySelectorAll(".pf-examples-johnson").forEach((el) => (el.style.display = johnson ? "" : "none"));
   };
+  showFarm(state.farm);
 
   // ---- drawing an answer ----
   const subjectHtml = (label) =>

@@ -26,6 +26,8 @@ from .config import SimConfig
 
 CORN = "corn"
 SOYBEAN = "soybean"
+WHEAT = "wheat"  # hard red spring wheat (Farm 2)
+CANOLA = "canola"  # Farm 2
 
 MIN_FIELDS_FOR_REQUIRED_ROLES = 10
 MIN_SEASONS_FOR_REQUIRED_EVENTS = 6
@@ -191,7 +193,7 @@ def scaled_indices(config: SimConfig, num_seasons: int) -> dict[str, int]:
 
 
 def build_field_identity(config: SimConfig) -> FarmIdentity:
-    if config.num_fields < MIN_FIELDS_FOR_REQUIRED_ROLES:
+    if config.roster is None and config.num_fields < MIN_FIELDS_FOR_REQUIRED_ROLES:
         raise ValueError(
             f"num_fields={config.num_fields} is too small: at least "
             f"{MIN_FIELDS_FOR_REQUIRED_ROLES} fields are required to host every "
@@ -212,12 +214,16 @@ def build_field_identity(config: SimConfig) -> FarmIdentity:
     rental_lost_index = min(config.rental_lost_last_season_index, len(seasons) - 2)
     rental_lost_last_season = seasons[rental_lost_index]
 
-    roster = list(_REQUIRED_ROSTER)
-    num_filler_needed = config.num_fields - len(_REQUIRED_ROSTER)
-    roster.extend(_FILLER_ROSTER[:num_filler_needed])
-    for extra_i in range(num_filler_needed - len(_FILLER_ROSTER)):
-        name = _make_extra_name(extra_i, config.random_seed)
-        roster.append((f"root_extra_{extra_i:02d}", name, "normal"))
+    if config.roster is not None:
+        # A farm profile's own roster (profiles.py): exactly these fields.
+        roster = list(config.roster)
+    else:
+        roster = list(_REQUIRED_ROSTER)
+        num_filler_needed = config.num_fields - len(_REQUIRED_ROSTER)
+        roster.extend(_FILLER_ROSTER[:num_filler_needed])
+        for extra_i in range(num_filler_needed - len(_FILLER_ROSTER)):
+            name = _make_extra_name(extra_i, config.random_seed)
+            roster.append((f"root_extra_{extra_i:02d}", name, "normal"))
 
     canonical_fields: dict[str, CanonicalField] = {}
     events: list[IdentityEvent] = []

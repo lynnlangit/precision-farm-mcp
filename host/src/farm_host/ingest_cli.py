@@ -20,9 +20,9 @@ from farm_core.pipeline import build_farm_snapshot
 
 from .farms import DEFAULT_AUDIT_LOG, DEFAULT_CONFIRM_STORE, DEFAULT_DATA_DIR, FARMS
 
-# The two example farms the generator writes (Farm 1B messy, Farm 1A clean):
-# the only places --auto-approve-synthetic-only will run.
-SYNTHETIC_DATA_DIRS = (DEFAULT_DATA_DIR, FARMS["farm1a"].data_dir)
+# The example farms the generator writes (Farm 1B messy, Farm 1A clean,
+# Farm 2 Johnson Farm): the only places --auto-approve-synthetic-only will run.
+SYNTHETIC_DATA_DIRS = tuple(farm.data_dir for farm in FARMS.values())
 
 
 def _counting(gate: governance.ConfirmationGate) -> tuple[confirm.ConfirmFn, dict[str, int]]:

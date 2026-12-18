@@ -16,9 +16,16 @@ from . import rng as rng_mod
 from .boundaries import compute_field_rings
 from .defects import DefectPlan
 from .farm import FarmModel
-from .field_identity import CORN
+from .field_identity import CANOLA, CORN, SOYBEAN, WHEAT
 from .input_plan import compute_input_rate_plan
 from .robot_weeding import robot_target
+
+SEED_PRODUCT = {
+    CORN: "Seed - Corn Hybrid",
+    SOYBEAN: "Seed - Soybean Variety",
+    WHEAT: "Seed - Spring Wheat",
+    CANOLA: "Seed - Canola Hybrid",
+}
 
 UAN32_LB_N_PER_GAL = 3.5392  # 32% N by weight, ~11.06 lb/gal product density
 
@@ -55,13 +62,12 @@ def build_as_applied_files(
             name = farm.display_name(field_id, season)
             r = rng_mod.derive_rng(config.random_seed, field_id, "as_applied", season)
             ring = rings[field_id]
-            is_corn = record.crop == CORN
             rate_plan = compute_input_rate_plan(config, field_id, season, record.crop)
 
             plant_date = datetime.date(season, 5, int(r.integers(1, 20)))
             seed_rate = rate_plan.seed_rate_kseeds_ac
             seed_unit = "kseeds/ac"
-            seed_product = "Seed - Corn Hybrid" if is_corn else "Seed - Soybean Variety"
+            seed_product = SEED_PRODUCT[record.crop]
             lat, lon = _point_in_field(r, ring)
             writer.writerow(
                 [

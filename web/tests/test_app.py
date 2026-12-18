@@ -104,24 +104,30 @@ def test_ready_check_collapses_when_all_pass_and_opens_on_a_problem(monkeypatch)
     monkeypatch.setattr(preflight_cli, "check_confirmed_mappings", lambda d: _check("ingest", True))
     html = web_app.status_html()
     assert html.startswith('<details class="pf-status-wrap">')  # collapsed
-    assert "Prerequisites loaded" in html and "6 of 6" in html
+    # Ollama, the model, and data + mappings for each of the three farms
+    assert "Prerequisites loaded" in html and "8 of 8" in html
     assert web_app.status_panels() == ("", html)  # at the bottom
 
     monkeypatch.setattr(web_app, "check_model_pulled", lambda pulled: _check("gemma", False))
     html = web_app.status_html()
     assert html.startswith('<details class="pf-status-wrap" open>')
-    assert "1 of 6 need attention" in html and "do the thing" in html
+    assert "1 of 8 need attention" in html and "do the thing" in html
     assert web_app.status_panels() == (html, "")  # at the top
 
 
 def test_example_groups_start_collapsed(tmp_path):
     app = build_app(tmp_path / "audit.jsonl", _fake_pools(tmp_path))
     accordions = [b for b in app.blocks.values() if type(b).__name__ == "Accordion"]
-    # One outer row for the question types, then one per type.
-    assert len(accordions) == 1 + len(EXAMPLES)
+    # One outer row for the question types, then one per type: Farm 1's
+    # set, then Farm 2's (Johnson Farm), shown only while Farm 2 is picked.
+    assert len(accordions) == 2 * (1 + len(EXAMPLES))
     assert all(a.open is False for a in accordions)
     assert accordions[0].label == "Example questions (6 types)"
     assert accordions[1].label == "Bad field or bad year? (3)"
+    johnson = accordions[1 + len(EXAMPLES)]
+    assert accordions[0].visible is True and johnson.visible is False
+    assert johnson.label == "Example questions (6 types)"
+    assert accordions[2 + len(EXAMPLES)].label == "Bad field or bad year? (2)"
 
 
 def test_each_farm_has_its_own_servers_started_only_when_picked(monkeypatch, tmp_path):
@@ -239,8 +245,9 @@ def test_enter_sends_and_every_way_of_asking_locks_the_controls(tmp_path):
     # it was the other way round.
     assert box.lines == 1 and box.max_lines == 4
     fns = [d.fn.__name__ for d in app.fns.values() if d.fn is not None]
-    # button, Enter, farm switch, 15 examples, 3 "Ask next" buttons, the map
-    assert fns.count("ask_in_tab") == 2 + 1 + 15 + 3 + 1
+    # button, Enter, farm switch, 15 Farm 1 examples, 11 Farm 2 examples,
+    # 3 "Ask next" buttons, the map
+    assert fns.count("ask_in_tab") == 2 + 1 + 15 + 11 + 3 + 1
     # each one claims its tab first, locks the controls, and releases them
     # after; so does "What would Gemma say without your records?"
     assert fns.count("compare_in_tab") == 1
@@ -336,7 +343,7 @@ def test_a_returning_visitor_skips_setup_and_nothing_restarts(tmp_path):
     assert setup_view["visible"] is False and main_view["visible"] is True
     timer, _launcher_row, picker, messy_link = rest[-4:]
     assert timer.active is False
-    assert [k for _, k in picker["choices"]] == ["farm1a", "farm1b"]
+    assert [k for _, k in picker["choices"]] == ["farm1a", "farm1b", "johnson"]
     assert messy_link["visible"] is False  # Farm 1B is already onboarded
     assert setup.jobs["farm1a"].state == "idle" and started == []
 

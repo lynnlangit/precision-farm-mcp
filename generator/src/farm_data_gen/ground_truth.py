@@ -111,6 +111,8 @@ def build_ground_truth(
             "seasons": config.seasons,
             "version": __version__,
             "clean_records": config.clean_records,
+            # Only Farm 2 says which farm it is, so Farm 1's file never changes.
+            **({"farm": config.farm_key} if config.farm_key != "farm1" else {}),
         },
         "canonical_fields": canonical_fields,
         "identity_events": [e.to_json() for e in farm.identity.events],

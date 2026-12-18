@@ -45,7 +45,7 @@ import build  # noqa: E402
 import demo_env  # noqa: E402
 import gemma_replay  # noqa: E402
 import record  # noqa: E402
-from farm_host.examples import EXAMPLES  # noqa: E402
+from farm_host.examples import EXAMPLES_BY_FARM, all_example_questions  # noqa: E402
 from farm_host.farms import REPO_ROOT  # noqa: E402
 
 REPORT = demo_env.BUILD / "report.md"
@@ -91,13 +91,16 @@ def capture_page() -> None:
 
 
 def report(crawl: record.Crawl, replies: gemma_replay.Replies, mode: str) -> tuple[str, list]:
-    examples = {q for _, qs in EXAMPLES for q in qs} | {record.CAPABILITY_QUESTION}
+    examples = set(all_example_questions()) | {record.CAPABILITY_QUESTION}
     missing_examples = [(f, q, why) for f, q, why in crawl.missing if q in examples]
     refused_examples = []
     index = json.loads((record.ANSWERS / "index.json").read_text())["answers"]
     for farm, answers in index.items():
         for q, name in answers.items():
-            if q in examples and q != record.CAPABILITY_QUESTION:
+            # A farm's own examples only: another farm's field asked here is
+            # refused by design (it isn't in these records).
+            own = {q for _, qs in EXAMPLES_BY_FARM.get(farm, EXAMPLES_BY_FARM["farm1a"]) for q in qs}
+            if q in own and q != record.CAPABILITY_QUESTION:
                 rec = json.loads((record.ANSWERS / farm / name).read_text())
                 if not rec["ok"] and "pf-resolved" not in rec["answer"]:
                     # Refused before it knew what was asked (Gemma's reading

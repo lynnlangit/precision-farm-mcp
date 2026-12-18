@@ -2,6 +2,7 @@
 
 uv run python -m farm_data_gen.cli --seed 42 --fields 12 --seasons 10 --out data/synthetic
 uv run python -m farm_data_gen.cli --seed 42 --clean --out data/synthetic-clean   # Farm 1A
+uv run python -m farm_data_gen.cli --farm johnson --out data/johnson               # Farm 2
 """
 
 from __future__ import annotations
@@ -15,6 +16,7 @@ from pathlib import Path
 from .as_applied import build_as_applied_files
 from .boundaries import build_boundaries_by_season
 from .config import SimConfig
+from .profiles import PROFILES
 from .cost_ledger import build_cost_ledger_workbook
 from .defects import plan_defects
 from .eval_questions import render_eval_questions
@@ -54,6 +56,13 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         "(Farm 1A in the web app; write it to data/synthetic-clean)",
     )
     parser.add_argument(
+        "--farm",
+        choices=sorted(PROFILES),
+        default="farm1",
+        help="Which farm: farm1 (Farm 1A/1B in the web app, default) or johnson "
+        "(Farm 2, Johnson Farm: its own fields, crops and years; write it to data/johnson)",
+    )
+    parser.add_argument(
         "--config",
         type=Path,
         default=None,
@@ -63,12 +72,18 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 
 
 def build_config(args: argparse.Namespace) -> SimConfig:
-    config = SimConfig(
-        random_seed=args.seed,
-        num_fields=args.fields,
-        num_seasons=args.seasons,
-        clean_records=args.clean,
-    )
+    profile = PROFILES[args.farm]
+    if profile:
+        # A profile fixes its own fields and seasons; --fields/--seasons/--clean
+        # are Farm 1's knobs.
+        config = SimConfig(**{**profile, "random_seed": args.seed})
+    else:
+        config = SimConfig(
+            random_seed=args.seed,
+            num_fields=args.fields,
+            num_seasons=args.seasons,
+            clean_records=args.clean,
+        )
     if args.config is not None:
         overrides = json.loads(args.config.read_text(encoding="utf-8"))
         valid_fields = {f.name for f in dataclasses.fields(SimConfig)}
@@ -133,7 +148,7 @@ def main(argv: list[str] | None = None) -> int:
         # out_dir and must have no side effect outside it).
         # The doc's answer key is the messy farm's (Farm 1B): its questions
         # are about the defects the clean farm doesn't have.
-        if not config.clean_records:
+        if not config.clean_records and config.farm_key == "farm1":
             write_text(
                 _REPO_ROOT / "docs" / "EVAL_QUESTIONS.md", render_eval_questions(ground_truth, args.out)
             )

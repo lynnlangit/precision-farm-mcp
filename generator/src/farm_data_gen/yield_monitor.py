@@ -136,16 +136,12 @@ def build_yield_monitor_files(
 
             moisture_r = rng_mod.derive_rng(config.random_seed, field_id, "point_moisture", season)
             time_r = rng_mod.derive_rng(config.random_seed, field_id, "point_time", season)
-            moist_lo, moist_hi = (
-                config.monitor_moisture_pct_corn_range
-                if record.crop == "corn"
-                else config.monitor_moisture_pct_soybean_range
-            )
-            harvest_day = (
-                datetime.date(season, 10, 5)
-                if record.crop == "corn"
-                else datetime.date(season, 9, 20)
-            )
+            moist_lo, moist_hi = config.crop_range(record.crop, "moisture")
+            harvest_day = {
+                "corn": datetime.date(season, 10, 5),
+                "wheat": datetime.date(season, 8, 18),
+                "canola": datetime.date(season, 8, 28),
+            }.get(record.crop, datetime.date(season, 9, 20))
 
             buf = io.StringIO()
             writer = csv.writer(buf, lineterminator="\n")

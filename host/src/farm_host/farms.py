@@ -1,6 +1,11 @@
-"""The two example farms the grower web app can switch between.
+"""The example farms the grower web app can switch between.
 
-Both are the same twelve fields over the same ten seasons, from the same
+Farm 2, Johnson Farm, is a different farm: its own eight fields near Minot,
+spring wheat, canola and soybeans, 2018-2025, clean records. Asking it the
+same question as Farm 1 gets a different answer, because the answer comes
+from its records.
+
+Farm 1A and Farm 1B are the same twelve fields over the same ten seasons, from the same
 seed, so every true profit figure is identical. Only the record keeping
 differs:
 
@@ -39,6 +44,7 @@ class Farm:
     confirm_store: Path
     generate_cmd: str
     ingest_cmd: str
+    seasons: tuple[int, ...] = tuple(range(2016, 2026))  # the years its records cover
 
     @property
     def label(self) -> str:
@@ -76,6 +82,24 @@ FARMS: dict[str, Farm] = {
         generate_cmd="uv run --project generator python -m farm_data_gen.cli --seed 42 --out data/synthetic",
         ingest_cmd="uv run --project host farm-ingest --auto-approve-synthetic-only",
     ),
+    # A different farm: its own fields, crops (spring wheat, canola,
+    # soybeans) and seasons (2018-2025), near Minot. Clean records. Its key
+    # is "johnson", never "farm2", which older logs use for Farm 1B.
+    "johnson": Farm(
+        key="johnson",
+        name="Farm 2",
+        records="Johnson Farm",
+        data_dir=DATA_ROOT / "johnson",
+        confirm_store=DATA_ROOT / "confirmed_mappings_johnson.json",
+        generate_cmd=(
+            "uv run --project generator python -m farm_data_gen.cli --farm johnson --out data/johnson"
+        ),
+        ingest_cmd=(
+            "uv run --project host farm-ingest --auto-approve-synthetic-only "
+            "--data-dir data/johnson --confirm-store data/confirmed_mappings_johnson.json"
+        ),
+        seasons=tuple(range(2018, 2026)),
+    ),
 }
 
 DEFAULT_FARM = "farm1a"
@@ -83,6 +107,11 @@ DEFAULT_FARM = "farm1a"
 # The keys these farms had before Farm 2 (a different farm) was planned:
 # question logs (data/audit.jsonl) written before the rename still carry them.
 LEGACY_FARM_KEYS = {"farm1": "farm1a", "farm2": "farm1b"}
+
+
+def seasons_for(farm: str | None) -> list[int]:
+    """The years a farm's records cover; Farm 1's when no farm is named."""
+    return list(FARMS[farm_key(farm)].seasons if farm_key(farm) in FARMS else FARMS[DEFAULT_FARM].seasons)
 
 
 def farm_key(value: str | None) -> str | None:
