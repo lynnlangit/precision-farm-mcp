@@ -33,6 +33,13 @@ Inside each folder:
 | `boundaries/` | GeoJSON map file, one per season | Each field's shape, name, crop and acres | Every question: field names and acres come from here |
 | `ground_truth.json` | JSON | The answer key the example data was generated with | None. The app never reads it; the tests use it to prove the app's answers are right |
 
+**About the example weather.** Both example farms share the same made-up
+weather. It is one farm-wide record per season (May 1 to Sept 30), not one
+per field. The rain totals are believable, and 2018 is dried out on purpose
+to make a drought year. The temperatures are only illustrative and run too
+hot for North Dakota, with summer highs near 110 °F. Please don't read them
+as real climate. Your own farm's weather files replace them.
+
 Two more files sit in `data/`, next to the farm folders:
 
 | File | What it holds |
