@@ -13,6 +13,12 @@ Each question is also answered on the other farm, as the farm switch asks
 it again. With `explore`, up to that many of the suggested next questions
 too, breadth first.
 
+Each answer also saves its season story page (farm_web.story, drawn by
+code, no Gemma), and each example question its "Same question, two ways"
+page (farm_web.compare): one more Gemma reply, Gemma asked the question
+with no records. Other answers have no comparison, and the demo hides
+their link to it.
+
 Every question is asked as a first question (no follow-up context): every
 question the page can send names its field and season in full, so the
 context would only have helped Gemma read it.
@@ -39,8 +45,12 @@ from farm_host.farms import FARMS, REPO_ROOT
 from farm_host.followups import next_context, suggest_followups
 from farm_host.server_pool import ServerPool
 from farm_model.narrator import DEFAULT_MODEL
+from farm_model.unaided import ask_unaided
+from farm_web.compare import compare_html
 from farm_web.farmmap import map_card_html
+from farm_web.story import story_html
 from farm_web.view import (
+    CHECKS,
     build_view,
     checks_panel_html,
     context_label,
@@ -99,8 +109,10 @@ class Recorder:
             self._maps[farm_key] = scrub(map_card_html(data, None))
         return self._maps[farm_key]
 
-    def ask(self, farm_key: str, question: str) -> dict:
-        """One answer, built exactly as farm_web.app.make_ask builds it."""
+    def ask(self, farm_key: str, question: str, compare: bool = False) -> dict:
+        """One answer, built exactly as farm_web.app.make_ask builds it,
+        with its season story and (with `compare`) its "Same question, two
+        ways" page, as the app's story_view and compare_view show them."""
         farm = FARMS[farm_key]
         server_env = {**self.audit_env, **farm.server_env()}
         result = self.pool(farm_key).run(
@@ -122,6 +134,16 @@ class Recorder:
             if result.field_map
             else self.farm_map(farm_key)
         )
+        query = result.query if result.ok else None
+        story = story_html(
+            result.field_map,
+            highlight=getattr(query, "season", None),
+            farm_name=farm.name,
+            key=answer_file(farm_key, question).removesuffix(".json"),
+        )
+        comparison = ""
+        if compare and result.ok and result.narration is not None and result.payload:
+            comparison = compare_html(question, result, ask_unaided(question, result.payload), CHECKS)
         return {
             "farm": farm_key,
             "question": question,
@@ -130,6 +152,8 @@ class Recorder:
             "numbers": scrub(numbers_panel_html(view)),
             "followups": suggest_followups(result),
             "map": map_html,
+            "story": scrub(story),
+            "compare": scrub(comparison),
             "subject": context_label(new_context) if new_context else None,
             "ok": result.ok,
         }
@@ -137,6 +161,11 @@ class Recorder:
     def close(self) -> None:
         for pool in self.pools.values():
             pool.close()
+
+
+def example_questions() -> set[str]:
+    """The questions whose answers also get "Same question, two ways"."""
+    return {q for _, qs in EXAMPLES for q in qs}
 
 
 def roots() -> list[tuple[str, str]]:
@@ -173,6 +202,7 @@ def crawl(replies, explore: int = 0, log=print, cap: int = 3000) -> Crawl:
     index: dict[str, dict[str, str]] = {farm: {} for farm in FARMS}
     with tempfile.TemporaryDirectory() as tmp:
         recorder = Recorder(Path(tmp) / "audit.jsonl")
+        examples = example_questions()
         try:
             stats.roots = roots() + [
                 (farm, html.unescape(q)) for farm in FARMS
@@ -198,7 +228,7 @@ def crawl(replies, explore: int = 0, log=print, cap: int = 3000) -> Crawl:
                 before = len(replies.missing)
                 t0 = time.monotonic()
                 try:
-                    record = recorder.ask(farm, question)
+                    record = recorder.ask(farm, question, compare=question in examples)
                 except Exception as e:  # noqa: BLE001 -- reported, and the page says it isn't recorded
                     why = "no recorded Gemma reply" if len(replies.missing) > before else repr(e)
                     stats.missing.append((farm, question, why))

@@ -23,6 +23,8 @@ from pathlib import Path
 
 from farm_host.examples import EXAMPLES_LABEL
 from farm_host.farms import REPO_ROOT
+from farm_web.compare import COMPARE_JS
+from farm_web.story import STORY_JS
 from farm_web.view import NEW_SUBJECT_LABEL, empty_view
 
 HERE = Path(__file__).parent
@@ -30,6 +32,12 @@ SHELL = REPO_ROOT / "demo" / "shell"
 SITE = REPO_ROOT / "demo" / "site"
 WEB_STATIC = REPO_ROOT / "web" / "src" / "farm_web" / "static"
 REPO_URL = "https://github.com/lynnlangit/precision-farm-mcp"
+
+
+def script_body(tag: str) -> str:
+    """The code inside one of the app's inline <script> blocks, to ship as
+    its own file: the same code the app runs."""
+    return tag.strip().removeprefix("<script>").removesuffix("</script>").strip() + "\n"
 
 
 def scrub(text: str) -> str:
@@ -57,6 +65,8 @@ NEEDED = {
     "button.pf-example": "an example question button",
     ".pf-example-types > button.label-wrap": "the Example questions accordion",
     "#pf-answer > [data-testid=status-tracker]": "Gradio's loading overlay",
+    "#pf-story .prose": "the season story page's slot",
+    "#pf-compare .prose": "the \"Same question, two ways\" page's slot",
     ".pf-topbar": "the top bar",
 }
 
@@ -113,7 +123,7 @@ def build() -> None:
     details = soup.select_one(".pf-details")
     details["id"] = "pf-details"
     details["style"] = (details.get("style") or "") + " display: none;"
-    for sel in ("#pf-checks .prose", "#pf-numbers .prose"):
+    for sel in ("#pf-checks .prose", "#pf-numbers .prose", "#pf-story .prose", "#pf-compare .prose"):
         soup.select_one(sel).clear()
     soup.select_one("#pf-question textarea").attrs.pop("autofocus", None)
 
@@ -142,6 +152,10 @@ def build() -> None:
     head.append(BeautifulSoup('<script src="demo.js" defer></script>', "html.parser"))
     # The app's "watch it get checked" script, the same file the app inlines.
     head.append(BeautifulSoup('<script src="checking.js" defer></script>', "html.parser"))
+    # The season story and "Same question, two ways" pages: the app's own
+    # scripts that show and hide them; demo.js fills them from the answers.
+    head.append(BeautifulSoup('<script src="story.js" defer></script>', "html.parser"))
+    head.append(BeautifulSoup('<script src="compare.js" defer></script>', "html.parser"))
     if soup.title is not None:
         soup.title.string = "Precision Farm demo"
     head.append(
@@ -176,6 +190,8 @@ def build() -> None:
     for name in ("demo.js", "demo.css"):
         shutil.copyfile(HERE / name, SITE / name)
     shutil.copyfile(WEB_STATIC / "checking.js", SITE / "checking.js")
+    (SITE / "story.js").write_text(script_body(STORY_JS))
+    (SITE / "compare.js").write_text(script_body(COMPARE_JS))
     (SITE / ".nojekyll").write_text("")  # serve the files as they are
     (SITE / "index.html").write_text(scrub(str(soup)))
     print(f"Wrote {(SITE / 'index.html').relative_to(REPO_ROOT)}")

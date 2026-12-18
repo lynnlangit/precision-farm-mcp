@@ -67,6 +67,12 @@ there's nothing new: a map button asks a templated question
 (`farm_host.followups.map_question`), so this is a fixed set, about 600
 answers. Every map button in the demo works.
 
+Every answer also keeps its season story page ("See ...'s season story",
+drawn by code, so no Gemma). The example questions also keep their "Same
+question, two ways" page: Gemma asked the question with none of the
+records, one more recorded reply each. Other answers don't offer that link
+in the demo.
+
 The suggested next questions under an answer aren't recorded unless you add
 `--explore N` (up to N of them, breadth first); one the demo has no answer
 for is shown faded, with a tooltip, and clicking it says so.
@@ -84,6 +90,7 @@ for is shown faded, with a tooltip, and clicking it says so.
 | `scripts/demo_site/capture.py` | Saves the app's page as headless Chrome draws it (Gradio draws in the browser) |
 | `scripts/demo_site/build.py` | Turns that page into `demo/site/index.html`: Gradio's scripts out, `demo.js` in. Stops with a clear message if the page lacks something the demo needs |
 | `scripts/demo_site/demo.js`, `demo.css` | The page without a server: every click looks up its recorded answer |
+| `story.js`, `compare.js` (written by `build.py`) | The app's own scripts that open and close the season story and "Same question, two ways" pages |
 | `scripts/demo_site/smoke.py` | Clicks through the built demo in Chrome, as a visitor would |
 | `demo/gemma-replies.jsonl` | Gemma's recorded replies, one per line, sorted, keyed by the exact request. The only build input that's committed |
 | `web/tests/test_demo_replay.py`, `test_demo_site.py` | The replay layer's rules, and checks on a built site |
