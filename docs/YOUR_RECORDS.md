@@ -18,6 +18,7 @@ Each example farm has its own folder inside the project folder:
 |---|---|
 | Farm 1A (clean records) | `data/synthetic-clean/` |
 | Farm 1B (messy records) | `data/synthetic/` |
+| Farm 2 (Johnson Farm, a different farm) | `data/johnson/` |
 | Your own farm | Put your files in `data/synthetic/` in place of Farm 1B's ([Step 3 of the Farmer Guide](FARMER_GUIDE.md#step-3-load-your-own-farms-data)) |
 
 Inside each folder:
@@ -28,15 +29,16 @@ Inside each folder:
 | `scale_tickets/` | CSV, one file per season | Every load hauled to the elevator: bushels and price | Profit (this is where the bushels come from) and yield checks |
 | `yield_monitor/` | CSV, one file per field per season | Combine readings: position, bushels per acre, moisture | Yield checks, which part of a field loses money |
 | `as_applied/` | CSV, one file per season | What went on, at what rate and where | What was applied, nitrogen by season, which part of a field loses money |
-| `robot_weeding/` | CSV, one file per season the robot ran | The weeding robot's own log: each pass over a field, weeds pulled by its blade or spot-sprayed, acres sprayed and herbicide used. Farm 1B's robot logs hectares and liters | Did the robot cut my herbicide use? What was applied (the robot's herbicide) |
+| `robot_weeding/` | CSV, one file per season the robot ran | The weeding robot's own log: each pass over a field, weeds pulled by its blade or spot-sprayed, acres sprayed and herbicide used. Farm 1B's robot logs hectares and liters. Farm 2 has no robot, so no such folder | Did the robot cut my herbicide use? What was applied (the robot's herbicide) |
 | `weather/` | CSV, one file per season, plus `soil_awc.csv` | Daily rain and temperature; how much water each field's soil holds | Weather and soil questions, the weather estimate on a bad year |
 | `boundaries/` | GeoJSON map file, one per season | Each field's shape, name, crop and acres | Every question: field names and acres come from here |
 | `ground_truth.json` | JSON | The answer key the example data was generated with | None. The app never reads it; the tests use it to prove the app's answers are right |
 
-**About the example weather.** Both example farms share the same made-up
-weather. It is one farm-wide record per season (May 1 to Sept 30), not one
-per field. The rain totals are believable, and 2018 is dried out on purpose
-to make a drought year. The temperatures are only illustrative and run too
+**About the example weather.** The weather is made up. Farm 1A and Farm 1B
+share the same record; Farm 2 has its own. It is one farm-wide record per
+season (May 1 to Sept 30), not one per field. The rain totals are believable,
+and one year is dried out on purpose to make a drought year (2018 on Farm
+1A and 1B, 2021 on Farm 2). The temperatures are only illustrative and run too
 hot for North Dakota, with summer highs near 110 °F. Please don't read them
 as real climate. Your own farm's weather files replace them.
 
@@ -45,7 +47,7 @@ Two more files sit in `data/`, next to the farm folders:
 | File | What it holds |
 |---|---|
 | `data/audit.jsonl` | One line for every question, lookup, AI sentence and confirmation. Each line carries a hash of the one before it, so an edited or deleted line shows |
-| `data/confirmed_mappings.json` (Farm 1A: `confirmed_mappings_clean.json`) | Every field-name spelling and spreadsheet column you confirmed once with `farm-ingest` |
+| `data/confirmed_mappings.json` (Farm 1A: `confirmed_mappings_clean.json`, Farm 2: `confirmed_mappings_johnson.json`) | Every field-name spelling and spreadsheet column you confirmed once with `farm-ingest` |
 
 The app copies these files into memory when it starts and never changes
 them.

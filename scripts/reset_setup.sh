@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Puts this checkout back to "new computer" so farm-web's setup page runs
-# from the start: deletes both example farms' generated records and the
+# from the start: deletes every example farm's generated records and the
 # answers farm-ingest (or the setup page) saved for them.
 #
 #     scripts/reset_setup.sh            # asks first
@@ -32,10 +32,12 @@ targets=(
   data/synthetic-clean
   data/confirmed_mappings.json
   data/confirmed_mappings_clean.json
+  data/confirmed_mappings_johnson.json
 )
-# Farm 2's folder keeps its tracked README.md; everything else in it goes.
+# Farm 1B's and Farm 2's folders keep their tracked README.md; everything
+# else in them goes.
 while IFS= read -r f; do targets+=("$f"); done < <(
-  find data/synthetic -mindepth 1 -maxdepth 1 ! -name README.md 2>/dev/null
+  find data/synthetic data/johnson -mindepth 1 -maxdepth 1 ! -name README.md 2>/dev/null
 )
 $audit && targets+=(data/audit.jsonl)
 # The setup page's "Install the tools" step: the generator's and each
