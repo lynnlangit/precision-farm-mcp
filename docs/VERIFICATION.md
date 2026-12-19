@@ -5,19 +5,19 @@ prove. For the overview, see the [README](../README.md).
 
 ## Running the tests
 
-About 660 tests across five packages, including all 16
-[evaluation questions](EVAL_QUESTIONS.md) at the tool level. Tests that
+About 725 tests across five packages, including all 16
+[evaluation questions](EVAL_QUESTIONS.md) and Farm 2's 12 at the tool level. Tests that
 call the model need Ollama running with `gemma3:4b`; without it, only those
-tests fail. Most tests read the example farms, so generate and confirm both
+tests fail. Most tests read the example farms, so generate and confirm all three
 first (the [README](../README.md#quick-start) quick start).
 
 | Package | Tests | Needs Ollama | Runs in CI |
 |---|---|---|---|
-| `generator` | 23 | No | Every PR |
+| `generator` | 30 | No | Every PR |
 | `core` | 115 | No | Every PR |
-| `host` | 241 (30 opt-in `eval_nl`) | The `ollama` and `eval_nl` tests | Every PR without the model; all of it on demand |
+| `host` | 267 (42 opt-in `eval_nl`) | The `ollama` and `eval_nl` tests | Every PR without the model; all of it on demand |
 | `model` | 134 | Some | On demand |
-| `web` | 170 (31 opt-in `ui`, needing Playwright's Chromium) | No (the `ui` tests use a stand-in for Gemma, but the app opens on setup until Ollama is running) | Every PR without the `ui` tests; `ui` locally |
+| `web` | 177 (31 opt-in `ui`, needing Playwright's Chromium) | No (the `ui` tests use a stand-in for Gemma, but the app opens on setup until Ollama is running) | Every PR without the `ui` tests; `ui` locally |
 | `docs/test_architecture_doc.py` | 2 | No | Every PR |
 
 ```bash
@@ -28,8 +28,8 @@ uv run --project core pytest -q docs/test_architecture_doc.py
 Two opt-in suites are skipped by default:
 
 ```bash
-# The 16 eval questions end to end in plain English, plus the follow-up and
-# withheld-sentence runs: Gemma parses, the host routes, the answer is checked
+# Every eval question end to end in plain English (16, plus 5 asked of Farm 1A
+# and 12 about Farm 2), plus the follow-up and withheld-sentence runs: Gemma parses, the host routes, the answer is checked
 uv run --project host pytest -m eval_nl host/tests
 
 # The web app's question box and buttons driven in a real browser
