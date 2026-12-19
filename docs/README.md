@@ -12,6 +12,7 @@ Start with the [project README](../README.md) for the overview and quick start.
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Developers | How a question flows, the 9 checks, component status |
 | [VERIFICATION.md](VERIFICATION.md) | Developers | Running the tests, what CI runs, what the tests prove |
 | [FUTURE-FINE-TUNING.md](FUTURE-FINE-TUNING.md) | Developers | Plan only: training Gemma on public North Dakota crop data, with a before/after eval |
+| [FUTURE-RESEARCH-LIBRARY.md](FUTURE-RESEARCH-LIBRARY.md) | Developers | Plan only (Part 2): a saved NDSU Extension library searched offline (RAG), and a farm magazine digest |
 | [PROJECT_HISTORY.md](PROJECT_HISTORY.md) | Developers | Why it's built this way, PR by PR |
 
 Release notes are in [CHANGELOG.md](../CHANGELOG.md).
