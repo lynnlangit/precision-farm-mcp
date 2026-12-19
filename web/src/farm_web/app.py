@@ -26,7 +26,7 @@ import gradio as gr  # noqa: E402
 
 from farm_core.audit import AuditLog  # noqa: E402
 from farm_host.cli import DEFAULT_AUDIT_LOG, AnswerResult, answer_question, fetch_field_map  # noqa: E402
-from farm_host.examples import EXAMPLES, EXAMPLES_LABEL, JOHNSON_EXAMPLES  # noqa: E402 -- shared with the "What can I ask?" answer
+from farm_host.examples import EXAMPLES, EXAMPLES_LABEL, JOHNSON_EXAMPLES, examples_for  # noqa: E402 -- shared with the "What can I ask?" answer
 from farm_host.farms import DEFAULT_FARM, FARMS  # noqa: E402
 from farm_host.followups import MAX_SUGGESTIONS, next_context, suggest_followups  # noqa: E402
 from farm_host.server_pool import ServerPool  # noqa: E402
@@ -73,6 +73,12 @@ def switch_label(farm) -> str:
 
 def example_group_class(heading: str) -> str:
     return f"pf-ex-{EXAMPLE_ICONS[heading]}"
+
+
+def question_placeholder(farm_key: str | None) -> str:
+    """The question box's hint: the picked farm's first example question,
+    so Farm 2 never suggests a Farm 1 field."""
+    return f"e.g. {examples_for(farm_key)[0][1][0]}"
 
 
 def example_set_classes(set_key: str, shown: bool) -> list[str]:
@@ -681,7 +687,7 @@ def _build_main(app: gr.Blocks, ask, pools: FarmPools, empty: AnswerView) -> tup
         # Shift+Enter send -- the opposite of every chat box.)
         question = gr.Textbox(
             show_label=False,
-            placeholder=f"e.g. {EXAMPLES[0][1][0]}",
+            placeholder=question_placeholder(DEFAULT_FARM),
             lines=1,
             max_lines=4,
             autofocus=True,
@@ -873,11 +879,12 @@ def _build_main(app: gr.Blocks, ask, pools: FarmPools, empty: AnswerView) -> tup
         return (
             gr.update(elem_classes=example_set_classes("farm1", shown=not johnson)),
             gr.update(elem_classes=example_set_classes("johnson", shown=johnson)),
+            gr.update(placeholder=question_placeholder(_farm_key(farm_key))),
         )
 
     farm_picker.change(
         show_examples, inputs=farm_picker,
-        outputs=[example_sets["farm1"], example_sets["johnson"]], queue=False,
+        outputs=[example_sets["farm1"], example_sets["johnson"], question], queue=False,
     )
 
     # Then ask the same question again, so the two farms' answers can be
