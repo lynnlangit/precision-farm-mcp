@@ -75,6 +75,13 @@ def example_group_class(heading: str) -> str:
     return f"pf-ex-{EXAMPLE_ICONS[heading]}"
 
 
+def example_set_classes(set_key: str, shown: bool) -> list[str]:
+    """Classes for one farm's example list ("farm1" or "johnson"); the
+    other farm's list is hidden with pf-hidden."""
+    classes = ["pf-example-types", f"pf-examples-{set_key}"]
+    return classes if shown else [*classes, "pf-hidden"]
+
+
 EXAMPLE_ICONS_CSS = label_icons_css({example_group_class(h): EXAMPLE_ICONS[h] for h, _ in EXAMPLES})
 
 
@@ -694,12 +701,14 @@ def _build_main(app: gr.Blocks, ask, pools: FarmPools, empty: AnswerView) -> tup
     example_buttons: list[tuple[gr.Button, str]] = []
     # One folded line holds the question types; each type folds again
     # over its questions. Farm 2 (Johnson Farm) has its own fields, so its
-    # own examples: one set shows at a time, for the farm picked.
+    # own examples: one set shows at a time, for the farm picked. Both are
+    # always on the page (hidden with a class, not visible=False, which
+    # leaves a block out of the page), so the static demo's capture has both.
     example_sets = {}
     for set_key, examples in (("farm1", EXAMPLES), ("johnson", JOHNSON_EXAMPLES)):
         with gr.Accordion(
-            EXAMPLES_LABEL, open=False, visible=set_key == "farm1",
-            elem_classes=["pf-example-types", f"pf-examples-{set_key}"],
+            EXAMPLES_LABEL, open=False,
+            elem_classes=example_set_classes(set_key, shown=set_key == "farm1"),
         ) as example_sets[set_key]:
             for heading, qs in examples:
                 with gr.Accordion(
@@ -861,7 +870,10 @@ def _build_main(app: gr.Blocks, ask, pools: FarmPools, empty: AnswerView) -> tup
 
     def show_examples(farm_key: str):
         johnson = _farm_key(farm_key) == "johnson"
-        return gr.update(visible=not johnson), gr.update(visible=johnson)
+        return (
+            gr.update(elem_classes=example_set_classes("farm1", shown=not johnson)),
+            gr.update(elem_classes=example_set_classes("johnson", shown=johnson)),
+        )
 
     farm_picker.change(
         show_examples, inputs=farm_picker,

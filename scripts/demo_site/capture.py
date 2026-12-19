@@ -52,7 +52,8 @@ def find_chrome() -> str:
 # Runs in the page once the main view is up: the page as drawn, and every
 # stylesheet it links.
 _READY = "!!document.querySelector('#pf-answer') && !!document.querySelector('#pf-question textarea')"
-_OPEN_EXAMPLES = "document.querySelector('.pf-example-types > button.label-wrap').click()"
+# Every farm's example list (Farm 2's is on the page but hidden).
+_OPEN_EXAMPLES = "document.querySelectorAll('.pf-example-types > button.label-wrap').forEach(b => b.click())"
 _OPEN_GROUPS = "document.querySelectorAll('.pf-example-group > button.label-wrap').forEach(b => b.click())"
 _ANSWERED = (
     "!!document.querySelector('#pf-checks') && "

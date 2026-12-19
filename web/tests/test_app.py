@@ -125,7 +125,10 @@ def test_example_groups_start_collapsed(tmp_path):
     assert accordions[0].label == "Example questions (6 types)"
     assert accordions[1].label == "Bad field or bad year? (3)"
     johnson = accordions[1 + len(EXAMPLES)]
-    assert accordions[0].visible is True and johnson.visible is False
+    # Both lists are on the page; Farm 2's is hidden with a class until picked.
+    assert accordions[0].visible is True and johnson.visible is True
+    assert "pf-hidden" not in accordions[0].elem_classes
+    assert "pf-hidden" in johnson.elem_classes and "pf-examples-johnson" in johnson.elem_classes
     assert johnson.label == "Example questions (6 types)"
     assert accordions[2 + len(EXAMPLES)].label == "Bad field or bad year? (2)"
 
