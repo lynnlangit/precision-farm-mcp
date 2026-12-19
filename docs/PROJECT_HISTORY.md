@@ -110,7 +110,13 @@ One PR per step, merged in order. The eval fix plan was P0–P5.
 | #71 | "Watch it get checked": each answer's numbers light up with lines to the map, the strip and the records they came from, then the AI sentence's 9 checks tick (about six seconds, click to skip) |
 | #72 | "Same question, two ways": Gemma asked with none of the records, its answer run through the same 9 checks and shown beside the real one, as a teaching aid |
 | #73, #74 | Season story: one field's seasons in one picture (profit, yield, rain, nitrogen, the robot), with code-written notes that never name a cause; the page keeps its width while it's open, and a long question stays on one line |
+| #75 | On a narrow window the question box and Ask get their own line |
+| #76, #77 | Web demo re-recorded with real Gemma; it shows the season story and, for the example questions, "Same question, two ways" |
+| #78 | New README hero screenshot from the web demo; README demo link moved to `lynnlangit.github.io` |
+| #79 | Example farms renamed Farm 1A (clean records) and Farm 1B (messy records) on screen and in the docs |
+| #80 | [YOUR_RECORDS.md](YOUR_RECORDS.md) says the example temperatures are illustrative (too hot for North Dakota) |
 | #81, #82, #83 | Farm 1A / Farm 1B code keys (`farm1a`, `farm1b`, old question logs mapped), then Farm 2 · Johnson Farm: a different farm near Minot (8 fields, spring wheat, canola and soybeans, 2018-2025, clean records) from a generator farm profile, with its own map, examples and 12-question answer key; docs |
+| #84, #85 | Web demo records Farm 2's answers and shows its example questions; the question box hint names a field on the farm you picked |
 
 ## Where to resume
 

@@ -31,7 +31,7 @@ flowchart TD
     Router --> Servers
     Store -->|"read-only —<br/>a server can never prompt a human"| Servers
     Servers -->|"unconfirmed ⇒ confirmation_required<br/>refusal, never a guess"| Router
-    Servers --> DB[("DuckDB — 10 seasons, local files only")]
+    Servers --> DB[("DuckDB — every season, local files only")]
     Servers -.-> Audit[("audit.jsonl<br/>hash-chained — safe under concurrent<br/>host + server process writes")]
 
     Router -.->|"every step logged"| Audit

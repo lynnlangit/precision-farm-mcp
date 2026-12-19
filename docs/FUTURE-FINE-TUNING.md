@@ -79,8 +79,9 @@ Gemma's terms allow fine-tuning; the new model carries the same terms.
 
 ## Before and after eval
 
-`farm-evals` can't show a gain on its own: stock Gemma already passes all 19
-checks, and those questions test reading the farm records, not ND knowledge.
+`farm-evals` can't show a gain on its own: stock Gemma passed all 19
+questions it had in November 2026 (33 now, with eval 16 and Farm 2), and
+those questions test reading the farm records, not ND knowledge.
 So a second eval is added, and `farm-evals` stays as a check that nothing
 broke.
 
@@ -88,7 +89,7 @@ broke.
 |---|---|---|---|
 | ND knowledge (new) | 60 held out from training, about 8 per category | Script: number within a small tolerance, right variety or county named, or an honest "I don't know" | Gain: `gemma3:4b` vs `gemma3-nd:4b` |
 | Made-up answers (new) | The same 60 | Script: wrong numbers stated confidently | Whether training cut made-up answers |
-| `farm-evals` (existing) | The current 19 checks | Existing answer key | No loss on the app's main job |
+| `farm-evals` (existing) | All 33 questions (16, plus 5 on Farm 1A and 12 on Farm 2) | Existing answer key | No loss on the app's main job |
 
 The results go in one side-by-side table like [MODELS.md](MODELS.md), with
 these columns: model, ND score, made-up answers, `farm-evals` score and

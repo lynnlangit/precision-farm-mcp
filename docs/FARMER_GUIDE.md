@@ -195,7 +195,7 @@ What the steps do, for reference:
 | Install the tools | Click **Install the tools**. It downloads what Precision Farm needs (everything except Ollama and its model), once, into the Precision Farm folder. About a minute |
 | Start Ollama | Ollama runs the AI model on your laptop. If it isn't installed, the step links to [ollama.com/download](https://ollama.com/download): install it, then click **I've installed Ollama**. If it's installed but not running, **Start Ollama** starts it |
 | Download the AI model | `gemma3:4b`, about 3.3 GB, once, with a progress bar and about how long is left. You can carry on with the next steps while it downloads |
-| Get the example farm ready | Nothing to click: once the tools are installed, it makes Farm 1A's example records and starts the tools that look things up in them. No internet needed |
+| Get the example farm ready | Nothing to click: once the tools are installed, it makes Farm 1A's example records and starts the tools that look things up in them, then makes Farm 2 the same way in the background. No internet needed |
 
 When it says **Setup complete**, click **Start asking**. Next time, the app
 opens straight onto the question box. If something stops working later
@@ -300,7 +300,7 @@ Each answer has labelled parts:
 
 ![East 80 on Farm 1A: the calculated sentence, the AI sentence withheld, and How we checked it opened by itself, showing what the AI wrote struck out and the one check it failed, with the 8 passed checks folded](images/farm-web-checks.png)
 
-**Two questions worth trying:**
+**Three questions worth trying:**
 
 | Question | What it shows |
 |---|---|
@@ -366,5 +366,5 @@ When you add a new season later, it only asks about what's new.
 | Read | For |
 |---|---|
 | [YOUR_RECORDS.md](YOUR_RECORDS.md) | Where each number comes from, and how to check one by hand |
-| [EVAL_QUESTIONS.md](EVAL_QUESTIONS.md) | Fifteen questions with known-right answers |
+| [EVAL_QUESTIONS.md](EVAL_QUESTIONS.md) | Sixteen questions with known-right answers |
 | [README](../README.md#start-here) | Every other doc |

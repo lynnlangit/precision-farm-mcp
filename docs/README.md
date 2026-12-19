@@ -4,7 +4,7 @@ Start with the [project README](../README.md) for the overview and quick start.
 
 | Doc | For | What it covers |
 |---|---|---|
-| [FARMER_GUIDE.md](FARMER_GUIDE.md) | Growers | Install, try the two example farms, use the app, load your own records |
+| [FARMER_GUIDE.md](FARMER_GUIDE.md) | Growers | Install, try the three example farms, use the app, load your own records |
 | [YOUR_RECORDS.md](YOUR_RECORDS.md) | Growers | Where every number comes from, checking an answer by hand, the files your farm needs |
 | [EVAL_QUESTIONS.md](EVAL_QUESTIONS.md) | Teachers | 16 demo questions plus follow-up pairs, each with its known-right answer (generated, don't edit) |
 | [DEVELOPER.md](DEVELOPER.md) | Developers | Commands, settings, `farm-cli`, repository layout |
