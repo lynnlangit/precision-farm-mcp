@@ -166,6 +166,9 @@ def smoke(site: Path = SITE) -> None:
                               ".map(e => e.className)")
             if len(shown) != 1 or "pf-examples-johnson" not in shown[0]:
                 raise SystemExit(f"Farm 2 didn't show only its own example list: {shown}")
+            hint = _js(page, "document.querySelector('#pf-question textarea').placeholder")
+            if "Tree Claim" not in hint:
+                raise SystemExit(f"Farm 2's question box hint names another farm's field: {hint!r}")
             johnson_q = _js(page, "document.querySelector('.pf-examples-johnson button.pf-example')"
                                   ".textContent.trim()")
             html = _asked(page, "document.querySelector('.pf-examples-johnson button.pf-example').click()",

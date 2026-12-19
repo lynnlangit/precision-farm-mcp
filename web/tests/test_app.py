@@ -409,3 +409,12 @@ def test_switch_names_the_farm_and_its_records():
     names the records too."""
     assert web_app.switch_label(FARMS["farm1a"]) == "Farm 1A · clean records"
     assert web_app.switch_label(FARMS["farm1b"]) == "Farm 1B · messy records"
+
+
+def test_question_box_hint_is_the_picked_farms_first_example():
+    from farm_host.examples import EXAMPLES, JOHNSON_EXAMPLES
+
+    assert web_app.question_placeholder("farm1a") == f"e.g. {EXAMPLES[0][1][0]}"
+    assert web_app.question_placeholder("farm1b") == f"e.g. {EXAMPLES[0][1][0]}"
+    assert web_app.question_placeholder("johnson") == f"e.g. {JOHNSON_EXAMPLES[0][1][0]}"
+    assert "Tree Claim" in web_app.question_placeholder("johnson")

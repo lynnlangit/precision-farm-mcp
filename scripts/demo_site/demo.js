@@ -66,6 +66,9 @@
     const johnson = farm === "johnson";
     document.querySelectorAll(".pf-examples-farm1").forEach((el) => el.classList.toggle("pf-hidden", johnson));
     document.querySelectorAll(".pf-examples-johnson").forEach((el) => el.classList.toggle("pf-hidden", !johnson));
+    // The box's hint is the picked farm's first example, as in the app.
+    const first = document.querySelector(`.pf-examples-${johnson ? "johnson" : "farm1"} button.pf-example`);
+    if (first) box.placeholder = `e.g. ${first.textContent.trim()}`;
   };
   showFarm(state.farm);
 
