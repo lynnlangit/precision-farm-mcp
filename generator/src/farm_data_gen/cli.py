@@ -26,7 +26,8 @@ from .readme import render_readme
 from .robot_weeding import build_robot_weeding_files, robot_ground_truth
 from .scale_tickets import build_scale_tickets_by_season
 from .weather import build_soil_awc_csv, build_weather_csv_by_season
-from .writer import write_json, write_text, write_workbook
+from . import writer
+from .writer import write_text
 from .yield_monitor import build_yield_monitor_files
 
 # docs/EVAL_QUESTIONS.md is a top-level repo doc, not a generated-data
@@ -95,6 +96,21 @@ def build_config(args: argparse.Namespace) -> SimConfig:
 
 
 def generate(config: SimConfig, out_dir: Path) -> dict:
+    # Every file this run writes, for the manifest written last.
+    written: list[Path] = []
+
+    def write_json(path: Path, obj: object) -> None:
+        writer.write_json(path, obj)
+        written.append(path)
+
+    def write_text(path: Path, text: str) -> None:
+        writer.write_text(path, text)
+        written.append(path)
+
+    def write_workbook(path: Path, wb) -> None:
+        writer.write_workbook(path, wb)
+        written.append(path)
+
     farm = build_farm(config)
     plan = plan_defects(farm)
 
@@ -133,6 +149,11 @@ def generate(config: SimConfig, out_dir: Path) -> dict:
     write_json(out_dir / "ground_truth.json", ground_truth)
 
     write_text(out_dir / "README.md", render_readme(config, ground_truth))
+
+    # Last: a fingerprint of every file above, so farm-ingest's
+    # --auto-approve-synthetic-only can tell untouched example records from
+    # real ones dropped into the same folder (issue #88).
+    writer.write_manifest(out_dir, written)
 
     return ground_truth
 
