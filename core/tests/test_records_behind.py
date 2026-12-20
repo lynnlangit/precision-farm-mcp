@@ -87,9 +87,11 @@ def _documented_columns(file_cell_prefix: str) -> list[str]:
     section = _DOC.read_text(encoding="utf-8").split("## The files you need for your own farm")[1]
     for line in section.splitlines():
         if line.startswith(f"| `{file_cell_prefix}"):
-            # The headings are the code spans after the cell's last colon.
+            # The headings are the code spans after the cell's last colon, up
+            # to the end of that sentence: a later sentence may name the
+            # extra headings another farm's files add.
             contents = line.split("|")[3]
-            return re.findall(r"`([^`]+)`", contents.rsplit(": ", 1)[1])
+            return re.findall(r"`([^`]+)`", contents.rsplit(": ", 1)[1].split(". ", 1)[0])
     raise AssertionError(f"no row for {file_cell_prefix} in {_DOC.name}")
 
 
