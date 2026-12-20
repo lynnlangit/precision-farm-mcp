@@ -33,6 +33,7 @@ Inside each folder:
 | `weather/` | CSV, one file per season, plus `soil_awc.csv` | Daily rain and temperature; how much water each field's soil holds | Weather and soil questions, the weather estimate on a bad year |
 | `boundaries/` | GeoJSON map file, one per season | Each field's shape, name, crop and acres | Every question: field names and acres come from here |
 | `ground_truth.json` | JSON | The answer key the example data was generated with | None. The app never reads it; the tests use it to prove the app's answers are right |
+| `generated_files.json` | JSON | A fingerprint of every file the generator wrote | None. It keeps automatic approval off your own records: once a file is added or changed, the folder's names and columns must be confirmed by a person. Leave it in place; your own records don't need one |
 
 **About the example weather.** The weather is made up. Farm 1A and Farm 1B
 share the same record; Farm 2 has its own. It is one farm-wide record per

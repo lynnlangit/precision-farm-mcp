@@ -9,7 +9,12 @@ tested is in [VERIFICATION.md](VERIFICATION.md).
 - Every query refuses until `farm-ingest` has run for that farm: MCP servers
   can't ask a human, so each name, field change and column mapping is
   confirmed once up front. `--auto-approve-synthetic-only` is allowed only
-  for the example data, whose answers are already known.
+  for the example data, whose answers are already known: one of the example
+  farms' folders, holding exactly the files listed in the generator's
+  `generated_files.json`, unchanged. A grower's own records in
+  `data/synthetic/` fail that check, so they are always confirmed by a person.
+  If example data fails it (an older checkout, say), delete the folder and
+  generate it again.
 - Regenerating Farm 1B's data also rewrites [EVAL_QUESTIONS.md](EVAL_QUESTIONS.md).
   Restart `farm-web` afterwards, because it keeps its servers running
   between questions.

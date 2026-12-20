@@ -196,7 +196,7 @@ What each piece is and where it lives. What growers see is in
 | Weather attribution model | Built | `core/expectation.py` splits a shortfall into `season_effect` and `residual`; `EXPLAIN_SHORTFALL` intent |
 | Zone-level profitability | Built | `core/zone_profitability.py`. 2x2 zones per field, as-applied seasons only |
 | Readiness check (`farm-preflight`) | Built | `host/preflight_cli.py`. uv, Ollama, model, data and ingest, then a live query |
-| Non-interactive ingest (`--auto-approve-synthetic-only`) | Built | Refused outside the example farms' folders; `DEF-ALIASTIE` shows why it must never touch real records |
+| Non-interactive ingest (`--auto-approve-synthetic-only`) | Built | Refused outside the example farms' folders, and inside them unless every file still matches the generator's `generated_files.json`, so a grower's records in `data/synthetic/` are never auto-approved; `DEF-ALIASTIE` shows why it must never touch real records |
 | Model-free query path (`farm-cli --intent`) | Built | No `ollama.chat` call anywhere on this path |
 | "Therefore" line | Built, terminal only | `host/therefore.py`. Template-built, omitted where there is no verdict. `farm-cli` prints it; the web answer card leaves it out so growers see only the calculated sentence and the AI's checked sentence |
 | Clear failures (`ParseFailure.kind`, exit codes) | Built | A dead model and an out-of-scope question get different messages; CLIs exit 1 on any refusal |

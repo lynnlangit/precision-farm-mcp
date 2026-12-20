@@ -44,3 +44,19 @@ def test_different_seed_produces_different_output(tmp_path):
 
     assert set(hashes_a) == set(hashes_b), "different seeds should still produce the same files"
     assert hashes_a != hashes_b, "different seeds produced byte-identical output"
+
+
+def test_manifest_lists_every_file_written_with_its_hash(tmp_path):
+    """farm-ingest --auto-approve-synthetic-only trusts a folder only while
+    its files match this manifest (issue #88)."""
+    import json
+
+    from farm_data_gen.writer import MANIFEST_NAME
+
+    out = tmp_path / "run"
+    generate(SimConfig(random_seed=7, num_fields=10, num_seasons=6), out)
+
+    manifest = json.loads((out / MANIFEST_NAME).read_text())
+    hashes = _hash_tree(out)
+    del hashes[MANIFEST_NAME]
+    assert manifest["files"] == hashes

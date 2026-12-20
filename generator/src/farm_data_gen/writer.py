@@ -7,6 +7,7 @@ every format-specific module.
 from __future__ import annotations
 
 import datetime
+import hashlib
 import json
 import re
 import zipfile
@@ -71,3 +72,35 @@ def _pin_core_xml_modified(path: Path) -> None:
         for info in infos:
             info.date_time = _FIXED_ZIP_DATE_TIME
             zout.writestr(info, contents[info.filename])
+
+
+# The generator's fingerprint of what it wrote. farm-ingest's
+# --auto-approve-synthetic-only reads it (host/src/farm_host/ingest_cli.py,
+# which keeps its own copy of this name): auto-approval runs only on a
+# folder whose every file still matches it.
+MANIFEST_NAME = "generated_files.json"
+
+
+def write_manifest(out_dir: Path, written: list[Path]) -> None:
+    """Writes MANIFEST_NAME: the SHA-256 of every file this run wrote, and
+    nothing else. Called after everything else is written. Any other file
+    left in the folder (an earlier run's, or a grower's own) is not listed,
+    so the guard refuses the folder until it holds only example records.
+    """
+    files = {
+        path.relative_to(out_dir).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()
+        for path in sorted(set(written))
+    }
+    write_json(
+        out_dir / MANIFEST_NAME,
+        {
+            "about": (
+                "Written by the example-data generator. farm-ingest "
+                "--auto-approve-synthetic-only runs only while the files in this "
+                "folder are exactly the ones listed here, unchanged. Add, change or "
+                "remove a file (your own records, say) and it refuses, so your "
+                "records are always confirmed by a person."
+            ),
+            "files": files,
+        },
+    )
