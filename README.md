@@ -19,6 +19,7 @@ nothing to install. It can't take questions of your own ([how it's made](demo/RE
 | A grower trying it out | [docs/FARMER_GUIDE.md](docs/FARMER_GUIDE.md): setup, the example farms, loading your own records |
 | A grower who wants to check the answers | [docs/YOUR_RECORDS.md](docs/YOUR_RECORDS.md): where the files are, the records behind each answer, the files your own farm needs |
 | Leading a session | [docs/EVAL_QUESTIONS.md](docs/EVAL_QUESTIONS.md): 16 demo questions plus follow-up pairs, each with its known-correct answer |
+| Teaching the ethics of farm data and AI | [Agricultural Data Ethics](https://github.com/lynnlangit/learning-ethical-ai/tree/main/09-agriculture) (in Learning Ethical AI): data ownership and sharing principles, LLM risks on farm records, a privacy checklist, using this repo as the worked example |
 | A developer | [docs/DEVELOPER.md](docs/DEVELOPER.md), [docs/MODELS.md](docs/MODELS.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/VERIFICATION.md](docs/VERIFICATION.md) |
 
 ## What you see in every answer
