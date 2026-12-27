@@ -274,7 +274,7 @@ means Ollama, the model and the farms are ready (click it for the list).
 | To | Do this |
 |---|---|
 | Pick the records | The **Farm 1A · clean records / Farm 1B · messy records / Farm 2 · Johnson Farm** switch in the top bar. Farm 1A and 1B are the same farm recorded two ways; Farm 2 is a different farm with its own fields and example questions. Switching asks the same question again, so you can compare. The first switch to Farm 1B or Farm 2 takes a few seconds |
-| Ask | Type a question, then **Enter** or **Ask**. A long question stays on one line and scrolls inside the box. The button reads "Looking it up..." and the box locks until the answer arrives, so a question is never sent twice |
+| Ask | Type a question, then **Enter** or **Ask**. The box has a line of its own, so the whole question stays readable above its answer. The button reads "Looking it up..." and the box locks until the answer arrives, so a question is never sent twice |
 | Use the map | Click a field on the map to ask the same question you just asked, about that field ("What did I put on Coulee Field in 2023?" becomes "What did I put on East 80 in 2023?"). With nothing asked yet, it asks whether the field was a bad field or a bad year. The small map beside an answer works the same way. Click a year in the profit picture to look inside the field that year |
 | Use an example | Open **Example questions (6 types)**, on the right under the question box, pick a type, tap a question. Once there is an answer, they are under **More** |
 | Ask a follow-up | Tap the **Ask next** question under the answer, or **More** for the others, or type "What about East 80?" or "And in 2023?". Every follow-up is looked up and checked from scratch |

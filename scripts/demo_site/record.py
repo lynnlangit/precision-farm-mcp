@@ -9,6 +9,9 @@ field on the farm map, on both farms; then everything the map buttons on
 those answers ask (each field, each year in the picture), and on the
 map buttons of those answers, until there's nothing new: a fixed set, since
 a map button asks a templated question (farm_host.followups.map_question).
+An answer whose picture has no years to click (a seed cost, a rain total)
+still has the same question recorded for each of the field's other seasons:
+it's the likeliest thing to type or be offered next.
 Each question is also answered on the other farm, as the farm switch asks
 it again. With `explore`, up to that many of the suggested next questions
 too, breadth first.
@@ -47,7 +50,7 @@ from farm_host.server_pool import ServerPool
 from farm_model.narrator import DEFAULT_MODEL
 from farm_model.unaided import ask_unaided
 from farm_web.compare import compare_html
-from farm_web.farmmap import map_card_html
+from farm_web.farmmap import map_card_html, season_question
 from farm_web.story import story_html
 from farm_web.view import (
     CHECKS,
@@ -73,6 +76,13 @@ def map_clicks(record: dict) -> list[str]:
     each year in the picture (farm_host.followups.map_question)."""
     asks = [html.unescape(q) for q in _DATA_ASK.findall(record["map"] + record["answer"])]
     return list(dict.fromkeys(asks))
+
+
+def other_seasons(field_map: dict | None, context) -> list[str]:
+    """The same kind of question about each season of the field on the map."""
+    selected = (field_map or {}).get("selected") or {}
+    return [season_question(selected["name"], s["season"], context)
+            for s in selected.get("seasons", [])]
 
 
 def clicks(record: dict) -> list[str]:
@@ -156,6 +166,7 @@ class Recorder:
             "compare": scrub(comparison),
             "subject": context_label(new_context) if new_context else None,
             "ok": result.ok,
+            "seasons": other_seasons(result.field_map, new_context),
         }
 
     def close(self) -> None:
@@ -238,6 +249,7 @@ def crawl(replies, explore: int = 0, log=print, cap: int = 3000) -> Crawl:
                     stats.missing.append((farm, question, "no recorded Gemma reply"))
                     log(f"  missing (no recorded Gemma reply): {farm} {question}")
                     continue
+                seasons = record.pop("seasons")  # only for this crawl, not for the page
                 name = answer_file(farm, question)
                 (ANSWERS / farm / name).write_text(json.dumps(record, ensure_ascii=False))
                 index[farm][question] = name
@@ -246,7 +258,7 @@ def crawl(replies, explore: int = 0, log=print, cap: int = 3000) -> Crawl:
                 mark = "ok" if record["ok"] else "refused"
                 log(f"{stats.saved:5} {time.monotonic() - t0:5.1f}s {mark:7} {farm} {question}")
                 for kind, target, items in (
-                    ("map", queue, [*((farm, q) for q in map_clicks(record)),
+                    ("map", queue, [*((farm, q) for q in [*map_clicks(record), *seasons]),
                                     *((f, question) for f in FARMS if f != farm)]),
                     ("extra", extra, [(farm, q) for q in record["followups"]]),
                 ):

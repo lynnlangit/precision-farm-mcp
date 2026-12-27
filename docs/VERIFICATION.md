@@ -17,7 +17,7 @@ first (the [README](../README.md#quick-start) quick start).
 | `core` | 115 | No | Every PR |
 | `host` | 268 (42 opt-in `eval_nl`) | The `ollama` and `eval_nl` tests | Every PR without the model; all of it on demand |
 | `model` | 134 | Some | On demand |
-| `web` | 215 (36 opt-in `ui`, needing Playwright's Chromium) | No (the `ui` tests use a stand-in for Gemma, but the app opens on setup until Ollama is running) | Every PR without the `ui` tests; `ui` locally |
+| `web` | 217 (37 opt-in `ui`, needing Playwright's Chromium) | No (the `ui` tests use a stand-in for Gemma, but the app opens on setup until Ollama is running) | Every PR without the `ui` tests; `ui` locally |
 | `docs/test_architecture_doc.py` | 2 | No | Every PR |
 
 ```bash

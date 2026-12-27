@@ -111,3 +111,13 @@ def test_published_script_and_styles_are_current():
         assert (SITE / name).read_text() == (here / name).read_text(), (
             f"demo/site/{name} is out of date: run scripts/demo_site/build.py"
         )
+
+
+def test_a_question_about_one_season_is_recorded_for_the_others():
+    """Few pictures have years to click, so these are asked by the crawl
+    itself (record.other_seasons)."""
+    for farm, answers in manifest()["answers"].items():
+        for season in range(2022, 2026):
+            for q in (f"What did I put on N 80 in {season}?",
+                      f"Does the seed cost on Sheyenne Bottom in {season} look right?"):
+                assert q in answers, f"{farm}: no recorded answer to {q!r}"

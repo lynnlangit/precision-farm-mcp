@@ -675,3 +675,27 @@ def test_clicking_a_field_in_the_ranking_asks_about_it(box):
     row.click()
     box.settle()
     assert [r["question"] for r in box.sent()] == [MAP_FIELD]
+
+
+# --- The question stays readable -------------------------------------------------
+
+
+def test_the_whole_question_shows_beside_its_answer(box):
+    """The longest questions the app itself suggests fit in the box, and the
+    foot of the answer still fits a 1280x720 projector."""
+    fits = "e => e.scrollWidth <= e.clientWidth && e.scrollHeight <= e.clientHeight + 2"
+    box.page.set_viewport_size({"width": 1280, "height": 720})
+    box.type("Do the yield monitor and scale tickets agree on Elevator Forty-Depot Forty in 2024?")
+    assert box.text.evaluate(fits)
+    assert box.text.bounding_box()["height"] < 60  # on one line
+    # Longer than the line: the box grows, and Ask stays inside the bar.
+    box.type("Was the Marginal Eighty a bad field or just a bad year? " * 3)
+    assert box.text.evaluate(fits)
+    bar = box.page.locator(".pf-topbar").bounding_box()
+    ask = box.ask.bounding_box()
+    assert ask["y"] + ask["height"] <= bar["y"] + bar["height"]
+    box.type(MAP_FIELD)
+    box.ask.click()
+    box.settle()
+    door = box.page.locator(".pf-proof-btn").bounding_box()
+    assert door["y"] + door["height"] <= 720
