@@ -320,7 +320,8 @@ MAP_CLICK_JS = """<script>
   });
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Enter' && e.key !== ' ') return;
-    const el = e.target.closest && e.target.closest('.pf-map-field[data-ask], .pf-pic-bar[data-ask]');
+    const el = e.target.closest && e.target.closest(
+      '.pf-map-field[data-ask], .pf-pic-bar[data-ask], .pf-pic-row[data-ask]');
     if (el) { e.preventDefault(); ask(el); }
   });
 })();

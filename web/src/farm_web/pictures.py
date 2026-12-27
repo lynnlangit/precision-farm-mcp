@@ -17,6 +17,8 @@ from html import escape
 
 from farm_model.query_schema import FollowUpContext, QueryIntent
 
+from . import charts
+from .charts import money
 from .farmmap import season_question
 
 HISTORY_INTENTS = frozenset({QueryIntent.BAD_FIELD_OR_BAD_YEAR, QueryIntent.EXPLAIN_SHORTFALL})
@@ -157,14 +159,20 @@ _HEADLINES = {
 }
 
 
-def headline(intent: QueryIntent | None, payload: dict | None) -> str | None:
+def headline(intent: QueryIntent | None, payload: dict | None, asked: str | None = None) -> str | None:
     """The answer in a few words, or None when there's nothing short and
     true to say (the sentence then leads by itself). Plain text: the caller
-    escapes it."""
+    escapes it. `asked` is the name being looked up, for a question about
+    what a name refers to."""
     write = _HEADLINES.get(intent)
     if write is None or not payload or "error" in payload:
         return None
-    return write(payload)
+    found = write(payload)
+    if intent is QueryIntent.RESOLVE_FIELD_NAME and found and asked:
+        name = payload["canonical_boundary_name"]
+        if asked.strip().lower() != name.lower():
+            return f"\u201c{asked.strip()}\u201d is {name}"
+    return found
 
 
 # -- profit by season ------------------------------------------------------------
@@ -174,11 +182,6 @@ _H_SHORT = 262  # when the "we stopped the AI's sentence" warning needs a line
 _LEFT, _RIGHT, _TOP, _BOTTOM = 8, 150, 38, 30
 _LABEL = 17  # room for a value under a bar that goes down
 _NOTE_W = 400  # room the note beside the standout year needs
-
-
-def _money(value: float) -> str:
-    sign = "\u2212" if round(value) < 0 else ""
-    return f"{sign}${abs(value):,.0f}"
 
 
 def _bar_path(x0: float, x1: float, zero: float, h: float, up: bool) -> str:
@@ -238,7 +241,7 @@ def season_chart_html(
         up = p >= 0
         cls = " pf-pic-red" if season in red else ""
         crop = f", {s['crop'].lower()}" if s.get("crop") else ""
-        tip = f"{season}{crop}: {_money(p)} an acre. Click to look inside the field that year."
+        tip = f"{season}{crop}: {money(p)} an acre. Click to look inside the field that year."
         bars.append(
             f'<g class="pf-pic-bar{cls}" tabindex="0" role="button" data-season="{season}" '
             f'data-ask="{escape(season_question(name, season, context))}">'
@@ -249,7 +252,7 @@ def season_chart_html(
         )
         y = zero - h - 7 if up else zero + h + 16
         if not (note and season in red):  # the note beside the bar says it
-            labels.append(f'<text class="pf-pic-value{cls}" x="{x:.1f}" y="{y:.1f}">{_money(p)}</text>')
+            labels.append(f'<text class="pf-pic-value{cls}" x="{x:.1f}" y="{y:.1f}">{money(p)}</text>')
         labels.append(
             f'<text class="pf-pic-year{cls}" x="{x:.1f}" y="{height - 6}">{season}</text>'
         )
@@ -326,6 +329,19 @@ def _note(
     return "", f' <strong class="pf-pic-point">{years} stand out from the rest</strong>'
 
 
+_CHARTS = {
+    QueryIntent.ZONE_PROFITABILITY: charts.zones_html,
+    QueryIntent.UNPROFITABLE_ZONES_IN_PROFITABLE_FIELDS: charts.acres_html,
+    QueryIntent.YIELD_RECONCILIATION: charts.yield_html,
+    QueryIntent.COST_RECONCILIATION: charts.cost_html,
+    QueryIntent.SEASON_WEATHER: charts.weather_html,
+    QueryIntent.FIELD_SOIL: charts.soil_html,
+    QueryIntent.APPLIED_INPUTS: charts.inputs_html,
+    QueryIntent.NITROGEN_HISTORY: charts.nitrogen_html,
+    QueryIntent.HERBICIDE_HISTORY: charts.herbicide_html,
+}
+
+
 def picture_html(
     intent: QueryIntent | None,
     payload: dict | None,
@@ -333,8 +349,13 @@ def picture_html(
     context: FollowUpContext | None = None,
     short: bool = False,
 ) -> str:
-    """The answer's picture, or "" when this kind of answer has none (the
-    card then shows its key figures instead)."""
-    if intent in HISTORY_INTENTS and payload:
+    """The answer's picture, or "" when there is nothing to draw (the card
+    then shows its key figures instead)."""
+    if not payload or "error" in payload:
+        return ""
+    if intent in HISTORY_INTENTS:
         return season_chart_html(payload, (field_map or {}).get("selected"), context, short)
-    return ""
+    if intent is QueryIntent.WHICH_FIELDS_MADE_MONEY:
+        return charts.ranking_html(payload, context, short)
+    draw = _CHARTS.get(intent)
+    return draw(payload, short) if draw else ""

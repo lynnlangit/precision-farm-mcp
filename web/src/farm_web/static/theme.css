@@ -730,6 +730,30 @@ button.pf-messy-link {
 .pf-pic-figures { max-height: 46vh; overflow: auto; }
 .pf-line-withheld + .pf-pic-figures { max-height: 38vh; }
 
+/* the other questions' pictures (charts.py): tan, dark for what was asked
+   about, red for what is wrong */
+.pf-pic-mark { fill: var(--pf-mark); }
+.pf-pic-mark.pf-pic-key { fill: var(--pf-ink); }
+.pf-pic-mark.pf-pic-red { fill: var(--pf-loss); }
+.pf-pic-row { cursor: pointer; outline: none; }
+.pf-pic-row:hover .pf-pic-hit, .pf-pic-row:focus-visible .pf-pic-hit { fill: var(--pf-paper); }
+.pf-pic-row text { pointer-events: none; }
+.pf-picture text.pf-pic-num { font-weight: 600; font-variant-numeric: tabular-nums; }
+.pf-picture text.pf-pic-big { font-size: 18px; }
+.pf-picture text.pf-pic-key { fill: var(--pf-ink); font-weight: 700; }
+.pf-picture text.pf-pic-dark { fill: var(--pf-ink); }
+.pf-pic-point.pf-pic-dark { color: var(--pf-ink); }
+.pf-pic-track { stroke: var(--pf-card-edge); stroke-width: 2; }
+.pf-pic-range { stroke: var(--pf-mark); stroke-width: 10; stroke-linecap: round; }
+.pf-pic-pairs svg, .pf-pic-weather svg, .pf-pic-soil svg, .pf-pic-acres svg { min-height: 0; margin-top: 14px; }
+.pf-pic-inputs ul { list-style: none; margin: 8px 0 0; padding: 0; }
+.pf-pic-inputs li {
+  display: grid; grid-template-columns: 160px 210px 1fr; align-items: baseline; gap: 16px; margin: 0;
+  padding: 8px 0; border-bottom: 1px solid var(--pf-card-edge); font-size: 1.05rem; color: var(--pf-ink);
+}
+.pf-pic-inputs strong { font-size: 1.2rem; font-variant-numeric: tabular-nums; }
+.pf-pic-inputs small { font-size: 0.95rem; color: var(--pf-ink-soft); }
+
 /* the foot: the promise and its door on the left, "Ask next" on the right */
 .pf-door { display: flex; align-items: center; gap: 14px; min-height: 44px; margin-top: 10px; }
 .pf-door .pf-stamp { background: none; padding: 0; margin: 0; font-size: 1rem; }

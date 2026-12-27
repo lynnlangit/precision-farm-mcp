@@ -27,7 +27,7 @@ nothing to install. It can't take questions of your own ([how it's made](demo/RE
 | Part | Written by | What it means |
 |---|---|---|
 | **The headline** and the sentence under it | Code, not the AI | The answer in a few words, then in full, with its figures. Plain arithmetic on your files. |
-| **One picture** | Code, not the AI | Profit by season for "bad field or bad year?", with the year that stands out in red; click a year to ask about it. Other questions show their key figures. |
+| **One picture** | Code, not the AI | Profit by season for "bad field or bad year?", with the year that stands out in red; click a year to ask about it. Every other kind of question has its own: fields ranked by profit, two records side by side, a season's rain against what a crop needs. Red means something is wrong. |
 | **The small map** | Code, not the AI | The field you asked about, picked out on your farm. Click another field to ask the same question about it. The full-size map is on the opening screen and comes back with **New subject**. |
 | **We stopped the AI's own sentence** (amber) | Code | Shown only when the AI's sentence failed a check. **See what it wrote** shows it, struck out, with the check it failed. |
 | **Show me the proof** | Code, and Gemma 3 4B running locally in Ollama | Opens what stands behind the answer, in the picture's place (below). |

@@ -21,6 +21,7 @@ from farm_host.examples import EXAMPLES_LABEL
 from farm_host.farms import Farm
 from farm_host.followups import TOPIC_LABELS, next_context, resolved_label
 from farm_model.narrator import NarrationOutcome
+from farm_model.query_schema import QueryIntent
 from farm_model.query_schema import FollowUpContext
 
 from .compare import COMPARE_LINK_HTML
@@ -451,7 +452,7 @@ def _answer_html(result: AnswerResult) -> str:
     fm = result.field_map
     label = resolved_label(result)
     intent = result.query.intent if result.query else None
-    head = headline(intent, result.payload)
+    head = headline(intent, result.payload, result.query.raw_name if result.query else None)
     parts = ['<div class="pf-answer pf-quiet pf-checking">', _corner_html(fm, result.payload)]
     parts.append('<div class="pf-say">')
     if head:
@@ -469,10 +470,10 @@ def _answer_html(result: AnswerResult) -> str:
     withheld = bool(n.rejected_texts) and not n.context
     if withheld:
         parts.append(_withheld_html(n))
-    parts.append(
-        picture_html(intent, result.payload, fm, next_context(result, None), short=withheld)
-        or f'<div class="pf-picture pf-pic-figures">{_figures_html(result, modeled=False)}</div>'
-    )
+    picture = picture_html(intent, result.payload, fm, next_context(result, None), short=withheld)
+    if not picture and intent is not QueryIntent.RESOLVE_FIELD_NAME:
+        picture = f'<div class="pf-picture pf-pic-figures">{_figures_html(result, modeled=False)}</div>'
+    parts.append(picture)  # what a name refers to is on the small map: no picture of its own
     parts.append(
         proof_html(
             subject=subject_html(label, button=False) if label else "",

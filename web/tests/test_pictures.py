@@ -1,4 +1,4 @@
-"""The answer's headline and its picture (farm_web.pictures).
+"""The answer's headline and its picture (farm_web.pictures, farm_web.charts).
 
 Both are written by code from the lookup's own figures. The last tests ask
 every kind of question of all three example farms, straight from the servers
@@ -19,6 +19,7 @@ from farm_host.farms import FARMS, seasons_for
 from farm_host.mcp_client import MCPFleet
 from farm_model.narrator import template_answer
 from farm_model.query_schema import QueryIntent, QueryObject
+from farm_web.farmmap import field_question
 from farm_web.pictures import headline, picture_html, season_chart_html
 
 VERDICT = QueryIntent.BAD_FIELD_OR_BAD_YEAR
@@ -126,6 +127,53 @@ def test_names_are_escaped():
     assert "<b>" not in html
 
 
+# -- the other questions' pictures ---------------------------------------------
+
+
+def test_a_field_with_only_some_of_the_seasons_says_which():
+    rows = [{"display_name": "East 80", "total_profit": 900.0, "seasons": [2021, 2022, 2023]},
+            {"display_name": "Depot <40>", "total_profit": -50.0, "seasons": [2021]}]
+    html = picture_html(QueryIntent.WHICH_FIELDS_MADE_MONEY, {"results": rows}, None)
+    assert "Profit by field, 2021 to 2023" in html
+    assert ">East 80</text>" in html and "Depot &lt;40&gt; (2021 only)" in html
+    assert f'data-ask="{field_question("East 80")}"' in html
+
+
+def test_the_gap_between_two_records_is_the_red_part():
+    row = {"season": 2022, "line_item": "seed", "ledger_cost_per_ac": 95.55,
+           "as_applied_derived_cost_per_ac": 60.04, "outlier_flagged": True}
+    html = picture_html(QueryIntent.COST_RECONCILIATION, {"results": [row]}, None)
+    assert "Seed: $35.51 an acre apart" in html
+    # Both records are drawn alike: which one is wrong isn't known.
+    assert html.count("pf-pic-mark pf-pic-red") == 1
+    assert "pf-pic-red" not in picture_html(
+        QueryIntent.COST_RECONCILIATION, {"results": [{**row, "outlier_flagged": False}]}, None)
+
+
+def test_a_zone_without_enough_readings_says_so():
+    zones = [{"zone_index": i, "available": i != 2, "profit": None if i == 2 else 10.0 * i,
+              "yield_bu_ac": None if i == 2 else 50.0} for i in range(4)]
+    html = picture_html(QueryIntent.ZONE_PROFITABILITY, {"season": 2024, "zones": zones}, None)
+    assert "too few readings" in html and html.count("data-value=") == 3
+    assert "Zone 0, southwest" in html and "Zone 3, northeast" in html
+
+
+def test_the_field_that_holds_the_most_water_is_not_named_twice():
+    soil = {"field_name": "Sheyenne Bottom", "awc_in": 8.93, "farm_min_awc_in": 4.08,
+            "min_field_name": "West 120", "farm_max_awc_in": 8.93, "max_field_name": "Sheyenne Bottom"}
+    html = picture_html(QueryIntent.FIELD_SOIL, soil, None)
+    assert "8.93 in, the highest on the farm" in html
+    assert re.sub(r"aria-label=\"[^\"]*\"", "", html).count("Sheyenne Bottom") == 1
+
+
+def test_a_looked_up_name_is_in_the_headline():
+    found = {"canonical_boundary_name": "N 80", "method": "alias"}
+    name = QueryIntent.RESOLVE_FIELD_NAME
+    assert headline(name, found, "north eighty") == "\u201cnorth eighty\u201d is N 80"
+    assert headline(name, found, "n 80") == "That\u2019s N 80"
+    assert picture_html(name, found, None) == ""  # the small map shows it
+
+
 # -- the headline ----------------------------------------------------------------
 
 
@@ -217,6 +265,67 @@ def answers():
         return await asyncio.gather(*(_farm_answers(key) for key in FARMS))
 
     return [a for farm in asyncio.run(every_farm()) for a in farm]
+
+
+def _drawn(html: str) -> list[float]:
+    """The value of every mark drawn, as the picture's own markup states it."""
+    return sorted(float(v) for v in re.findall(r'data-value="([^"]+)"', html))
+
+
+def _pick(rows, key):
+    return sorted(float(r[key]) for r in rows if r.get(key) is not None)
+
+
+# What each picture must draw: these figures of the lookup, all of them and
+# nothing else.
+DRAWN = {
+    QueryIntent.WHICH_FIELDS_MADE_MONEY: lambda p: _pick(p["results"], "total_profit"),
+    QueryIntent.UNPROFITABLE_ZONES_IN_PROFITABLE_FIELDS:
+        lambda p: sorted([p["acres_examined"], p["acres_unprofitable"]]),
+    QueryIntent.ZONE_PROFITABILITY:
+        lambda p: _pick([z for z in p["zones"] if z["available"]], "profit"),
+    QueryIntent.YIELD_RECONCILIATION:
+        lambda p: sorted([p["monitor_total_bu"], p["scale_total_bu"]]),
+    QueryIntent.COST_RECONCILIATION: lambda p: sorted(
+        _pick(p["results"], "ledger_cost_per_ac") + _pick(p["results"], "as_applied_derived_cost_per_ac")),
+    QueryIntent.SEASON_WEATHER:
+        lambda p: sorted([p["total_precip_mm"], p["farm_average_precip_mm"]]),
+    QueryIntent.NITROGEN_HISTORY: lambda p: _pick(p["nitrogen_by_season"], "n_lb_n_ac"),
+    QueryIntent.HERBICIDE_HISTORY: lambda p: _pick(p["herbicide_by_season"], "herbicide_qt_ac"),
+}
+
+
+def test_every_other_picture_draws_the_lookups_own_figures(answers):
+    drawn = {}
+    for farm, query, data, _ in answers:
+        if "error" in data or query.intent is VERDICT:
+            continue
+        html, where = picture_html(query.intent, data, None), (farm, query.intent.value, query.field_name)
+        if not html:
+            # Only when there is nothing to draw: the card shows its figures.
+            assert query.intent is QueryIntent.COST_RECONCILIATION and not data["results"], where
+            continue
+        drawn[query.intent] = drawn.get(query.intent, 0) + 1
+        if query.intent is QueryIntent.APPLIED_INPUTS:
+            for r in data["applied_inputs"]:
+                assert f"<strong>{r['rate']:,g} {r['unit']}</strong>" in html, where
+        elif query.intent is QueryIntent.FIELD_SOIL:
+            ends = {data["farm_min_awc_in"], data["farm_max_awc_in"], data["awc_in"]}
+            assert set(_drawn(html)) <= ends and data["awc_in"] in _drawn(html), where
+        else:
+            assert _drawn(html) == pytest.approx(DRAWN[query.intent](data)), where
+        # Red only when the answer says something is wrong.
+        wrong = {
+            QueryIntent.WHICH_FIELDS_MADE_MONEY: lambda p: any(r["total_profit"] < 0 for r in p["results"]),
+            QueryIntent.UNPROFITABLE_ZONES_IN_PROFITABLE_FIELDS: lambda p: p["acres_unprofitable"] > 0,
+            QueryIntent.ZONE_PROFITABILITY: lambda p: any((z["profit"] or 0) < 0 for z in p["zones"]),
+            QueryIntent.YIELD_RECONCILIATION: lambda p: p["totals_discrepancy"],
+            QueryIntent.COST_RECONCILIATION: lambda p: any(r["outlier_flagged"] for r in p["results"]),
+            QueryIntent.SEASON_WEATHER:
+                lambda p: p["pct_vs_farm_average"] < 0 and p["precip_short_of_need_mm"] > 0,
+        }.get(query.intent, lambda p: False)
+        assert ("pf-pic-red" in html) == bool(wrong(data)), where
+    assert set(drawn) == {*DRAWN, QueryIntent.APPLIED_INPUTS, QueryIntent.FIELD_SOIL}
 
 
 def _numbers(text: str) -> set[float]:
