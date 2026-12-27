@@ -658,3 +658,20 @@ def test_season_story_opens_and_closes(box):
     box.answer.get_by_text("See East 80\u2019s season story").click()
     page.wait_for()
     box.page.locator("#pf-story .pf-story-back").click()
+
+
+# --- The other questions' pictures ---------------------------------------------
+
+
+def test_clicking_a_field_in_the_ranking_asks_about_it(box):
+    box.type("Which fields made money in the last five years?")
+    box.ask.click()
+    box.idle()
+    box.sent()
+    row = box.answer.locator('.pf-pic-row[data-ask*="Marginal Eighty"]')
+    # The bars are really drawn: the widest is much longer than it is tall.
+    bar = box.answer.locator(".pf-pic-row .pf-pic-mark").first.bounding_box()
+    assert bar["width"] > 5 * bar["height"]
+    row.click()
+    box.settle()
+    assert [r["question"] for r in box.sent()] == [MAP_FIELD]

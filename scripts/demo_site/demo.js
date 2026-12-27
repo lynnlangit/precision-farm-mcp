@@ -348,7 +348,7 @@
   // A field on the map, or a year in the picture, works from the keyboard too.
   document.addEventListener("keydown", (e) => {
     if (e.key !== "Enter" && e.key !== " ") return;
-    const field = e.target.closest && e.target.closest(".pf-map-field[data-ask], .pf-pic-bar[data-ask]");
+    const field = e.target.closest && e.target.closest(".pf-map-field[data-ask], .pf-pic-bar[data-ask], .pf-pic-row[data-ask]");
     if (field) {
       e.preventDefault();
       ask(field.getAttribute("data-ask"));

@@ -170,14 +170,15 @@ async def fetch_field_map(
     return None if "error" in data else data
 
 
-def _map_target(query: QueryObject) -> tuple[str | None, int | None]:
+def _map_target(query: QueryObject, result: dict) -> tuple[str | None, int | None]:
     """Which field and season the map shows for a parsed question: the
     field asked about (if any), and the one season named, or the latest of
     several."""
     season = query.season
     if season is None and query.seasons:
         season = max(query.seasons)
-    return query.field_name, season
+    # "What does 'north eighty' refer to?" asks for a field: show the one found.
+    return query.field_name or result.get("canonical_boundary_name"), season
 
 
 def _timing_field(timings: list[dict], job: str) -> dict:
@@ -389,7 +390,7 @@ async def answer_question(
     therefore = build_therefore_line(result)
     text = f"{outcome.text}\n\n{therefore}" if therefore else outcome.text
     records = await _fetch_records(fleet, tool, args, result) if fleet is not None else None
-    field_map = await fetch_field_map(fleet, *_map_target(query)) if fleet is not None else None
+    field_map = await fetch_field_map(fleet, *_map_target(query, result)) if fleet is not None else None
     return AnswerResult(
         text=text,
         ok=True,

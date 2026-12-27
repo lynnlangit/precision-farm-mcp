@@ -255,3 +255,12 @@ def test_weeding_robot_label_suggestions_and_map_click():
     ]
     ctx = next_context(r, None)
     assert map_question(ctx, "Coulee Field") == "Did the robot cut my herbicide use on Coulee Field?"
+
+
+def test_the_map_shows_the_field_a_name_refers_to():
+    from farm_host.cli import _map_target
+
+    query = QueryObject(intent=QueryIntent.RESOLVE_FIELD_NAME, raw_name="north eighty", season=2017)
+    assert _map_target(query, {"canonical_boundary_name": "N 80"}) == ("N 80", 2017)
+    named = QueryObject(intent=QueryIntent.FIELD_SOIL, field_name="East 80")
+    assert _map_target(named, {}) == ("East 80", None)

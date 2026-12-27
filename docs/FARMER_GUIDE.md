@@ -288,10 +288,27 @@ An answer has one headline, one picture and one line at the foot:
 |---|---|
 | **The headline** | The answer in a few words, such as "Bad year, not a bad field". Written by code from the same figures as the sentence under it, never by the AI |
 | **The sentence** under it | The full answer with its figures: plain arithmetic on your files, written by code. A long one ends in **Read the rest** |
-| **The picture** | For "bad field or bad year?", one bar per season: profit per acre, above or below $0. Red is only the point of the answer: the year or years that stand out, or every losing season on a bad field. The dotted line is the field's middle year (half its seasons did better, half did worse). Click a year to look inside the field that season. Other questions show their key figures here |
+| **The picture** | For "bad field or bad year?", one bar per season: profit per acre, above or below $0. Red is only the point of the answer: the year or years that stand out, or every losing season on a bad field. The dotted line is the field's middle year (half its seasons did better, half did worse). Click a year to look inside the field that season. The other questions' pictures are below |
 | **Field:** (the small map) | The field you asked about, picked out on your farm, with its acres. A question about the whole farm says **Whole farm** |
 | **We stopped the AI's own sentence** | Shown in amber, and only when it happened: the AI wrote a sentence that failed a check, so it isn't part of the answer. It says why, and **See what it wrote** shows the sentence struck out, with the check it failed |
 | **✓ Every number comes from your records** | What the answer promises. **Show me the proof**, beside it, backs it up |
+
+Each kind of question has its own picture. Red always means something is
+wrong; dark marks what you asked about when nothing is.
+
+| Question | Picture |
+|---|---|
+| Which fields made money? | One bar per field, biggest profit first, losses in red. A field that was split or merged says which seasons it covers. Click a field to ask about it |
+| Is part of a field losing money? | One bar per quarter of the field, above or below $0 |
+| Do the yield monitor and scale tickets agree? Does the seed cost look right? | The two records side by side. When they don't match, the difference is red: the records show that they differ, not which one is wrong |
+| How dry was it? | That season's rain, the farm's average, and a dotted line at what a crop needs |
+| How much water does the soil hold? | Where the field sits between the farm's lowest and highest |
+| Same nitrogen every year? | One bar per season, with seasons of the same crop together |
+| Did the robot cut herbicide? | The robot's season beside the sprayer's, with the sprayer's average |
+| What did I put on? | A short list: input, rate and product |
+| What does this field name mean? | No picture: the field is picked out on the small map |
+
+![Four answers: fields ranked by profit, a seed cost that doesn't match the field log, a dry 2018, and the weeding robot's season beside the sprayer's](images/farm-web-pictures.png)
 
 When your records can't answer, or you ask "What can I ask?", the full-size map stays and the words are beside it.
 

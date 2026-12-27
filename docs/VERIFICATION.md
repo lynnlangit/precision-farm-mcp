@@ -5,7 +5,7 @@ prove. For the overview, see the [README](../README.md).
 
 ## Running the tests
 
-About 755 tests across five packages, including all 16
+About 765 tests across five packages, including all 16
 [evaluation questions](EVAL_QUESTIONS.md) and Farm 2's 12 at the tool level. Tests that
 call the model need Ollama running with `gemma3:4b`; without it, only those
 tests fail. Most tests read the example farms, so generate and confirm all three
@@ -15,9 +15,9 @@ first (the [README](../README.md#quick-start) quick start).
 |---|---|---|---|
 | `generator` | 30 | No | Every PR |
 | `core` | 115 | No | Every PR |
-| `host` | 267 (42 opt-in `eval_nl`) | The `ollama` and `eval_nl` tests | Every PR without the model; all of it on demand |
+| `host` | 268 (42 opt-in `eval_nl`) | The `ollama` and `eval_nl` tests | Every PR without the model; all of it on demand |
 | `model` | 134 | Some | On demand |
-| `web` | 208 (35 opt-in `ui`, needing Playwright's Chromium) | No (the `ui` tests use a stand-in for Gemma, but the app opens on setup until Ollama is running) | Every PR without the `ui` tests; `ui` locally |
+| `web` | 215 (36 opt-in `ui`, needing Playwright's Chromium) | No (the `ui` tests use a stand-in for Gemma, but the app opens on setup until Ollama is running) | Every PR without the `ui` tests; `ui` locally |
 | `docs/test_architecture_doc.py` | 2 | No | Every PR |
 
 ```bash
@@ -81,7 +81,8 @@ uv run --project web pytest -m ui web/tests
 - 🖼️ **The headline and the picture say what the records say.** Every kind
   of question is asked of every field on all three example farms, and each
   headline is held against its calculated sentence, each bar against the
-  field's own seasons, and the red bars against the verdict
+  field's own seasons, every other picture against the lookup's figures
+  (all of them, nothing else), and red against the verdict
   (`test_pictures.py`). A stopped AI sentence is always announced on the
   answer, and its words are only in "How we checked it" (`test_view.py`).
   The browser tests open and close the proof, **More**, the small map and a
