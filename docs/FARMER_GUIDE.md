@@ -269,36 +269,51 @@ Or double-click the **Precision Farm** desktop icon. A browser tab opens at
 `http://127.0.0.1:7860` (the first time, on setup: see Step 2). "Prerequisites loaded: 6 of 6" in the footer line at the bottom (8 of 8 with Farm 1B)
 means Ollama, the model and the farms are ready (click it for the list).
 
-![The web app answering "Was Marginal Eighty a bad field or just a bad year?" for Farm 1A, with the farm map, the record chips, the AI sentence with its 9 check marks and the profit-by-season strip](images/farm-web-answer.png)
+![The web app answering "Was Tree Claim a bad field or just a bad year?" for Farm 2: a large headline, "Bad year, not a bad field", the calculated sentence under it, a small map with Tree Claim picked out, one bar per season with 2021 in red ("2021 lost $143 an acre"), and at the foot "Every number comes from your records" beside a "Show me the proof" button](images/farm-web-answer.png)
 
 | To | Do this |
 |---|---|
 | Pick the records | The **Farm 1A · clean records / Farm 1B · messy records / Farm 2 · Johnson Farm** switch in the top bar. Farm 1A and 1B are the same farm recorded two ways; Farm 2 is a different farm with its own fields and example questions. Switching asks the same question again, so you can compare. The first switch to Farm 1B or Farm 2 takes a few seconds |
 | Ask | Type a question, then **Enter** or **Ask**. A long question stays on one line and scrolls inside the box. The button reads "Looking it up..." and the box locks until the answer arrives, so a question is never sent twice |
-| Use the map | Click a field on the map to ask the same question you just asked, about that field ("What did I put on Coulee Field in 2023?" becomes "What did I put on East 80 in 2023?"). With nothing asked yet, it asks whether the field was a bad field or a bad year. Click a year in the red and green strip to ask the same question about that year |
-| Use an example | Open **Example questions (6 types)**, on the right under the question box, pick a type, tap a question |
-| Ask a follow-up | Type "What about East 80?" or "And in 2023?", or tap one of the suggested questions under the answer. **Talking about:** shows the field, season and question it answered. Every follow-up is looked up and checked from scratch |
-| Start over | **↺ New subject** on the Talking about line forgets the field and year and clears the answer |
+| Use the map | Click a field on the map to ask the same question you just asked, about that field ("What did I put on Coulee Field in 2023?" becomes "What did I put on East 80 in 2023?"). With nothing asked yet, it asks whether the field was a bad field or a bad year. The small map beside an answer works the same way. Click a year in the profit picture to look inside the field that year |
+| Use an example | Open **Example questions (6 types)**, on the right under the question box, pick a type, tap a question. Once there is an answer, they are under **More** |
+| Ask a follow-up | Tap the **Ask next** question under the answer, or **More** for the others, or type "What about East 80?" or "And in 2023?". Every follow-up is looked up and checked from scratch |
+| Start over | **↺ New subject**, under the small map, forgets the field and year, clears the answer and brings the full-size map back |
 
-Each answer has labelled parts:
+### Reading an answer
+
+An answer has one headline, one picture and one line at the foot:
 
 | Part | What it is |
 |---|---|
-| The map | Every field from your boundary file, tinted by the crop it grew (key under the map). The field you asked about is outlined. Drawn by code from your files, not by the AI |
-| **Yield** box (under the map) | The asked-about field's yield-monitor readings: each square is one patch of the field, red (low) to green (high) for that field. Grey squares had too few readings |
-| **Profit by season** (strip, under the sentences) | One square per season ('16 to '25) the field was farmed: red lost money, green made money. Hover for the dollars per acre |
-| **Calculated from your records** (green) | Plain arithmetic on your files, written by code. Always first |
-| **Added by the AI, then checked** (blue) | At most one AI sentence, one try, shown only if it passes all 9 checks |
-| **AI sentence withheld** | The sentence failed a check. **How we checked it** opens by itself and shows what it tried to say, struck out, and the check that stopped it; the checks it passed fold under one line |
-| **How we checked it** | The 9 checks, folded to a summary such as "All 9 passed" |
-| **Watch it get checked** | When an answer arrives, about six seconds of checking play out: each number in the green sentence lights up with a dotted line to where it came from (the field on the map, a year on the strip, or the **From your records** chips), then the AI's sentence arrives and its 9 checks tick one by one, ending with a stamp, or with the sentence pulled out if a check failed. Click anywhere to skip; **▶ Watch it check again** replays it. Afterwards, hovering a number draws its line again. It doesn't play if your computer is set to reduce motion |
-| **⇄ What would Gemma say without your records?** | Under each answer. Asks Gemma the same question with none of your records, the way a chatbot would, and shows its answer beside yours on one page (**Same question, two ways**). Its answer goes through the same 9 checks: numbers that aren't in your records are marked red, and a **What to notice** line says what the difference was. **✕ Back to the map** returns. It takes a few more seconds, it's saved on the Question flow page as "Gemma alone (comparison)", and it never changes your answer |
-| **📊 See East 80's season story** | Under an answer about one field. Every season of that field in one picture: crop, profit per acre, yield, the farm's rain and the nitrogen from the as-applied log (plus a weeding robot row on a field the robot worked). The season your answer is about is picked out, and numbered notes point out the worst, driest and best seasons. The notes say what happened, never why. Drawn by code from your records, with no extra lookup. **✕ Back to the map** returns |
-| **The numbers behind it** | The exact figures, and **Where it came from** (one more click): the lookup used and **Show the records**, every file, tab and row behind the answer, so you can check it by hand ([how](YOUR_RECORDS.md#show-the-records-behind-an-answer)) |
+| **The headline** | The answer in a few words, such as "Bad year, not a bad field". Written by code from the same figures as the sentence under it, never by the AI |
+| **The sentence** under it | The full answer with its figures: plain arithmetic on your files, written by code. A long one ends in **Read the rest** |
+| **The picture** | For "bad field or bad year?", one bar per season: profit per acre, above or below $0. Red is only the point of the answer: the year or years that stand out, or every losing season on a bad field. The dotted line is the field's middle year (half its seasons did better, half did worse). Click a year to look inside the field that season. Other questions show their key figures here |
+| **Field:** (the small map) | The field you asked about, picked out on your farm, with its acres. A question about the whole farm says **Whole farm** |
+| **We stopped the AI's own sentence** | Shown in amber, and only when it happened: the AI wrote a sentence that failed a check, so it isn't part of the answer. It says why, and **See what it wrote** shows the sentence struck out, with the check it failed |
+| **✓ Every number comes from your records** | What the answer promises. **Show me the proof**, beside it, backs it up |
+
+When your records can't answer, or you ask "What can I ask?", the full-size map stays and the words are beside it.
+
+### Show me the proof
+
+**Show me the proof** puts four cards in the picture's place, in the order a skeptical neighbor would ask. **Hide the proof** brings the picture back.
+
+| Part | What it is |
+|---|---|
+| **1 · Which records did it use?** | The kinds of file behind this answer. **Show the records** lists every file, tab and row, so you can check it by hand ([how](YOUR_RECORDS.md#show-the-records-behind-an-answer)) |
+| **2 · What are the numbers?** | The main figures. **See all the numbers** opens **The numbers behind it**, with the exact figures and the lookup used |
+| **3 · What did the AI add?** | At most one AI sentence, one try, shown only if it passes all 9 checks, or a plain "Nothing" when it had nothing to add or we stopped it |
+| **▶ Watch it being checked** (card 3) | About six seconds: each number in the answer lights up with a dotted line to where it came from, then the AI's sentence arrives and its 9 checks tick one by one, ending with a stamp, or with the sentence pulled out if a check failed. Click anywhere to skip. It plays only when you ask. While the proof is open, hovering a number draws its line |
+| **4 · What if it had no records?** | **⇄ See both side by side** asks Gemma the same question with none of your records, the way a chatbot would, and shows its answer beside yours on one page (**Same question, two ways**). Its answer goes through the same 9 checks: numbers that aren't in your records are marked red, and a **What to notice** line says what the difference was. **✕ Back to the answer** returns. It takes a few more seconds, it's saved on the Question flow page as "Gemma alone (comparison)", and it never changes your answer |
+| **Yield**, under the cards | The field's yield-monitor readings: each square is one patch of the field, red (low) to green (high) for that field. Grey squares had too few readings. Beside it is the crop it grew, and what it rotates with |
+| **How we checked it**, at the bottom | The 9 checks, folded to a summary such as "All 9 passed". After a failed check it is open: what the AI tried to say, struck out, and the check that stopped it |
+| **📊 See East 80's season story**, under the cards | For an answer about one field. Every season of that field in one picture: crop, profit per acre, yield, the farm's rain and the nitrogen from the as-applied log (plus a weeding robot row on a field the robot worked). The season your answer is about is picked out, and numbered notes point out the worst, driest and best seasons. The notes say what happened, never why. Drawn by code from your records, with no extra lookup. **✕ Back to the answer** returns |
+| **The numbers behind it**, at the bottom | The exact figures, and **Where it came from** (one more click): the lookup used and **Show the records** |
 
 ![West 120's season story on Farm 1A: ten seasons of crop, profit per acre, yield, rain, nitrogen and the 2025 weeding robot, with 2025 picked out and four numbered notes](images/farm-web-story.png)
 
-![East 80 on Farm 1A: the calculated sentence, the AI sentence withheld, and How we checked it opened by itself, showing what the AI wrote struck out and the one check it failed, with the 8 passed checks folded](images/farm-web-checks.png)
+![The proof opened for East 80 on Farm 1B: the headline and sentence stay, the amber line says the AI's own sentence was stopped, and four cards ask which records, what numbers, what the AI added, and what it says with no records; at the bottom, How we checked it shows the stopped sentence struck out and the one check it failed](images/farm-web-checks.png)
 
 **Three questions worth trying:**
 
@@ -306,7 +321,7 @@ Each answer has labelled parts:
 |---|---|
 | "Does the seed cost on Sheyenne Bottom in 2022 look right?" on Farm 1A, then Farm 1B | Farm 1A says the costs are in line; Farm 1B catches the mistyped seed cost |
 | "Was Tree Claim a bad field or just a bad year?" on Farm 2, then Farm 1A | Farm 2 says 2021 was a bad year, not a bad field; Farm 1A has no field by that name and says so instead of guessing |
-| Example questions → **Bad field or bad year?** → "Was East 80 a bad field or just a bad year?" | The AI often adds that 2020's loss was due to unusual weather. Your records show 2020 was a bad year, not why, so that sentence is withheld (what the AI writes can vary by computer) |
+| Example questions → **Bad field or bad year?** → "Was East 80 a bad field or just a bad year?" | The AI often adds that 2020's loss was due to unusual weather. Your records show 2020 was a bad year, not why, so that sentence is stopped, and the answer says so (what the AI writes can vary by computer) |
 
 [EVAL_QUESTIONS.md](EVAL_QUESTIONS.md) lists sixteen questions, each with
 its known-right answer, to check the tool against before trusting it with

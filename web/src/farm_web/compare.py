@@ -22,7 +22,7 @@ from .icons import icon_svg
 COMPARE_LINK_HTML = (
     '<button type="button" class="pf-compare-link" title="Ask Gemma the same question '
     'with none of your records, and put its answer beside this one">'
-    "&#8644; What would Gemma say without your records?</button>"
+    "&#8644; See both side by side</button>"
 )
 
 _NUMBER = re.compile(r"\$?-?\d[\d,]*(?:\.\d+)?%?")
@@ -167,7 +167,7 @@ def compare_html(
         f'<p class="pf-cmp-q">\u201c{escape(question)}\u201d</p>'
         '<p class="pf-cmp-sub">Left: Gemma on its own, the way a chatbot answers. Right: '
         "Gemma with your records, checked. Same model, same question.</p></div>"
-        '<button type="button" class="pf-compare-back">&#10005; Back to the map</button></div>'
+        '<button type="button" class="pf-compare-back">&#10005; Back to the answer</button></div>'
         '<div class="pf-cmp-cols">'
         f"{_alone_card(unaided, checks)}{_records_card(result, checks)}</div>"
         f"{_lesson(unaided, checks)}</div>"
@@ -175,7 +175,7 @@ def compare_html(
 
 
 # Shows the comparison page while #pf-compare holds one, in place of the
-# map and the answer; "Back to the map" hides it again. The "What would Gemma say"
+# map and the answer; "Back to the answer" hides it again. The "What would Gemma say"
 # link in the answer card presses the app's hidden button.
 COMPARE_JS = """<script>
 (function () {

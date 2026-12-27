@@ -1,7 +1,7 @@
 // Precision Farm demo: the web app's own page (see build.py), replaying the
 // answers record.py saved instead of asking a server. Every click does what
 // it does in the app: an example question, a suggested next question, a
-// field on the map, a year on the season strip, the farm switch and
+// field on the map, a year in the picture, the farm switch and
 // "New subject". Typing works for any question the demo has an answer to.
 (() => {
   const data = JSON.parse(document.getElementById("pf-demo-data").textContent);
@@ -85,7 +85,11 @@
   }
 
   function setFollowups(questions) {
-    followups.replaceChildren(
+    // Only the first suggestion shows until "More": one this demo can answer.
+    questions = [...questions].sort((a, b) => recorded(b) - recorded(a));
+    // Only the suggestions change: "More" (proof.js) stays at the end.
+    followups.querySelectorAll(".pf-next").forEach((b) => b.remove());
+    followups.prepend(
       ...questions.map((q) => {
         const b = nextTemplate.cloneNode(true);
         b.textContent = " " + q;
@@ -99,7 +103,9 @@
   // Anything to click whose answer isn't recorded (only the example
   // questions are, by default) is shown faded, with a tooltip; clicking it
   // still says why there's no answer.
-  const recorded = (q, farm = state.farm) => !!(lookup[farm] || {})[normalize(q)];
+  function recorded(q, farm = state.farm) {
+    return !!(lookup[farm] || {})[normalize(q)];
+  }
   function markUnrecorded() {
     for (const el of document.querySelectorAll("#pf-followups .pf-next, #pf-map [data-ask], #pf-answer [data-ask]")) {
       const q = el.dataset.question || el.getAttribute("data-ask");
@@ -113,7 +119,7 @@
   // story.js and compare.js (the app's own scripts) show and hide them.
   // The comparison goes on the page only when its link is clicked, as the
   // app asks Gemma then; only the example questions have one recorded, so
-  // other answers lose the link.
+  // other answers lose that card of the proof.
   let comparison = "";
   let pages = 0;
   function setPages(record) {
@@ -124,7 +130,7 @@
     if (story) story.dataset.key = `${story.dataset.key}-${++pages}`;
     slot("pf-compare").innerHTML = "";
     comparison = (record && record.compare) || "";
-    if (!comparison) for (const link of document.querySelectorAll("#pf-answer .pf-compare-link")) link.remove();
+    if (!comparison) for (const card of document.querySelectorAll("#pf-answer .pf-proof-alone")) card.remove();
   }
   // Capturing, so the comparison is there before compare.js handles the click.
   document.addEventListener(
@@ -339,10 +345,10 @@
       else showEmpty();
     }
   });
-  // A field on the map works from the keyboard too.
+  // A field on the map, or a year in the picture, works from the keyboard too.
   document.addEventListener("keydown", (e) => {
     if (e.key !== "Enter" && e.key !== " ") return;
-    const field = e.target.closest && e.target.closest(".pf-map-field[data-ask]");
+    const field = e.target.closest && e.target.closest(".pf-map-field[data-ask], .pf-pic-bar[data-ask]");
     if (field) {
       e.preventDefault();
       ask(field.getAttribute("data-ask"));

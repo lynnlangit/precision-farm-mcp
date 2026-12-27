@@ -10,7 +10,7 @@ on your own laptop. Never a prediction, never a guess, never sent anywhere.
 the app itself, replaying answers recorded from the three example farms, with
 nothing to install. It can't take questions of your own ([how it's made](demo/README.md)).
 
-![The grower web app answering "Was Marginal Eighty a bad field or just a bad year?" for Farm 1A: the farm map with Marginal Eighty outlined and its 2025 yield in a labelled box, the green calculated sentence with the records it came from, the real Gemma sentence with its 9 check marks (passed all 9), and the profit-by-season strip (lost money in all 10)](docs/images/farm-web-answer.png)
+![The grower web app answering "Was Tree Claim a bad field or just a bad year?" for Farm 2: a large headline, "Bad year, not a bad field", the calculated sentence under it, a small map with Tree Claim picked out, one bar per season with 2021 in red ("2021 lost $143 an acre"), and at the foot "Every number comes from your records" beside a "Show me the proof" button](docs/images/farm-web-answer.png)
 
 ## Start here
 
@@ -26,11 +26,22 @@ nothing to install. It can't take questions of your own ([how it's made](demo/RE
 
 | Part | Written by | What it means |
 |---|---|---|
-| The map, the **yield** box and **profit by season** (strip) | Code, not the AI | Every field from your boundary file, tinted by crop; the one you asked about outlined, its yield readings in a labelled box under the map, and red or green squares for each season's loss or profit. Click a field or a year to ask about it. |
-| **Calculated from your records** (green) | Code, not the AI | Plain arithmetic on your files. Always comes first. |
-| **Added by the AI, then checked** (blue) | Gemma 3 4B, running locally in Ollama | At most one sentence, one try. Shown only if it passes all 9 checks; otherwise withheld, and **How we checked it** shows what it tried to say, struck out. |
-| **How we checked it** / **The numbers behind it** | Code | The 9 checks, the exact figures, and **Show the records**: every file, tab and row used, so you can check by hand. |
-| **▶ Watch it check again**, **⇄ What would Gemma say without your records?**, **📊 See (field)'s season story** | Code (the comparison also asks Gemma once more) | Replay the six-second check, see what Gemma guesses with no records (its numbers checked and marked red), or see every season of the field in one picture. |
+| **The headline** and the sentence under it | Code, not the AI | The answer in a few words, then in full, with its figures. Plain arithmetic on your files. |
+| **One picture** | Code, not the AI | Profit by season for "bad field or bad year?", with the year that stands out in red; click a year to ask about it. Other questions show their key figures. |
+| **The small map** | Code, not the AI | The field you asked about, picked out on your farm. Click another field to ask the same question about it. The full-size map is on the opening screen and comes back with **New subject**. |
+| **We stopped the AI's own sentence** (amber) | Code | Shown only when the AI's sentence failed a check. **See what it wrote** shows it, struck out, with the check it failed. |
+| **Show me the proof** | Code, and Gemma 3 4B running locally in Ollama | Opens what stands behind the answer, in the picture's place (below). |
+
+**Show me the proof** answers four questions, in order:
+
+| Card | What it shows |
+|---|---|
+| **1 · Which records did it use?** | The kinds of file, and **Show the records**: every file, tab and row, so you can check by hand |
+| **2 · What are the numbers?** | The main figures, and **See all the numbers** for the rest |
+| **3 · What did the AI add?** | At most one sentence, one try, kept only if it passes all 9 checks. **▶ Watch it being checked** plays the checking, in about six seconds |
+| **4 · What if it had no records?** | **⇄ See both side by side** asks Gemma the same question with none of your records; its numbers are checked and marked red |
+
+Under the cards are the field's 2025 yield readings and **📊 See (field)'s season story**: every season of the field in one picture.
 
 The web app comes with made-up North Dakota example farms:
 

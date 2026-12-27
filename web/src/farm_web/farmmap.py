@@ -36,7 +36,7 @@ def field_question(name: str, context: FollowUpContext | None = None) -> str:
 
 
 def season_question(name: str, season: int, context: FollowUpContext | None = None) -> str:
-    """What clicking a year on the season strip asks, about that year."""
+    """What clicking a year in the picture asks, about that year."""
     return map_question(context, name, season)
 
 
@@ -265,13 +265,14 @@ def yield_box_html(field_map: dict) -> str:
 
 
 def map_card_html(field_map: dict | None, context: FollowUpContext | None = None) -> str:
-    """The map card: the map, the asked-about field's yield box, and a
-    one-line key."""
+    """The map card: the map and a one-line key. Beside an answer the
+    stylesheet shrinks it to a small map in the corner, names and key hidden;
+    the asked-about field's yield squares are behind "Show me the proof"."""
     if not field_map or not field_map.get("fields"):
         return EMPTY_MAP_HTML
     return (
         '<div class="pf-map-card">'
-        f"{map_svg(field_map, context)}{yield_box_html(field_map)}{_key_line(field_map)}"
+        f"{map_svg(field_map, context)}{_key_line(field_map)}"
         "</div>"
     )
 
@@ -297,41 +298,7 @@ def answer_heading_html(field_map: dict | None) -> str:
     return f'<p class="pf-answer-head">{escape(selected["name"])}{tail}</p>'
 
 
-def season_strip_html(
-    field_map: dict | None, context: FollowUpContext | None = None
-) -> str:
-    """Profit per acre, season by season, for the field on the map: red for
-    a loss, green for a profit. Empty when no field is selected."""
-    selected = (field_map or {}).get("selected")
-    if not selected or not selected.get("seasons"):
-        return ""
-    name = selected["name"]
-    squares = []
-    for s in selected["seasons"]:
-        verdict = "lost" if s["lost_money"] else "made"
-        crop = s.get("crop") or ""
-        tip = (
-            f'{s["season"]}{", " + crop.lower() if crop else ""}: {verdict} '
-            f'{_money(abs(s["profit_per_acre"]))}/ac '
-            f'({_money(s["profit"])} total). Click to look inside the field that year.'
-        )
-        current = " pf-season-current" if s["season"] == selected.get("season") else ""
-        squares.append(
-            f'<button type="button" class="pf-season pf-season-{"loss" if s["lost_money"] else "profit"}'
-            f'{current}" data-season="{s["season"]}" '
-            f'data-ask="{escape(season_question(name, s["season"], context))}" '
-            f'title="{escape(tip)}" aria-label="{s["season"]}"><span>\u2019{s["season"] % 100:02d}</span>'
-            "</button>"
-        )
-    return (
-        '<div class="pf-season-strip">'
-        f'<div class="pf-season-row">{"".join(squares)}</div>'
-        '<p class="pf-season-key">Profit by season: <span class="pf-key pf-key-loss"></span>lost money '
-        '<span class="pf-key pf-key-profit"></span>made money · click a year</p></div>'
-    )
-
-
-# Any element with data-ask (a field on the map, a year on the strip) asks
+# Any element with data-ask (a field on the map, a season's bar) asks
 # its question: put it in the hidden box, then press the hidden button, the
 # same chain an example button runs. Ignored while a question is being
 # answered (the Ask button is disabled then).
@@ -353,7 +320,7 @@ MAP_CLICK_JS = """<script>
   });
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Enter' && e.key !== ' ') return;
-    const el = e.target.closest && e.target.closest('.pf-map-field[data-ask]');
+    const el = e.target.closest && e.target.closest('.pf-map-field[data-ask], .pf-pic-bar[data-ask]');
     if (el) { e.preventDefault(); ask(el); }
   });
 })();

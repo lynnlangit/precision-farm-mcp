@@ -89,7 +89,7 @@ def test_page_has_heading_rows_notes_highlight_and_back():
     assert "not logged before 2022" in html
     assert html.count("pf-story-hl") == 1 and "your answer" in html
     assert html.count('class="pf-story-note ') == 3
-    assert "Back to the map" in html
+    assert "Back to the answer" in html
     # no highlight when the answer isn't about one season
     assert "your answer" not in story_html(_map(EAST_80))
 

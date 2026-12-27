@@ -128,10 +128,11 @@ class Box:
         self.audit = audit
         self.text = page.locator("#pf-question textarea")
         self.ask = page.locator("#pf-ask")
-        # "New subject", on the answer card's "Talking about:" line; it
+        # "New subject", under the small map on the answer card; it
         # presses the hidden Clear button (#pf-clear).
         self.clear = page.locator("#pf-answer .pf-newsub")
         self.answer = page.locator("#pf-answer")
+        self.proof = page.locator("#pf-answer .pf-proof-btn")
         self.checks = page.locator("#pf-checks")
         self._seen = len(self._queries())
 
@@ -180,7 +181,7 @@ def box(app, browser):
     url, audit = app
     # A new tab: its own follow-up context. Reduced motion keeps the answer
     # card still ("watch it get checked" doesn't play), so these tests read
-    # the finished card; test_checking_plays_then_settles plays it.
+    # the finished card; test_checking_plays_only_when_asked_then_settles plays it.
     page = browser.new_page(reduced_motion="reduce")
     page.goto(url)
     page.locator("#pf-question textarea").wait_for()
@@ -434,7 +435,7 @@ def test_east_80_shows_the_ai_sentence_withheld(box):
     box.example("Bad field or bad year?", EAST_80)
     box.settle()
     assert [r["question"] for r in box.sent()] == [EAST_80]
-    playwright_api.expect(box.answer).to_contain_text("AI sentence withheld")
+    playwright_api.expect(box.answer).to_contain_text("We stopped the AI\u2019s own sentence.")
     playwright_api.expect(box.answer).to_contain_text("bad year")
     playwright_api.expect(box.checks).to_contain_text("1 of 9 failed")
     playwright_api.expect(box.checks).to_contain_text("other checks passed")
@@ -442,7 +443,7 @@ def test_east_80_shows_the_ai_sentence_withheld(box):
     box.type(EAST_80)
     box.ask.click()
     box.idle()
-    playwright_api.expect(box.answer).to_contain_text("AI sentence withheld")
+    playwright_api.expect(box.answer).to_contain_text("We stopped the AI\u2019s own sentence.")
     assert len(box.sent()) == 1
 
 
@@ -468,17 +469,18 @@ def test_clicking_a_field_asks_about_it_once(box):
     assert [r["question"] for r in box.sent()] == [MAP_FIELD]
     assert box.text.input_value() == MAP_FIELD  # the box shows what was asked
     playwright_api.expect(box.page.locator("#pf-map .pf-map-selected")).to_have_count(1)
-    playwright_api.expect(box.answer.locator(".pf-season")).to_have_count(10)
+    playwright_api.expect(box.answer.locator(".pf-pic-bar")).to_have_count(10)
+    playwright_api.expect(box.answer).to_contain_text("Field: Marginal Eighty")
 
 
 def test_clicking_a_year_asks_about_that_season_once(box):
     box.page.locator('#pf-map .pf-map-field[data-ask*="Marginal Eighty"]').click()
     box.settle()
     box.sent()
-    box.answer.locator('.pf-season[data-ask*="2024"]').click()
+    box.answer.locator('.pf-pic-bar[data-season="2024"]').click()
     box.settle()
     assert [r["question"] for r in box.sent()] == [MAP_SEASON]
-    playwright_api.expect(box.page.locator("#pf-map .pf-map-crops")).to_contain_text("in 2024")
+    playwright_api.expect(box.answer.locator(".pf-headline")).to_contain_text("lost money")
 
 
 # --- "Watch it get checked" -------------------------------------------------
@@ -495,28 +497,105 @@ def moving_box(app, browser):
     page.close()
 
 
-def test_checking_plays_then_settles(moving_box):
-    """The answer arrives, its numbers point to the map, the strip and the
-    records, the AI's sentence is checked and pulled out, and the card ends
-    exactly as it would without the show. A click skips; the link replays."""
+def test_checking_plays_only_when_asked_then_settles(moving_box):
+    """An answer arrives finished and still. "Watch it being checked", in the
+    proof, points its numbers to where they came from, checks the AI's
+    sentence and pulls it out, and the card ends as it began. A click skips."""
     box = moving_box
     playing = box.page.locator("#pf-answer .pf-answer.pf-playing")
+    stopped = box.answer.locator(".pf-ai-stopped")
     box.type(EAST_80)
     box.ask.click()
-    playing.wait_for(timeout=ANSWER_TIMEOUT_MS)
+    box.idle()
+    box.page.wait_for_timeout(1500)
+    playwright_api.expect(playing).to_have_count(0)  # never by itself
+    box.proof.click()
+    watch = box.answer.get_by_text("Watch it being checked")
+    watch.click()
+    playing.wait_for()
     box.page.locator("#pf-wires path.pf-wire").first.wait_for(state="attached")
-    playwright_api.expect(box.answer.locator(".pf-line-withheld")).to_be_hidden()
+    playwright_api.expect(stopped).to_be_hidden()
     playwright_api.expect(playing).to_have_count(0, timeout=15_000)
-    playwright_api.expect(box.answer.locator(".pf-line-withheld")).to_be_visible()
+    playwright_api.expect(stopped).to_be_visible()
     playwright_api.expect(box.answer.locator(".pf-anim-ai")).to_be_hidden()
     assert box.page.locator("#pf-wires path.pf-wire").count() == 0
 
-    box.answer.get_by_text("Watch it check again").click()
+    watch.click()
     playing.wait_for()
     box.page.locator("body").click(position={"x": 5, "y": 5})
     playwright_api.expect(playing).to_have_count(0)
-    playwright_api.expect(box.answer.locator(".pf-line-withheld")).to_be_visible()
-    assert len(box.sent()) == 1  # replaying and skipping ask nothing
+    playwright_api.expect(stopped).to_be_visible()
+    assert len(box.sent()) == 1  # playing and skipping ask nothing
+
+
+# --- The quiet answer, its proof, and "More" --------------------------------
+
+
+def test_the_proof_opens_in_the_pictures_place_and_closes(box):
+    box.type(EAST_80)
+    box.ask.click()
+    box.idle()
+    picture, cards = box.answer.locator(".pf-picture"), box.answer.locator(".pf-proof-card")
+    playwright_api.expect(box.answer.locator(".pf-headline")).to_have_text("Bad year, not a bad field")
+    playwright_api.expect(picture).to_be_visible()
+    playwright_api.expect(cards.first).to_be_hidden()
+    playwright_api.expect(box.checks).to_be_hidden()
+    box.proof.click()
+    playwright_api.expect(picture).to_be_hidden()
+    assert cards.count() == 4
+    playwright_api.expect(cards.last).to_be_visible()
+    playwright_api.expect(box.checks).to_be_visible()
+    # "Show the records" opens the list inside the numbers panel.
+    box.answer.get_by_text("Show the records").click()
+    playwright_api.expect(box.page.locator("#pf-numbers .pf-records").first).to_be_visible()
+    box.proof.click()
+    playwright_api.expect(picture).to_be_visible()
+    playwright_api.expect(box.checks).to_be_hidden()
+    assert len(box.sent()) == 1  # looking at the proof asks nothing
+
+
+def test_see_what_it_wrote_goes_straight_to_the_blocked_sentence(box):
+    box.type(EAST_80)
+    box.ask.click()
+    box.idle()
+    warning = box.answer.locator(".pf-line-withheld")
+    playwright_api.expect(warning).to_be_visible()
+    playwright_api.expect(box.answer).not_to_contain_text("weather pattern")
+    warning.get_by_text("See what it wrote").click()
+    playwright_api.expect(box.checks.locator(".pf-struck").first).to_be_visible()
+
+
+def test_more_shows_the_other_suggestions_and_the_examples(box):
+    box.type(EAST_80)
+    box.ask.click()
+    box.idle()
+    nexts, more = box.page.locator("button.pf-next"), box.page.locator("#pf-more")
+    examples = box.page.locator(".pf-example-types").first
+    playwright_api.expect(nexts.nth(0)).to_be_visible()
+    playwright_api.expect(nexts.nth(1)).to_be_hidden()
+    playwright_api.expect(examples).to_be_hidden()
+    more.click()
+    playwright_api.expect(nexts.nth(1)).to_be_visible()
+    playwright_api.expect(examples).to_be_visible()
+    # The next answer folds it again.
+    nexts.nth(1).click()
+    box.settle()
+    assert len(box.sent()) == 2
+    playwright_api.expect(nexts.nth(1)).to_be_hidden()
+
+
+def test_the_map_is_big_before_an_answer_and_after_new_subject(box):
+    svg = box.page.locator("#pf-map .pf-map-svg")
+    svg.wait_for(timeout=ANSWER_TIMEOUT_MS)
+    big = svg.bounding_box()["width"]
+    box.type(EAST_80)
+    box.ask.click()
+    box.idle()
+    assert svg.bounding_box()["width"] < big / 2
+    box.clear.click()
+    box.page.wait_for_timeout(500)
+    assert abs(svg.bounding_box()["width"] - big) < 2
+    playwright_api.expect(box.page.locator(".pf-example-types").first).to_be_visible()
 
 
 # --- "Same question, two ways" ----------------------------------------------
@@ -525,25 +604,26 @@ def test_checking_plays_then_settles(moving_box):
 def test_gemma_alone_comparison_opens_and_closes(box):
     """The link under an answer asks Gemma the question with no records and
     shows its answer, checked, beside the one from the records, in place of
-    the map; "Back to the map" brings the map back. It isn't a new question."""
+    the map; "Back to the answer" brings the answer back. It isn't a new question."""
     box.type(EAST_80)
     box.ask.click()
     box.idle()
-    box.answer.get_by_text("What would Gemma say without your records?").click()
+    box.proof.click()
+    box.answer.get_by_text("See both side by side").click()
     page = box.page.locator("#pf-compare.pf-cmp-show .pf-compare")
     page.wait_for(timeout=ANSWER_TIMEOUT_MS)
     playwright_api.expect(page).to_contain_text("Gemma alone")
     playwright_api.expect(page).to_contain_text("Gemma + your records")
     playwright_api.expect(box.page.locator("#pf-map")).to_be_hidden()
     box.idle()
-    page.get_by_text("Back to the map").click()
+    page.get_by_text("Back to the answer").click()
     playwright_api.expect(box.page.locator("#pf-map")).to_be_visible()
     playwright_api.expect(page).to_be_hidden()
     assert len(box.sent()) == 1
     events = [json.loads(line)["event"] for line in box.audit.read_text().splitlines()]
     assert events[-1] == "unaided_answer"
     # Showing it again asks Gemma nothing new.
-    box.answer.get_by_text("What would Gemma say without your records?").click()
+    box.answer.get_by_text("See both side by side").click()
     page.wait_for()
     events_after = [json.loads(line)["event"] for line in box.audit.read_text().splitlines()]
     assert events_after.count("unaided_answer") == events.count("unaided_answer")
@@ -560,6 +640,7 @@ def test_season_story_opens_and_closes(box):
     box.idle()
     bar = box.page.locator(".pf-topbar")
     width = bar.bounding_box()["width"]
+    box.proof.click()
     box.answer.get_by_text("See East 80\u2019s season story").click()
     page = box.page.locator("#pf-story.pf-story-show .pf-story")
     page.wait_for(timeout=ANSWER_TIMEOUT_MS)
@@ -569,7 +650,7 @@ def test_season_story_opens_and_closes(box):
     playwright_api.expect(page).to_contain_text("East 80: 10 seasons in one picture")
     playwright_api.expect(page).to_contain_text("2020: worst year")
     playwright_api.expect(box.page.locator("#pf-map")).to_be_hidden()
-    page.get_by_text("Back to the map").click()
+    page.get_by_text("Back to the answer").click()
     playwright_api.expect(box.page.locator("#pf-map")).to_be_visible()
     playwright_api.expect(page).to_be_hidden()
     assert len(box.sent()) == 1

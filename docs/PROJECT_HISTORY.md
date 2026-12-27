@@ -117,6 +117,7 @@ One PR per step, merged in order. The eval fix plan was P0–P5.
 | #80 | [YOUR_RECORDS.md](YOUR_RECORDS.md) says the example temperatures are illustrative (too hot for North Dakota) |
 | #81, #82, #83 | Farm 1A / Farm 1B code keys (`farm1a`, `farm1b`, old question logs mapped), then Farm 2 · Johnson Farm: a different farm near Minot (8 fields, spring wheat, canola and soybeans, 2018-2025, clean records) from a generator farm profile, with its own map, examples and 12-question answer key; docs |
 | #84, #85 | Web demo records Farm 2's answers and shows its example questions; the question box hint names a field on the farm you picked |
+| #91 | A quieter answer after a grower found the screen "too busy": one headline, one picture (profit by season), a small map, and everything that backs it up behind **Show me the proof**. The checking animation plays only when asked |
 
 ## Where to resume
 

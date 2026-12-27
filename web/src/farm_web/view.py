@@ -9,6 +9,7 @@ and must never become markup.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from dataclasses import replace as dataclass_replace
 from html import escape
@@ -19,13 +20,16 @@ from farm_host.cli import AnswerResult
 from farm_host.examples import EXAMPLES_LABEL
 from farm_host.farms import Farm
 from farm_host.followups import TOPIC_LABELS, next_context, resolved_label
+from farm_model.narrator import NarrationOutcome
 from farm_model.query_schema import FollowUpContext
 
 from .compare import COMPARE_LINK_HTML
 from .story import story_link_html
 from .checking import REPLAY_HTML, check_dots_html, record_chips_html, stamp_html, traced_html
 from .icons import EXAMPLE_ICONS, icon_svg
-from .farmmap import answer_heading_html, season_strip_html
+from .farmmap import answer_heading_html, yield_box_html
+from .pictures import headline, picture_html
+from .proof import SEE_WHAT_IT_WROTE, door_html, proof_html
 
 # The checks a model-written sentence must pass before a grower sees it, in
 # the order the narrator runs them. Labels are plain language on purpose:
@@ -332,18 +336,20 @@ def empty_view() -> AnswerView:
 
 
 NEW_SUBJECT_LABEL = "\u21ba New subject"
+NEW_SUBJECT_HTML = (
+    '<button type="button" class="pf-newsub" title="Forget this field and year, '
+    f'and start a new subject">{NEW_SUBJECT_LABEL}</button>'
+)
 
 
-def subject_html(label: str) -> str:
-    """The "Talking about:" line at the top of the answer card, with the
-    "New subject" button that forgets it. The button is plain HTML; the page
+def subject_html(label: str, button: bool = True) -> str:
+    """The "Talking about:" line, with the "New subject" button that forgets
+    it (left out where the button is already beside the map). The button is plain HTML; the page
     script (app.NEW_SUBJECT_JS) passes its click on to the app's hidden
     Clear button, so there is one way to start over, not two."""
     return (
         '<div class="pf-resolved"><p><span>Talking about:</span> '
-        f"{escape(label)}</p>"
-        f'<button type="button" class="pf-newsub" title="Forget this field and year, '
-        f'and start a new subject">{NEW_SUBJECT_LABEL}</button></div>'
+        f"{escape(label)}</p>{NEW_SUBJECT_HTML if button else ''}</div>"
     )
 
 
@@ -438,73 +444,177 @@ def _answer_html(result: AnswerResult) -> str:
     if n is None:  # a caller that didn't come through the narrated path
         return f'<div class="pf-answer">{resolved}<p>{escape(result.text)}</p></div>'
 
-    # Each number in the sentences points to where it came from, and the
-    # card carries the check dots and stamps; static/checking.js plays them
-    # in order when the answer arrives ("watch it get checked").
+    # The quiet card: a headline, the calculated sentence, one picture, and
+    # the proof behind one button. Each number in the sentence points to
+    # where it came from; static/checking.js plays that, and the AI
+    # sentence's checks, when "Watch it being checked" is clicked.
     fm = result.field_map
-    parts = [
-        '<div class="pf-answer pf-checking">',
-        resolved,
-        answer_heading_html(fm),
-        '<div class="pf-line pf-line-verified">',
-        f'<span class="pf-tag pf-tag-verified">{icon_svg("calculator")}Calculated from your records</span>',
-        f'<p class="pf-lead">{traced_html(n.lead, fm)}</p>',
-        stamp_html("Every number comes from your records", "ver"),
-        "</div>",
-        record_chips_html(result.records),
-    ]
-    if n.context:
-        parts += [
-            '<div class="pf-line pf-line-model">',
-            f'<span class="pf-tag pf-tag-model">{icon_svg("ai-checked")}Added by the AI, then checked</span>',
-            f"<p>{traced_html(n.context, fm)}</p>",
-            f'<p class="pf-dots-row">{check_dots_html(CHECKS)}'
-            f'{stamp_html(f"Passed all {len(CHECKS)} checks")}</p>',
-            "</div>",
-        ]
-    elif n.rejected_texts:
-        # One line: the blocked sentence is never part of the answer. What
-        # it said, and the check that stopped it, are in "How we checked
-        # it" just below, which opens by itself.
-        failed_names = tuple(n.failed_checks[-1]) if n.failed_checks else ()
-        failed = len(set(failed_names)) or 1
-        parts += [
-            '<div class="pf-line pf-line-withheld">',
-            f'<span class="pf-tag pf-tag-withheld">{icon_svg("ai-checked")}AI sentence withheld</span>',
-            f"<p>It failed {failed} of {len(CHECKS)} checks, so it isn't part of your answer. "
-            "What it wrote is under <strong>How we checked it</strong>.</p>",
-            "</div>",
-        ]
-        # Only while the checking plays: the AI's sentence, its checks
-        # ticking, then pulled out of the answer. The script copies the
-        # sentence in from "How we checked it", so the answer card itself
-        # never holds the blocked text.
-        first_fail = next((label for name, label in CHECKS if name in failed_names), None)
-        why = (
-            f"Failed: {first_fail}" if first_fail
-            else "It failed a check"
-        )
-        parts += [
-            '<div class="pf-line pf-line-model pf-anim-ai" aria-hidden="true">',
-            f'<span class="pf-tag pf-tag-model">{icon_svg("ai-checked")}Written by the AI, now being checked</span>',
-            '<p class="pf-anim-text"></p>',
-            f'<p class="pf-dots-row">{check_dots_html(CHECKS, failed_names)}'
-            f'<span class="pf-why">&#10007; {escape(why)}</span></p>',
-            "</div>",
-        ]
-    # Profit season by season, after the sentences: the strip shows the
-    # pattern the green sentence states.
-    parts.append(season_strip_html(result.field_map, next_context(result, None)))
-    # Replay the checking, put Gemma-on-its-own beside this answer, or open
-    # the field's season story.
-    parts.append(
-        f'<div class="pf-card-links">{REPLAY_HTML}{COMPARE_LINK_HTML}{story_link_html(fm)}</div>'
+    label = resolved_label(result)
+    intent = result.query.intent if result.query else None
+    head = headline(intent, result.payload)
+    parts = ['<div class="pf-answer pf-quiet pf-checking">', _corner_html(fm, result.payload)]
+    parts.append('<div class="pf-say">')
+    if head:
+        parts.append(f'<h2 class="pf-headline">{escape(head)}</h2>')
+    first, rest = split_lead(n.lead)
+    more = (
+        f' <span class="pf-lead-rest">{traced_html(rest, fm)}</span>'
+        '<button type="button" class="pf-lead-more" aria-expanded="false">Read the rest</button>'
+        if rest
+        else ""
     )
+    parts.append(
+        f'<p class="pf-lead pf-line-verified">{traced_html(first, fm)}{more}</p></div>'
+    )
+    withheld = bool(n.rejected_texts) and not n.context
+    if withheld:
+        parts.append(_withheld_html(n))
+    parts.append(
+        picture_html(intent, result.payload, fm, next_context(result, None), short=withheld)
+        or f'<div class="pf-picture pf-pic-figures">{_figures_html(result, modeled=False)}</div>'
+    )
+    parts.append(
+        proof_html(
+            subject=subject_html(label, button=False) if label else "",
+            records=_proof_records_html(result),
+            numbers=_proof_numbers_html(result),
+            ai=_proof_ai_html(n, fm),
+            watch=REPLAY_HTML,
+            compare=COMPARE_LINK_HTML,
+            heading=answer_heading_html(fm),
+            yield_box=yield_box_html(fm or {}),
+            story_link=story_link_html(fm),
+        )
+    )
+    parts.append(door_html(stamp_html("Every number comes from your records", "ver")))
     # The terminal's "Therefore:" line (result.therefore) is left off the
     # card: it restates the calculated answer, and the card's job is to show
     # growers which sentence is arithmetic and which is the AI's.
     parts.append("</div>")
     return "".join(parts)
+
+
+# A calculated answer longer than this shows its first sentences, and the
+# rest on a click: several question types spell out every season.
+_LEAD_ROOM = 240
+
+
+def split_lead(text: str) -> tuple[str, str]:
+    """(what shows, what waits behind "Read the rest"), cut only between
+    sentences, and only when the whole is too long to read at a glance."""
+    if len(text) <= _LEAD_ROOM:
+        return text, ""
+    sentences = re.split(r"(?<=[.!?]) (?=[A-Z\u201c])", text)
+    shown = sentences[0]
+    i = 1
+    while i < len(sentences) and len(shown) + 1 + len(sentences[i]) <= _LEAD_ROOM:
+        shown += " " + sentences[i]
+        i += 1
+    return shown, " ".join(sentences[i:])
+
+
+def _corner_html(field_map: dict | None, payload: dict | None = None) -> str:
+    """The words under the small map: which field this is, or the whole
+    farm, and the way back to the big map."""
+    selected = (field_map or {}).get("selected")
+    fields = (field_map or {}).get("fields") or []
+    if selected:
+        acres = selected.get("acres")
+        size = f" \u00b7 {acres:,.0f} acres" if acres else ""
+        words = f'Field: <strong>{escape(selected["name"])}</strong>{size}'
+    elif fields and (payload or {}).get("num_fields") in (None, len(fields)):
+        words = f"<strong>Whole farm</strong> \u00b7 {len(fields)} fields"
+    else:
+        # An answer over several seasons can count fields since merged or
+        # split, which the map no longer has: two counts side by side would
+        # look like a mistake.
+        words = "<strong>Whole farm</strong>"
+    return f'<div class="pf-corner"><p>{words}</p>{NEW_SUBJECT_HTML}</div>'
+
+
+def _failed_names(n: NarrationOutcome) -> tuple[str, ...]:
+    return tuple(n.failed_checks[-1]) if n.failed_checks else ()
+
+
+# What the AI's blocked sentence did, for the warning on the answer itself.
+_WHY_STOPPED = {
+    "ungrounded": "It used a number your records don't have",
+    "verdict": "It disagreed with the answer calculated from your records",
+    "sign": "It mixed up a gain and a loss",
+    "zone_premise": "It described the wrong part of the field",
+    "reconciliation": "It got wrong whether two records agree",
+    "attribution": "It treated a modeled estimate as a proven cause",
+    "unsupported_cause": "It named a cause your records don't show",
+    "units": "It mixed up a number's unit",
+    "season_count": "It miscounted the seasons",
+}
+
+
+def _withheld_html(n: NarrationOutcome) -> str:
+    """The AI's sentence failed a check: said on the answer itself, never
+    only behind the proof. The blocked words aren't here; "See what it
+    wrote" opens "How we checked it", which has them struck out."""
+    why = next((_WHY_STOPPED[name] for name, _ in CHECKS if name in _failed_names(n)),
+               "It failed a check")
+    return (
+        '<div class="pf-line-withheld"><p><strong>We stopped the AI\u2019s own sentence.</strong> '
+        f"{escape(why)}, so it isn\u2019t part of this answer. {SEE_WHAT_IT_WROTE}</p></div>"
+    )
+
+
+def _proof_records_html(result: AnswerResult) -> str:
+    n = len(result.records or ())
+    chips = record_chips_html(result.records)
+    if not n:
+        return "<p>The farm\u2019s own files, listed under the numbers.</p>"
+    return f"{chips}<p>{n:,} file{'s' if n != 1 else ''} and tabs.</p>"
+
+
+# Said already, by the headline and the small map.
+_PROOF_SKIP = {"verdict", "field_name", "asked_name", "display_name", "season", "crop", "logged"}
+
+
+def _proof_numbers_html(result: AnswerResult) -> str:
+    """The first few figures; the panel it links to has them all."""
+    rows = [(k, v) for k, v in _scalar_rows(result.payload or {}) if k not in _PROOF_SKIP][:4]
+    if not rows:
+        return f"<p>{escape(_figures_summary(result)[0])}, straight from your records.</p>"
+    return "<dl>" + "".join(
+        f"<div><dt>{escape(_label(k))}</dt><dd>{format_value(k, v)}</dd></div>" for k, v in rows
+    ) + "</dl>"
+
+
+def _proof_ai_html(n: NarrationOutcome, fm: dict | None) -> str:
+    """What the AI added, and how its checks went."""
+    if n.context:
+        return (
+            '<div class="pf-line pf-line-model">'
+            f'<span class="pf-tag pf-tag-model">{icon_svg("ai-checked")}Added by the AI, then checked</span>'
+            f"<p>{traced_html(n.context, fm)}</p>"
+            f'<p class="pf-dots-row">{check_dots_html(CHECKS)}'
+            f'{stamp_html(f"Passed all {len(CHECKS)} checks")}</p></div>'
+        )
+    if n.rejected_texts:
+        failed_names = _failed_names(n)
+        failed = len(set(failed_names)) or 1
+        first_fail = next((label for name, label in CHECKS if name in failed_names), None)
+        why = f"Failed: {first_fail}" if first_fail else "It failed a check"
+        # pf-anim-ai shows only while the checking plays: the script copies
+        # the sentence in from "How we checked it", so the answer card
+        # itself never holds the blocked text.
+        return (
+            f'<p class="pf-ai-stopped"><strong>Nothing: we stopped it.</strong> Its sentence failed '
+            f"{failed} of {len(CHECKS)} checks. {SEE_WHAT_IT_WROTE}</p>"
+            '<div class="pf-line pf-line-model pf-anim-ai" aria-hidden="true">'
+            f'<span class="pf-tag pf-tag-model">{icon_svg("ai-checked")}Written by the AI, now being checked</span>'
+            '<p class="pf-anim-text"></p>'
+            f'<p class="pf-dots-row">{check_dots_html(CHECKS, failed_names)}'
+            f'<span class="pf-why">&#10007; {escape(why)}</span></p></div>'
+        )
+    return (
+        "<p><strong>Nothing this time.</strong> The AI had nothing to add, so all you see is the "
+        "answer calculated from your records.</p>"
+    )
 
 
 def _check_list(failed: tuple[str, ...] | list[str]) -> str:
@@ -597,7 +707,7 @@ def _checks_html(result: AnswerResult) -> str:
     return "".join(out)
 
 
-def _figures_html(result: AnswerResult) -> str:
+def _figures_html(result: AnswerResult, modeled: bool = True) -> str:
     payload = result.payload
     if not payload:
         return '<p class="pf-muted">No figures were looked up for this question.</p>'
@@ -631,8 +741,8 @@ def _figures_html(result: AnswerResult) -> str:
             # {"corn": {...}, "soybean": {...}} -> one row per group.
             out.append(_table([{"crop": k, **v} for k, v in value.items()], caption=_label(key)))
 
-    modeled = payload.get("modeled") or {}
-    attribution = modeled.get("attribution") if isinstance(modeled, dict) else None
+    estimate = (payload.get("modeled") or {}) if modeled else {}
+    attribution = estimate.get("attribution") if isinstance(estimate, dict) else None
     if attribution:
         units = attribution[0].get("units", "")
         out.append(

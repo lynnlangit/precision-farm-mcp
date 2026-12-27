@@ -83,13 +83,23 @@ def smoke(site: Path = SITE) -> None:
                           "An example question", first)
             if "pf-lead" not in html or 'data-farm="farm1a"' not in html:
                 raise SystemExit("The first example didn't show Farm 1A's calculated answer")
-            if _js(page, "document.querySelector('#pf-details').style.display") == "none":
-                raise SystemExit("The two folded panels didn't appear under the answer")
+            # The proof opens in the picture's place, with the two folded panels.
+            seen = "getComputedStyle(document.querySelector('%s')).display"
+            if _js(page, seen % "#pf-details") != "none" or _js(page, seen % ".pf-proof") != "none":
+                raise SystemExit("The proof was showing before anyone asked for it")
+            _js(page, "document.querySelector('.pf-proof-btn').click()")
+            if _js(page, seen % "#pf-details") == "none" or _js(page, seen % ".pf-proof") == "none":
+                raise SystemExit("Show me the proof didn't open the proof and the two folded panels")
+            # "More" shows the example questions again.
+            _js(page, "document.querySelector('#pf-more').click()")
+            if _js(page, "[...document.querySelectorAll('.pf-example-types')]"
+                         ".every(e => getComputedStyle(e).display === 'none')"):
+                raise SystemExit("More didn't show the example questions")
             if not _js(page, "document.querySelectorAll('#pf-followups .pf-next').length"):
                 raise SystemExit("No suggested next questions under the answer")
 
-            # The season story and "Same question, two ways" open over the map
-            # and close again ("Back to the map").
+            # The season story and "Same question, two ways" open over the answer
+            # and close again ("Back to the answer").
             for link, box, shown, back, what in (
                 (".pf-story-link", "#pf-story", "pf-story-show", ".pf-story-back", "The season story"),
                 (".pf-compare-link", "#pf-compare", "pf-cmp-show", ".pf-compare-back",
@@ -104,7 +114,7 @@ def smoke(site: Path = SITE) -> None:
                 wait_for(page, f"!document.querySelector('{box}').classList.contains('{shown}')",
                          5, f"{what} didn't close")
 
-            # Every map button (fields, years on the season strip) has an answer.
+            # Every map button (fields, years in the picture) has an answer.
             off = _js(page, "[...document.querySelectorAll('#pf-map [data-ask].pf-demo-off, "
                             "#pf-answer [data-ask].pf-demo-off')].map(e => e.getAttribute('data-ask'))")
             if off:
@@ -180,7 +190,7 @@ def smoke(site: Path = SITE) -> None:
                 raise SystemExit("The page had errors:\n" + "\n".join(page.errors))
     finally:
         server.shutdown()
-    print("Smoke test passed: examples, season story, Gemma alone, farm switch, map, next questions, "
+    print("Smoke test passed: examples, the proof, More, season story, Gemma alone, farm switch, map, next questions, "
           "New subject, typing, Farm 2 examples")
 
 

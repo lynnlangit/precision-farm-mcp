@@ -1,17 +1,15 @@
 """The farm map beside every answer (farm_web.farmmap): drawn by code from
 the field_map lookup, every field and year a click-to-ask link."""
 
-import re
-
 from farm_web.farmmap import (
     EMPTY_MAP_HTML,
     answer_heading_html,
     crop_name,
     field_question,
     map_card_html,
-    season_question,
-    season_strip_html,
+    yield_box_html,
 )
+from farm_web.pictures import season_chart_html
 
 
 def _box(name, lon, lat, acres=100.0, crop="corn"):
@@ -53,12 +51,12 @@ def test_every_field_is_drawn_and_asks_about_itself():
 
 
 def test_the_asked_about_field_shows_its_yield_grid_in_a_labelled_box():
-    html = map_card_html(_map(_selected()))
-    assert html.count("pf-map-selected") == 1
-    # The grid is drawn beside the map, with what it is, not inside the
-    # field: growers didn't know what the small squares were.
-    svg_map = html[: html.index("pf-yield-box")]
-    assert "bu/ac</title>" not in svg_map
+    card = map_card_html(_map(_selected()))
+    assert card.count("pf-map-selected") == 1
+    # The grid is in the proof, with what it is, not inside the field on the
+    # map: growers didn't know what the small squares were.
+    assert "bu/ac</title>" not in card and "pf-yield-box" not in card
+    html = yield_box_html(_map(_selected()))
     assert html.count("bu/ac</title>") == 3  # three filled squares
     assert "Too few yield readings here" in html  # and one left grey
     assert "Marginal Eighty yield, 2025" in html
@@ -67,24 +65,13 @@ def test_the_asked_about_field_shows_its_yield_grid_in_a_labelled_box():
 
 
 def test_a_field_without_yield_readings_says_so():
-    html = map_card_html(_map(_selected(yield_grid=False)))
+    html = yield_box_html(_map(_selected(yield_grid=False)))
     assert "No yield monitor readings for Marginal Eighty in 2025" in html
 
 
 def test_nothing_to_draw_shows_the_placeholder():
     assert map_card_html(None) == EMPTY_MAP_HTML
     assert map_card_html({"season": 2025, "fields": [], "selected": None}) == EMPTY_MAP_HTML
-
-
-def test_the_season_strip_marks_losses_and_asks_about_each_year():
-    html = season_strip_html(_map(_selected(lost=(True, False, True))))
-    assert html.count("pf-season-loss") == 2 and html.count("pf-season-profit") == 1
-    assert "Profit by season:" in html and "click a year" in html
-    assert ">\u201923</span>" in html  # short years: '23
-    for season in (2023, 2024, 2025):
-        assert f'data-ask="{season_question("Marginal Eighty", season)}"' in html
-    assert len(re.findall(r"pf-season-current", html)) == 1
-    assert season_strip_html(_map()) == "" and season_strip_html(None) == ""
 
 
 def test_names_are_escaped():
@@ -101,8 +88,8 @@ def test_clicks_ask_the_question_being_talked_about():
     html = map_card_html(_map(), ctx)
     assert 'data-ask="What did I put on Marginal Eighty in 2023?"' in html
     assert "bad field or just a bad year" not in html
-    strip = season_strip_html(_map(_selected()), ctx)
-    assert 'data-ask="What did I put on Marginal Eighty in 2024?"' in strip
+    picture = season_chart_html({}, _selected(), ctx)
+    assert 'data-ask="What did I put on Marginal Eighty in 2024?"' in picture
 
 
 def test_fields_are_tinted_by_crop_with_a_key():
@@ -123,9 +110,8 @@ def test_a_crop_the_tool_doesnt_know_shows_as_written():
 
 def test_the_answer_heading_names_the_crop_once():
     # Each year's crop is in its hover text, not written under every year.
-    html = season_strip_html(_map(_selected(lost=(True, False, True))))
-    assert "<small>" not in html
-    assert 'title="2024, soybean: made' in html
+    html = season_chart_html({}, _selected(lost=(True, False, True)))
+    assert "2024, soybean: $0 an acre" in html
     rotated = answer_heading_html(_map(_selected()))
     assert "Marginal Eighty · soybeans in 2025, rotated with corn" in rotated
     same = _selected()
