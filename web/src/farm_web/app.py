@@ -665,8 +665,9 @@ def _build_main(app: gr.Blocks, ask, pools: FarmPools, empty: AnswerView) -> tup
     top_status, bottom_html = status_panels()
     status_top = gr.HTML(top_status)
 
-    # One slim bar across the top: the title, the farm switch, the question
-    # box and Ask. Under it the example questions, folded; then the farm map
+    # The bar across the top: the title and the farm switch, then the
+    # question box and Ask on a line of their own (long questions have to
+    # fit). Under it the example questions, folded; then the farm map
     # (the picture leads) and the answer beside it, with its two folded
     # panels right under it.
     with gr.Row(equal_height=True, elem_classes="pf-topbar"):

@@ -63,8 +63,9 @@ The questions the page offers, on all three farms (switching farms asks the
 same question again, so a field from another farm gets its "no field by that
 name" answer): Farm 1's 15 example questions and Farm 2's 11, "What can I ask?", and every
 field on the farm map. Then every map button on those answers (each field,
-each year in the profit picture), and on the answers those lead to, until
-there's nothing new: a map button asks a templated question
+each year in the profit picture), the same question about each of the field's
+other seasons, and so on from the answers those lead to, until there's
+nothing new: a map button asks a templated question
 (`farm_host.followups.map_question`), so this is a fixed set, about 1,500
 answers. Every map button in the demo works.
 

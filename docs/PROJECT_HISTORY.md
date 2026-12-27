@@ -119,6 +119,7 @@ One PR per step, merged in order. The eval fix plan was P0–P5.
 | #84, #85 | Web demo records Farm 2's answers and shows its example questions; the question box hint names a field on the farm you picked |
 | #91 | A quieter answer after a grower found the screen "too busy": one headline, one picture (profit by season), a small map, and everything that backs it up behind **Show me the proof**. The checking animation plays only when asked |
 | #92 | A picture for every other kind of question (`web/charts.py`): ranked fields, zones, two records side by side, rain, soil, nitrogen, herbicide, and a short list of inputs |
+| #93 | The question box moves to its own line, so the whole question shows |
 
 ## Where to resume
 

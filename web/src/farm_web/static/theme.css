@@ -416,11 +416,13 @@ button.pf-messy-link {
 .pf-launcher-main { justify-content: center !important; margin-top: 0; }
 .pf-launcher-main > * { flex: 0 0 auto !important; width: auto !important; }
 
-/* ---------- one slim top bar (title, farm switch, question, Ask) ---------- */
+/* ---------- the top bar: title and farm switch, then question and Ask ------
+   The question has a line of its own, so all of it can be read while its
+   answer is on the screen: beside the farm switch, most were cut off. */
 .gradio-container { max-width: 1440px !important; }
 .pf-topbar {
-  align-items: center !important; gap: 14px !important; flex-wrap: nowrap !important;
-  padding: 10px 0 12px; border-bottom: 1px solid var(--pf-card-edge);
+  align-items: center !important; gap: 8px 14px !important; flex-wrap: wrap !important;
+  padding: 6px 0 8px; border-bottom: 1px solid var(--pf-card-edge);
 }
 .pf-topbar > * { min-width: 0 !important; }
 .pf-topbar > .pf-topbar-title { flex: 0 0 auto !important; width: auto !important; }
@@ -430,7 +432,7 @@ button.pf-messy-link {
 }
 .pf-title p { margin: 0; font-size: 0.82rem; color: var(--pf-ink-soft); white-space: nowrap; }
 .pf-setup-view .pf-title { margin: 6px 0 10px; }
-.pf-farm-col { flex: 0 0 auto !important; gap: 4px !important; }
+.pf-farm-col { flex: 0 0 auto !important; gap: 4px !important; margin-left: auto; }
 /* The farm switch: two segments, the picked one dark. */
 .pf-farm-picker .wrap { gap: 0 !important; flex-wrap: nowrap !important; }
 .pf-farm-picker label {
@@ -444,17 +446,10 @@ button.pf-messy-link {
 .pf-farm-picker label + label { border-left: 0 !important; }
 .pf-farm-picker label.selected { background: var(--pf-ink) !important; color: var(--pf-paper) !important; border-color: var(--pf-ink) !important; }
 .pf-farm-picker input[type="radio"] { display: none !important; }
-#pf-question { flex: 1 1 0 !important; min-width: 200px !important; width: auto !important; }
+#pf-question { flex: 1 1 calc(100% - 120px) !important; width: auto !important; }
+#pf-question, #pf-question > label { height: auto !important; align-self: center; }
 #pf-question textarea { border: 1.5px solid var(--pf-card-edge) !important; border-radius: 10px !important; }
 #pf-ask { min-height: 48px; margin-top: 0; padding: 0 22px !important; flex: 0 0 auto !important; }
-/* A narrow window: the title and the farm switch keep the first line, and
-   the question box and Ask take the whole second line, so nothing runs
-   past the right edge. */
-@media (max-width: 1080px) {
-  .pf-topbar { flex-wrap: wrap !important; row-gap: 10px !important; }
-  #pf-question { flex: 1 1 calc(100% - 120px) !important; }
-}
-
 /* Example questions: one small line under the bar, on the right. */
 .pf-example-types { margin-top: 2px !important; }
 .pf-example-types > .label-wrap, .pf-example-types > button {
@@ -531,13 +526,17 @@ button.pf-messy-link {
   padding: 0 !important; min-height: 0 !important;
 }
 .pf-followups-group > button.pf-next { display: inline-block !important; text-align: left !important; }
-#pf-question textarea { min-height: 48px !important; }
-/* One line, like a search box: a question longer than the box scrolls
-   sideways instead of wrapping onto a second line the box cuts off. */
-#pf-question textarea { white-space: pre !important; overflow-x: auto !important; overflow-y: hidden !important; scrollbar-width: none; }
-#pf-question textarea::-webkit-scrollbar { display: none; }
+#pf-question textarea { min-height: 46px !important; padding: 9px 14px !important; }
+/* A question longer than the line wraps, and the box grows to show it all
+   (four lines at most, then it scrolls). */
+#pf-question textarea { white-space: pre-wrap !important; overflow-wrap: anywhere; }
+@supports (field-sizing: content) {
+  #pf-question textarea { field-sizing: content; height: auto !important; max-height: 8.2rem !important; overflow-y: auto !important; }
+}
 .gradio-container > .main, .gradio-container .contain { padding-top: 0 !important; }
 .app { padding-top: 6px !important; }
+/* With every check passed there is nothing above the bar, so no gap either. */
+.block:has(~ .pf-topbar):has(.prose:empty) { display: none !important; }
 .pf-answer-col { gap: 8px !important; }
 .pf-resolved { display: block; }
 .pf-resolved p { display: inline; }
@@ -754,6 +753,9 @@ button.pf-messy-link {
 .pf-pic-inputs strong { font-size: 1.2rem; font-variant-numeric: tabular-nums; }
 .pf-pic-inputs small { font-size: 0.95rem; color: var(--pf-ink-soft); }
 
+/* the question and its answer sit close, so the foot stays in view at 1280x720 */
+.pf-main-row:has(.pf-quiet) { margin-top: -10px !important; }
+
 /* the foot: the promise and its door on the left, "Ask next" on the right */
 .pf-door { display: flex; align-items: center; gap: 14px; min-height: 44px; margin-top: 10px; }
 .pf-door .pf-stamp { background: none; padding: 0; margin: 0; font-size: 1rem; }
@@ -782,7 +784,7 @@ button.pf-messy-link {
 .contain:has(.pf-quiet) .pf-example-types, .column:has(> .pf-main-row .pf-quiet) > .pf-example-types { display: none !important; }
 .column:has(> .pf-main-row.pf-more-open .pf-quiet) > .pf-example-types:not(.pf-hidden, .pf-cmp-hide, .pf-story-hide) { display: block !important; order: 1; }
 .column:has(> .pf-main-row.pf-more-open .pf-quiet) > .pf-footer { order: 2; }
-@media (min-width: 1000px) {
+@media (min-width: 1080px) {
   .pf-answer-col:has(.pf-quiet) .pf-followups-group { margin: -60px 0 0 auto !important; max-width: 54%; min-height: 44px; }
   /* A long suggestion takes two lines, so "More" stays beside it, in view. */
   .pf-main-row:not(.pf-more-open) > .pf-answer-col:has(.pf-quiet) .pf-followups-group { flex-wrap: nowrap !important; }
