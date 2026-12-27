@@ -6,7 +6,7 @@ demo/site/answers/, plus answers/index.json listing them. make.py runs this.
 
 Which questions: every example question and "What can I ask?", and every
 field on the farm map, on both farms; then everything the map buttons on
-those answers ask (each field, each year on the season strip), and on the
+those answers ask (each field, each year in the picture), and on the
 map buttons of those answers, until there's nothing new: a fixed set, since
 a map button asks a templated question (farm_host.followups.map_question).
 Each question is also answered on the other farm, as the farm switch asks
@@ -70,7 +70,7 @@ def answer_file(farm: str, question: str) -> str:
 
 def map_clicks(record: dict) -> list[str]:
     """The questions this answer's map buttons ask: each field on the map and
-    each year on the season strip (farm_host.followups.map_question)."""
+    each year in the picture (farm_host.followups.map_question)."""
     asks = [html.unescape(q) for q in _DATA_ASK.findall(record["map"] + record["answer"])]
     return list(dict.fromkeys(asks))
 

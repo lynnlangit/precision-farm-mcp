@@ -113,8 +113,11 @@ def test_withheld_sentence_is_flagged_in_the_answer_and_its_failed_check_is_open
     # The answer card says, in one line, that a sentence was withheld; the
     # sentence itself is never part of the answer card.
     assert "Added by the AI" not in view.answer_html
-    assert "AI sentence withheld" in view.answer_html
-    assert "It failed 2 of 9 checks" in view.answer_html
+    front, proof = view.answer_html.split('<div class="pf-proof">')
+    assert "We stopped the AI\u2019s own sentence." in front  # in plain view, not only in the proof
+    assert "It disagreed with the answer calculated from your records" in front
+    assert 'data-open="checks"' in front  # See what it wrote
+    assert "failed 2 of 9 checks" in proof
     assert "Weather caused it." not in view.answer_html and "hail" not in view.answer_html
     # "How we checked it" opens by itself, with the failed count on its line.
     assert view.checks_open is True
@@ -145,7 +148,7 @@ def test_rejected_try_before_a_passing_one_stays_folded():
             )
         )
     )
-    assert "AI sentence withheld" not in view.answer_html
+    assert "We stopped the AI" not in view.answer_html
     assert "passed all 9 checks on try 2" in view.checks_html
     assert view.checks_summary == "All 9 passed on try 2 \u00b7 AI sentence shown"
     assert view.checks_open is False
@@ -154,7 +157,7 @@ def test_rejected_try_before_a_passing_one_stays_folded():
 
 def test_nothing_to_add_is_not_called_withheld():
     view = build_view(_result())
-    assert "AI sentence withheld" not in view.answer_html
+    assert "We stopped the AI" not in view.answer_html
     assert "nothing to add" in view.checks_html
 
 
@@ -222,11 +225,11 @@ def test_empty_view_invites_a_question():
 
 def test_answer_shows_which_question_was_answered():
     html = build_view(_result()).answer_html
-    assert '<div class="pf-resolved"><p><span>Talking about:</span> East 80' in html
-    assert html.index("pf-resolved") < html.index("Calculated from your records")
-    # "New subject" sits on that line: it's there whenever there is a subject.
-    assert '<button type="button" class="pf-newsub"' in html
-    assert html.index("pf-newsub") < html.index("Calculated from your records")
+    front, proof = html.split('<div class="pf-proof">')
+    assert '<div class="pf-resolved"><p><span>Talking about:</span> East 80' in proof
+    # "New subject" sits with the small map, once, on the answer itself.
+    assert '<button type="button" class="pf-newsub"' in front
+    assert html.count('class="pf-newsub"') == 1
 
 
 def test_tool_refusal_also_shows_what_was_looked_up():
@@ -350,14 +353,13 @@ def test_no_records_list_means_no_show_the_records():
 
 
 def test_labels_and_panels_carry_a_hidden_icon():
-    """Calculator on the green label, AI-with-a-check on the blue one, a
+    """AI-with-a-check on the blue label, a
     shield and a table on the two panels; each hidden from screen readers,
     which already read the words beside it."""
     from farm_web.icons import ICON_PATHS, icon_svg
     from farm_web.view import checks_panel_html, numbers_panel_html
 
     view = build_view(_result(narration=_outcome(context="The weather explains part of it.")))
-    assert f'{icon_svg("calculator")}Calculated from your records' in view.answer_html
     assert f'{icon_svg("ai-checked")}Added by the AI, then checked' in view.answer_html
     assert f'{icon_svg("shield-check")}How we checked it' in checks_panel_html(view)
     assert f'{icon_svg("table")}The numbers behind it' in numbers_panel_html(view)
@@ -393,19 +395,61 @@ def test_unmatched_question_points_to_the_example_list():
     assert "Not sure what to ask?" not in html
 
 
-def test_the_season_strip_follows_the_sentences():
-    seasons = [{"season": 2020, "profit": -5.0, "profit_per_acre": -0.1, "lost_money": True}]
-    field_map = {"season": 2020, "fields": [], "selected": {
-        "name": "East 80", "season": 2020, "seasons": seasons, "yield": None}}
-    html = build_view(_result(field_map=field_map)).answer_html
-    assert "pf-season-strip" in html
-    # The sentences lead; the strip under them shows the pattern they state.
-    assert html.index("Calculated from your records") < html.index("pf-season-strip")
-    assert html.index("pf-answer-head") < html.index("Calculated from your records")
-    assert "pf-season-strip" not in build_view(_result()).answer_html
+def _field_map(**selected):
+    seasons = [{"season": y, "profit": -5.0, "profit_per_acre": p, "lost_money": p < 0,
+                "crop": "corn", "yield_bu_ac": 100.0, "rain_in": 15.0}
+               for y, p in ((2019, 40.0), (2020, -390.91), (2021, 68.19))]
+    fields = [{"name": n, "acres": 100.0, "crop": "corn", "min_lon": lon, "max_lon": lon + 0.01,
+               "min_lat": 47.0, "max_lat": 47.01, "source_crs": "EPSG:4326"}
+              for n, lon in (("East 80", -97.0), ("N 80", -96.9))]
+    return {"season": 2020, "fields": fields, "selected": {
+        "name": "East 80", "season": 2020, "acres": 171.6, "seasons": seasons, "yield": None,
+        **selected}}
 
 
-def test_the_season_strip_asks_the_answers_own_question_type():
+def test_the_answer_is_a_headline_one_picture_and_a_door_to_the_proof():
+    html = build_view(_result(field_map=_field_map())).answer_html
+    parts = ("Field: <strong>East 80</strong> \u00b7 172 acres", "pf-headline", "pf-lead",
+             "pf-pic-seasons", 'class="pf-proof"', "pf-door")
+    places = [html.index(p) for p in parts]
+    assert places == sorted(places)
+    assert "Every number comes from your records" in html and "Show me the proof" in html
+    # The detail is all still there, in the proof.
+    proof = html[html.index('class="pf-proof"'):]
+    for card in ("Which records did it use?", "What are the numbers?", "What did the AI add?",
+                 "What if it had no records?", "season story", "No yield monitor readings"):
+        assert card in proof and card not in html[: html.index('class="pf-proof"')]
+
+
+def test_what_the_ai_wrote_is_only_in_the_proof():
+    html = build_view(_result(narration=_outcome(context="It lost money in 2020."))).answer_html
+    front, proof = html.split('<div class="pf-proof">')
+    assert "Added by the AI" in proof and "Added by the AI" not in front
+    assert "It lost money in" in proof and "It lost money in" not in front
+
+
+def test_the_farm_wide_caption_never_shows_two_field_counts():
+    fm = {**_field_map(), "selected": None}
+    ranking = {"num_fields": 2, "num_fields_made_money": 2, "results": []}
+    assert "<strong>Whole farm</strong> \u00b7 2 fields" in build_view(
+        _result(payload=ranking, field_map=fm)).answer_html
+    # A field split since: the answer counts 3, the map has 2.
+    html = build_view(_result(payload={**ranking, "num_fields": 3}, field_map=fm)).answer_html
+    assert "<strong>Whole farm</strong></p>" in html
+
+
+def test_a_long_answer_folds_at_a_sentence():
+    from farm_web.view import split_lead
+
+    short = "East 80 had a bad year."
+    assert split_lead(short) == (short, "")
+    long = " ".join(f"Sentence number {i} says something true about the field." for i in range(9))
+    first, rest = split_lead(long)
+    assert first.endswith(".") and len(first) <= 240 and f"{first} {rest}" == long
+
+
+def test_the_picture_asks_the_answers_own_question_type():
+    from farm_host.followups import map_question, next_context
     from farm_model.query_schema import QueryIntent, QueryObject
 
     seasons = [{"season": 2024, "profit": -5.0, "profit_per_acre": -0.1, "lost_money": True}]
@@ -414,7 +458,8 @@ def test_the_season_strip_asks_the_answers_own_question_type():
     from dataclasses import replace
 
     result = replace(_result(field_map=field_map), query=QueryObject(
-        intent=QueryIntent.APPLIED_INPUTS, field_name="Coulee Field", season=2023
+        intent=QueryIntent.EXPLAIN_SHORTFALL, field_name="Coulee Field", season=2023
     ))
     html = build_view(result).answer_html
-    assert 'data-ask="What did I put on Coulee Field in 2024?"' in html
+    assert 'data-season="2024"' in html
+    assert f'data-ask="{escape(map_question(next_context(result, None), "Coulee Field", 2024))}"' in html

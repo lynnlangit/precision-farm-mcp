@@ -10,9 +10,10 @@ from farm_web.checking import (
     record_chips_html,
     traced_html,
 )
-from farm_web.farmmap import map_svg, season_strip_html
+from farm_web.farmmap import map_svg
+from farm_web.pictures import season_chart_html
 from farm_web.view import CHECKS, build_view
-from test_view import _outcome, _result
+from test_view import EAST_80, _outcome, _result
 
 FIELD_MAP = {
     "season": 2025,
@@ -53,7 +54,7 @@ def test_each_number_points_to_where_it_came_from():
     ]
 
 
-def test_counts_of_seasons_point_to_the_strip_and_field_names_win_over_numbers():
+def test_counts_of_seasons_point_to_the_picture_and_field_names_win_over_numbers():
     text = "N 80 lost money in 3 of its 10 recorded seasons; 1999 is not on record."
     assert _targets(traced_html(text, FIELD_MAP)) == [
         ("field:N 80", "N 80"),
@@ -102,7 +103,7 @@ def test_shown_sentence_gets_nine_ticks_and_a_stamp():
     assert html.count('class="pf-dot ok"') == len(CHECKS)
     assert f"Passed all {len(CHECKS)} checks" in html
     assert "Every number comes from your records" in html
-    assert "Watch it check again" in html
+    assert "Watch it being checked" in html
 
 
 def test_withheld_card_has_the_checking_slot_but_never_the_blocked_text():
@@ -116,13 +117,12 @@ def test_withheld_card_has_the_checking_slot_but_never_the_blocked_text():
     assert "Hail did it." in view.checks_html
 
 
-def test_map_and_strip_carry_what_the_lines_point_at():
+def test_map_and_picture_carry_what_the_lines_point_at():
     svg = map_svg({**FIELD_MAP, "fields": [
         {"name": "East 80", "acres": 172, "crop": "corn",
          "min_lon": -97.0, "max_lon": -96.9, "min_lat": 47.0, "max_lat": 47.1}]})
     assert 'data-field="East 80"' in svg
-    strip = season_strip_html(FIELD_MAP)
-    assert 'data-season="2020"' in strip
+    assert 'data-season="2020"' in season_chart_html(EAST_80, FIELD_MAP["selected"])
 
 
 def test_script_is_safe_inline():

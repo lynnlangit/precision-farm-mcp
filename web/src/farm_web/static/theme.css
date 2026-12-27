@@ -250,10 +250,6 @@ code { font-size: 0.85em; }
 /* Farm picker (Farm 1 clean records / Farm 2 messy records) */
 .pf-farm-picker { margin-top: 4px; }
 .pf-farm-picker label { font-weight: 600; }
-/* ---------- a withheld AI sentence ---------- */
-.pf-line-withheld { border-left-color: var(--pf-warn); }
-.pf-line-withheld p { color: var(--pf-ink-soft); font-size: 0.95rem; }
-.pf-tag-withheld { background: var(--pf-warn-bg); color: var(--pf-warn); }
 
 /* ---------- folded panels: one summary line, open to drill in ---------- */
 .pf-fold > summary {
@@ -307,6 +303,7 @@ code { font-size: 0.85em; }
 }
 .pf-map-crops { display: flex; align-items: center; gap: 6px 12px; flex-wrap: wrap; margin: 2px 0 6px; font-size: 0.95rem; color: var(--pf-ink-soft); }
 .pf-map-crops > span:first-child { font-weight: 600; color: var(--pf-ink); }
+.pf-key { display: inline-block; width: 12px; height: 12px; border-radius: 3px; }
 .pf-crop-item { display: inline-flex; align-items: center; gap: 5px; }
 .pf-map-field { cursor: pointer; outline: none; }
 .pf-map-field:hover .pf-map-box, .pf-map-field:focus .pf-map-box {
@@ -323,24 +320,6 @@ code { font-size: 0.85em; }
 }
 .pf-map-note { margin: 4px 0 0; font-size: 0.9rem; color: var(--pf-ink-soft); }
 
-/* season strip, inside the answer card */
-.pf-season-strip { margin: 2px 0 12px; }
-.pf-season-row { display: flex; gap: 4px; }
-.pf-season {
-  flex: 1 1 0; min-width: 0; height: 40px; border: 0; border-radius: 6px; cursor: pointer;
-  font: inherit; font-size: 0.72rem; font-weight: 700;
-  display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding: 0 0 3px;
-}
-.pf-season-loss { background: var(--pf-loss); }
-.pf-season-profit { background: var(--pf-verified); }
-.pf-season-row .pf-season, .pf-season-row .pf-season span { color: #ffffff !important; }
-.dark .pf-season-row .pf-season, .dark .pf-season-row .pf-season span { color: #17130e !important; }
-.pf-season:hover { filter: brightness(1.12); }
-.pf-season-current { outline: 3px solid var(--pf-ink); outline-offset: 1px; }
-.pf-season-key { margin: 6px 0 0; font-size: 0.85rem; color: var(--pf-ink-soft); display: flex; align-items: center; gap: 6px; }
-.pf-key { display: inline-block; width: 12px; height: 12px; border-radius: 3px; }
-.pf-key-loss { background: var(--pf-loss); }
-.pf-key-profit { background: var(--pf-verified); margin-left: 8px; }
 .pf-question-row { gap: 10px !important; align-items: stretch; }
 /* ---------- first-run setup ---------- */
 .pf-setup-view { max-width: 720px; margin: 8px auto 0 !important; }
@@ -501,17 +480,12 @@ button.pf-messy-link {
 .pf-yield-what { font-size: 0.95rem; color: var(--pf-ink); }
 .pf-yield-box .pf-map-legend { margin-top: 2px; font-size: 0.9rem; }
 
-/* The answer: heading, green, blue (or withheld), the year strip. */
+/* The pieces of an answer the proof is made from. */
 .pf-answer-head { margin: 4px 0 10px; font-weight: 700; color: var(--pf-ink-soft); font-size: 1rem; }
 .pf-answer-empty p { font-family: var(--pf-serif); font-size: 1.2rem; color: var(--pf-ink-soft); margin: 8px 0; }
 .pf-line { padding: 4px 0 4px 18px; border-left-width: 5px; margin: 0 0 16px; }
 .pf-tag { padding: 0; background: transparent !important; font-size: 0.8rem; }
 .pf-lead { font-size: 1.5rem !important; line-height: 1.32 !important; }
-.pf-line-withheld p { color: var(--pf-ink); font-size: 1rem; }
-.pf-season-strip { margin: 4px 0 6px; }
-.pf-season { height: 34px; justify-content: center; padding: 0; font-size: 0.85rem; }
-.pf-season-key { flex-wrap: wrap; }
-.pf-key-profit { margin-left: 4px; }
 /* "Talking about": one thin line, not a box. */
 .pf-resolved { background: transparent; border: 0; padding: 0; margin: 0 0 8px; font-size: 0.95rem; color: var(--pf-ink-soft); gap: 12px; }
 .pf-resolved p { flex: 0 1 auto; }
@@ -586,7 +560,6 @@ button.pf-messy-link {
 #pf-wires marker path { fill: var(--pf-verified); }
 @keyframes pf-flow { to { stroke-dashoffset: -22; } }
 .pf-map-field.pf-trace-lit .pf-map-box { stroke: var(--pf-verified); stroke-width: 6; }
-.pf-season.pf-trace-lit { box-shadow: 0 0 0 3px var(--pf-page), 0 0 0 6px var(--pf-verified); }
 .pf-from { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: -6px 0 14px 23px; font-size: 0.85rem; color: var(--pf-ink-soft); }
 .pf-chip-rec { border: 1px solid var(--pf-card-edge); background: var(--pf-paper); color: var(--pf-ink); border-radius: 99px; padding: 2px 10px; transition: background .3s, box-shadow .3s; }
 .pf-chip-rec.pf-trace-lit { background: var(--pf-verified-bg); border-color: var(--pf-verified); box-shadow: 0 0 0 2px var(--pf-verified); }
@@ -599,7 +572,6 @@ button.pf-messy-link {
 .dark .pf-dot { color: #17130e; }
 .pf-why { color: var(--pf-loss); font-weight: 600; font-size: 0.85rem; }
 .pf-anim-ai { display: none; }
-.pf-card-links { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 2px 0 8px; }
 .pf-replay, .pf-compare-link, .pf-story-link { background: none; border: 0; padding: 0; margin: 0; color: var(--pf-model); font-size: 0.85rem; cursor: pointer; }
 .pf-replay:hover, .pf-compare-link:hover, .pf-story-link:hover { text-decoration: underline; }
 .pf-compare-link, .pf-story-link { font-weight: 600; }
@@ -608,12 +580,10 @@ button.pf-messy-link {
 .pf-playing .pf-dot:not(.pf-on) { background: transparent; border-color: var(--pf-card-edge); color: transparent; }
 .pf-playing .pf-why:not(.pf-on) { visibility: hidden; }
 .pf-playing:not(.pf-ai-in) .pf-line-model { visibility: hidden; }
-.pf-playing .pf-line-withheld { display: none; }
-.pf-playing .pf-anim-ai { display: block; transition: transform .7s ease-in, opacity .7s ease-in; }
+.pf-playing .pf-playing .pf-anim-ai { display: block; transition: transform .7s ease-in, opacity .7s ease-in; }
 .pf-playing .pf-anim-text.pf-on { color: var(--pf-loss); background: var(--pf-warn-bg); box-shadow: 0 0 0 2px var(--pf-loss); border-radius: 4px; }
 .pf-pulling .pf-anim-ai { transform: translateY(40px) scale(.96); opacity: 0; }
-.pf-playing .pf-card-links { visibility: hidden; }
-@media (prefers-reduced-motion: reduce) { #pf-wires path.pf-wire { animation: none; } }
+.pf-playing @media (prefers-reduced-motion: reduce) { #pf-wires path.pf-wire { animation: none; } }
 
 /* "Same question, two ways" (farm_web.compare): in place of the map and
    the answer while compare.COMPARE_JS marks it shown. */
@@ -674,3 +644,161 @@ button.pf-messy-link {
 .pf-story-note-best strong { color: var(--pf-verified); }
 .pf-story-num { flex: none; width: 20px; height: 20px; border-radius: 50%; background: var(--pf-ink); color: #ffffff; font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; margin-top: 2px; }
 .pf-story-foot { color: var(--pf-ink-soft); font-size: 0.85rem; margin: 10px 0 0; }
+
+/* ---------- the quiet answer (view.py, pictures.py, proof.py) ----------
+   One headline, the calculated sentence, one picture, and one line at the
+   foot. The map shrinks into the corner beside the headline, and everything
+   that backs the answer up waits behind "Show me the proof". The page
+   without an answer, and a refusal, keep the big map beside the words.
+   Red is only the point of the picture; green is only "from your records". */
+:root { --pf-mark: #dccdaa; --pf-mini: #e6dabd; }
+.dark { --pf-mark: #6b5b41; --pf-mini: #4a3f2e; }
+#pf-more { display: none; }
+/* (Not while the season story or "Same question, two ways" has the page.) */
+.pf-main-row:has(.pf-quiet):not(.pf-cmp-hide, .pf-story-hide) { display: block !important; position: relative; }
+.pf-main-row:has(.pf-quiet) > .pf-map-col {
+  position: absolute; top: 6px; right: 0; width: 230px !important; min-width: 0 !important; z-index: 2;
+}
+.pf-main-row:has(.pf-quiet) > .pf-answer-col { width: 100% !important; min-width: 0 !important; }
+.pf-main-row:has(.pf-quiet) .pf-map-svg { height: 92px; margin: 0; }
+.pf-main-row:has(.pf-quiet) .pf-map-svg text, .pf-main-row:has(.pf-quiet) .pf-map-crops,
+.pf-main-row:has(.pf-quiet) .pf-map-outline { display: none; }
+.pf-main-row:has(.pf-quiet) .pf-map-box { fill: var(--pf-mini); stroke: none; }
+.pf-main-row:has(.pf-quiet) .pf-map-selected .pf-map-box { fill: var(--pf-ink); }
+.pf-main-row:has(.pf-quiet) .pf-map-field:hover .pf-map-box,
+.pf-main-row:has(.pf-quiet) .pf-map-field:focus-visible .pf-map-box { fill: var(--pf-wheat); }
+.pf-quiet { position: relative; }
+.pf-corner {
+  /* A long field name grows to the left, never onto a second line. */
+  position: absolute; top: 104px; right: 0; min-width: 230px; text-align: center; white-space: nowrap;
+  font-size: 0.88rem; line-height: 1.35; color: var(--pf-ink-soft);
+}
+.pf-corner p { margin: 0; }
+.pf-corner strong { color: var(--pf-ink); }
+.pf-say { margin-right: 306px; min-height: 146px; }
+.pf-headline {
+  margin: 6px 0 8px !important; font-family: var(--pf-serif); font-weight: 600; color: var(--pf-ink);
+  font-size: clamp(2rem, 3.9vw, 3.1rem) !important; line-height: 1.08;
+}
+.pf-quiet .pf-lead {
+  margin: 0; max-width: 54em; font-family: inherit; color: var(--pf-ink);
+  font-size: 1.12rem !important; line-height: 1.5 !important;
+}
+.pf-quiet .pf-headline + .pf-lead { margin-top: 0; }
+/* The dotted underlines and their lines to the records are part of the proof. */
+.pf-quiet:not(.pf-proof-open) .pf-trace:not(.pf-trace-lit) { text-decoration: none; }
+.pf-lead-rest { display: none; }
+.pf-lead-open .pf-lead-rest, .pf-proof-open .pf-lead-rest { display: inline; }
+.pf-lead-open .pf-lead-more, .pf-proof-open .pf-lead-more { display: none; }
+.pf-lead-more, .pf-open {
+  background: none; border: 0; padding: 0; cursor: pointer; font: inherit; font-weight: 600;
+  color: var(--pf-model);
+}
+.pf-lead-more { margin-left: 8px; }
+.pf-lead-more:hover, .pf-open:hover { text-decoration: underline; }
+.pf-line-withheld {
+  margin: 10px 0 0; padding: 9px 16px; border-left: 5px solid var(--pf-warn);
+  border-radius: 0 8px 8px 0; background: var(--pf-warn-bg); color: var(--pf-ink);
+}
+.pf-line-withheld p { margin: 0; font-size: 1rem; }
+
+/* the picture */
+.pf-picture { margin: 10px 0 0; }
+.pf-picture svg { display: block; width: 100%; height: auto; max-height: 46vh; min-height: 220px; }
+.pf-pic-title { margin: 0; font-size: 0.92rem; font-weight: 600; color: var(--pf-ink-soft); }
+.pf-pic-point {
+  margin-left: 14px; font-family: var(--pf-serif); font-size: 1.5rem; font-weight: 600; color: var(--pf-loss);
+}
+.pf-picture text { fill: var(--pf-ink); font-size: 15px; }
+.pf-pic-value, .pf-pic-year { text-anchor: middle; }
+.pf-picture text.pf-pic-value { font-size: 14px; fill: var(--pf-ink-soft); stroke: var(--pf-page); stroke-width: 6px; paint-order: stroke; }
+.pf-picture text.pf-pic-year { font-size: 16px; font-weight: 500; fill: var(--pf-ink-soft); }
+.pf-picture text.pf-pic-red { fill: var(--pf-loss); font-weight: 700; }
+.pf-picture text.pf-pic-strong { font-weight: 700; }
+.pf-picture text.pf-pic-soft { fill: var(--pf-ink-soft); font-size: 14px; }
+.pf-picture text.pf-pic-note { font-family: var(--pf-serif); font-size: 30px; font-weight: 600; fill: var(--pf-loss); }
+.pf-picture text.pf-pic-note-sub { font-size: 16px; fill: var(--pf-ink-soft); }
+.pf-pic-bar { cursor: pointer; outline: none; }
+.pf-pic-bar path { fill: var(--pf-mark); }
+.pf-pic-bar.pf-pic-red path { fill: var(--pf-loss); }
+.pf-pic-hit { fill: transparent; }
+.pf-pic-bar:hover .pf-pic-hit, .pf-pic-bar:focus-visible .pf-pic-hit { fill: var(--pf-paper); }
+.pf-pic-bar.pf-trace-lit path { stroke: var(--pf-verified); stroke-width: 4; }
+.pf-pic-zero { stroke: var(--pf-ink); stroke-width: 1.2; }
+.pf-pic-median { stroke: var(--pf-ink); stroke-width: 1.5; stroke-dasharray: 2 5; stroke-linecap: round; }
+.pf-picture text, .pf-pic-zero, .pf-pic-median { pointer-events: none; }
+.pf-pic-figures { max-height: 46vh; overflow: auto; }
+.pf-line-withheld + .pf-pic-figures { max-height: 38vh; }
+
+/* the foot: the promise and its door on the left, "Ask next" on the right */
+.pf-door { display: flex; align-items: center; gap: 14px; min-height: 44px; margin-top: 10px; }
+.pf-door .pf-stamp { background: none; padding: 0; margin: 0; font-size: 1rem; }
+.pf-proof-btn {
+  border: 1.5px solid var(--pf-verified); border-radius: 10px; background: transparent;
+  color: var(--pf-verified) !important; font: inherit; font-weight: 600; padding: 7px 16px; cursor: pointer;
+}
+.pf-proof-btn:hover { background: var(--pf-verified-bg); }
+.pf-when-open, .pf-proof-open .pf-when-shut { display: none; }
+.pf-proof-open .pf-when-open { display: inline; }
+.pf-answer-col:has(.pf-quiet) .pf-followups-group {
+  align-items: center; justify-content: flex-end; margin-top: 0; gap: 4px 14px !important;
+}
+.pf-answer-col:has(.pf-quiet) .pf-followups-group > button {
+  border: 0 !important; background: transparent !important; box-shadow: none !important;
+  padding: 4px 0 !important; min-height: 0 !important; flex: 0 1 auto !important; width: auto !important;
+  min-width: 0 !important; font-size: 0.96rem !important; font-weight: 600 !important; color: var(--pf-model) !important;
+}
+.pf-answer-col:has(.pf-quiet) .pf-followups-group > button:hover { text-decoration: underline; }
+.pf-answer-col:has(.pf-quiet) button.pf-next::before { content: "Ask next:\00a0\00a0"; font-weight: 400; color: var(--pf-ink-soft); }
+.pf-answer-col:has(.pf-quiet) button.pf-next ~ button.pf-next::before { content: none; }
+.pf-answer-col:has(.pf-quiet) #pf-more { display: inline-block; color: var(--pf-ink-soft) !important; }
+.pf-main-row:has(.pf-quiet):not(.pf-more-open) button.pf-next ~ button.pf-next { display: none !important; }
+.pf-more-open .pf-followups-group { flex-direction: column; align-items: flex-end !important; }
+/* The example questions fold in with "More", and open under the answer. */
+.contain:has(.pf-quiet) .pf-example-types, .column:has(> .pf-main-row .pf-quiet) > .pf-example-types { display: none !important; }
+.column:has(> .pf-main-row.pf-more-open .pf-quiet) > .pf-example-types:not(.pf-hidden, .pf-cmp-hide, .pf-story-hide) { display: block !important; order: 1; }
+.column:has(> .pf-main-row.pf-more-open .pf-quiet) > .pf-footer { order: 2; }
+@media (min-width: 1000px) {
+  .pf-answer-col:has(.pf-quiet) .pf-followups-group { margin: -60px 0 0 auto !important; max-width: 54%; min-height: 44px; }
+  /* A long suggestion takes two lines, so "More" stays beside it, in view. */
+  .pf-main-row:not(.pf-more-open) > .pf-answer-col:has(.pf-quiet) .pf-followups-group { flex-wrap: nowrap !important; }
+  .pf-answer-col:has(.pf-quiet) button.pf-next { white-space: normal !important; text-align: right !important; display: inline-block !important; line-height: 1.3 !important; text-wrap: balance; flex: 0 1 auto !important; }
+  .pf-answer-col:has(.pf-quiet) #pf-more { flex: none !important; white-space: nowrap; }
+}
+
+/* the proof: in the picture's place while it is open */
+.pf-proof { display: none; }
+.pf-proof-open .pf-proof { display: block; margin-top: 14px; }
+.pf-proof-open .pf-picture { display: none; }
+.pf-answer-col:has(.pf-quiet) .pf-details { display: none !important; }
+.pf-answer-col:has(.pf-proof-open) .pf-details { display: flex !important; }
+.pf-proof-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; }
+.pf-proof-card {
+  display: flex; flex-direction: column; align-items: flex-start; padding: 14px 18px 16px;
+  border-radius: 12px; background: var(--pf-paper); font-size: 0.95rem; line-height: 1.45; color: var(--pf-ink);
+}
+.dark .pf-proof-card { background: var(--pf-card); }
+.pf-proof-n { font-family: var(--pf-serif); font-size: 1.5rem; font-weight: 600; line-height: 1; color: var(--pf-wheat-deep); }
+.dark .pf-proof-n { color: var(--pf-wheat); }
+.pf-proof-card h3 { margin: 4px 0 10px !important; font-family: var(--pf-serif); font-size: 1.25rem !important; font-weight: 600; color: var(--pf-ink); }
+.pf-proof-card p { margin: 0 0 8px; }
+.pf-proof-card > button { margin-top: auto; padding-top: 8px; font-size: 0.95rem; font-weight: 600; text-align: left; }
+.pf-proof-card .pf-from { margin: 0 0 6px; }
+.pf-proof-card .pf-from > span:first-child { display: none; }
+.pf-proof-card dl { width: 100%; margin: 0 0 8px; }
+.pf-proof-card dl > div { display: flex; justify-content: space-between; gap: 10px; padding: 5px 0; border-bottom: 1px solid var(--pf-card-edge); }
+.pf-proof-card dt, .pf-proof-card dd { margin: 0; }
+.pf-proof-card dd { font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
+.pf-proof-card .pf-line { margin: 0 0 8px; padding: 0 0 0 12px; border-left-width: 4px; }
+.pf-proof-card.pf-trace-lit { box-shadow: 0 0 0 2px var(--pf-verified); }
+.pf-proof-field { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; margin-top: 14px; }
+.pf-proof-field .pf-answer-head { flex: 1 1 100%; margin: 0; }
+.pf-playing .pf-ai-stopped { display: none; }
+
+@media (max-width: 760px) {
+  .pf-main-row:has(.pf-quiet) > .pf-map-col, .pf-corner { position: static; width: 100% !important; }
+  .pf-corner { margin: 6px 0; }
+  .pf-say { margin-right: 0; min-height: 0; }
+  .pf-picture { overflow-x: auto; }
+  .pf-picture svg { min-width: 640px; }
+}

@@ -45,6 +45,7 @@ from .farmmap import MAP_CLICK_JS, map_card_html  # noqa: E402
 from .history import HISTORY_PATH, history_link_html, history_page, new_session_id  # noqa: E402
 from .icons import EXAMPLE_ICONS, label_icons_css  # noqa: E402
 from .setup import MESSY_TEXT, Setup, SetupEnv, progress_html, question_html  # noqa: E402
+from .proof import PROOF_JS  # noqa: E402
 from .story import STORY_JS, story_html  # noqa: E402
 from farm_model.narrator import DEFAULT_MODEL  # noqa: E402
 from farm_model.unaided import ask_unaided  # noqa: E402
@@ -699,7 +700,7 @@ def _build_main(app: gr.Blocks, ask, pools: FarmPools, empty: AnswerView) -> tup
     # Pressed through "New subject" in the answer card (see
     # NEW_SUBJECT_JS); never shown itself.
     clear_btn = gr.Button("Clear", elem_id="pf-clear", elem_classes="pf-hidden")
-    # A click on the map or the season strip lands here (see
+    # A click on the map or a year in the picture lands here (see
     # farmmap.MAP_CLICK_JS); never shown.
     map_pick = gr.Textbox(elem_id="pf-map-pick", elem_classes="pf-hidden",
                           show_label=False, container=False)
@@ -736,7 +737,7 @@ def _build_main(app: gr.Blocks, ask, pools: FarmPools, empty: AnswerView) -> tup
     # answer card (see story.STORY_JS). Needs no lookup of its own.
     story_view = gr.HTML("", elem_id="pf-story")
     with gr.Row(equal_height=False, elem_classes="pf-main-row"):
-        with gr.Column(scale=7, min_width=340):
+        with gr.Column(scale=7, min_width=340, elem_classes="pf-map-col"):
             farm_map = gr.HTML(map_card_html(None), elem_id="pf-map")
         with gr.Column(scale=5, min_width=320, elem_classes="pf-answer-col"):
             answer = gr.HTML(empty.answer_html, elem_id="pf-answer")
@@ -747,6 +748,10 @@ def _build_main(app: gr.Blocks, ask, pools: FarmPools, empty: AnswerView) -> tup
                     gr.Button("", elem_classes="pf-example pf-next", visible=False)
                     for _ in range(MAX_SUGGESTIONS)
                 ]
+                # A quiet answer shows the first suggestion; this unfolds the
+                # others and the example questions (static/proof.js). The
+                # stylesheet hides it when there is no answer.
+                gr.Button("More \u25be", elem_id="pf-more")
             # Folded to one line each, right under the answer they explain;
             # hidden until there is one.
             with gr.Column(visible=False, elem_classes="pf-details") as details_row:
@@ -901,7 +906,7 @@ def _build_main(app: gr.Blocks, ask, pools: FarmPools, empty: AnswerView) -> tup
     for b in followup_buttons:
         # The button's own label is the question it asks.
         ask_chain(b.click, fill=lambda label: label, fill_inputs=b, fill_outputs=question)
-    # A field on the map, or a year on the season strip: its question, put
+    # A field on the map, or a year in the picture: its question, put
     # in the box by the page script, asked like an example.
     ask_chain(map_go.click, fill=lambda q: q, fill_inputs=map_pick, fill_outputs=question)
 
@@ -1145,7 +1150,7 @@ def main(argv: list[str] | None = None) -> int:
         share=False,
         inbrowser=not args.no_browser,
         footer_links=[],
-        head=NEW_SUBJECT_JS + SETUP_HELP_JS + MAP_CLICK_JS + CHECKING_JS + COMPARE_JS
+        head=NEW_SUBJECT_JS + SETUP_HELP_JS + MAP_CLICK_JS + CHECKING_JS + PROOF_JS + COMPARE_JS
         + STORY_JS,
         ssr_mode=False,
         theme=theme(),

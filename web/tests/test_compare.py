@@ -26,7 +26,7 @@ def test_numbers_the_records_lack_are_marked_and_listed():
     # the right-hand side is the answer from the records
     assert "had a bad year, not a bad field." in html
     assert "Every number comes from your records" in html
-    assert "Back to the map" in html
+    assert "Back to the answer" in html
 
 
 def test_passing_and_unreachable_say_so():
@@ -47,4 +47,4 @@ def test_model_text_is_escaped():
 
 def test_answer_card_offers_the_comparison():
     html = build_view(_result(narration=_outcome(context="It lost money in 2020."))).answer_html
-    assert "What would Gemma say without your records?" in html
+    assert "See both side by side" in html

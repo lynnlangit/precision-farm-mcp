@@ -407,7 +407,7 @@ def story_html(field_map: dict | None, highlight: int | None = None, farm_name: 
         f'<h2 class="pf-cmp-title">{escape(selected["name"])}: {len(seasons)} seasons in one picture</h2>'
         f'<p class="pf-cmp-sub">{escape(" · ".join(facts))}, {first} to {last}. '
         "Every mark is drawn from your records by code, not by the AI.</p></div>"
-        '<button type="button" class="pf-story-back">&#10005; Back to the map</button></div>'
+        '<button type="button" class="pf-story-back">&#10005; Back to the answer</button></div>'
         f'<div class="pf-story-frame">{chart_svg(selected, highlight, notes)}</div>'
         f'<ol class="pf-story-notes">{note_items}</ol>'
         '<p class="pf-story-foot">Rain is the farm\u2019s weather record, the same for every field. '
@@ -417,7 +417,7 @@ def story_html(field_map: dict | None, highlight: int | None = None, farm_name: 
 
 
 # Shows the story page in place of the map and the answer while the grower
-# has it open; "Back to the map" hides it. A new answer brings a new key,
+# has it open; "Back to the answer" hides it. A new answer brings a new key,
 # so its story starts closed. Only classes change here, never text, so the
 # observer can't feed itself.
 STORY_JS = """<script>

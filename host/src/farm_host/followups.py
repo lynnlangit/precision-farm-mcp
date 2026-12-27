@@ -264,7 +264,7 @@ def map_question(
     """The question a click on the farm map asks: the same kind of question
     as the one being talked about, about the field that was clicked.
 
-    `season` is the year clicked on the season strip; without one (a field
+    `season` is the year clicked in the picture; without one (a field
     click) the season being talked about carries over. A question type
     that isn't about one field (which fields made money, a season's
     weather) falls back to "bad field or bad year?", and so does no context

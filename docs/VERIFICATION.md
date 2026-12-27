@@ -5,7 +5,7 @@ prove. For the overview, see the [README](../README.md).
 
 ## Running the tests
 
-About 725 tests across five packages, including all 16
+About 755 tests across five packages, including all 16
 [evaluation questions](EVAL_QUESTIONS.md) and Farm 2's 12 at the tool level. Tests that
 call the model need Ollama running with `gemma3:4b`; without it, only those
 tests fail. Most tests read the example farms, so generate and confirm all three
@@ -17,7 +17,7 @@ first (the [README](../README.md#quick-start) quick start).
 | `core` | 115 | No | Every PR |
 | `host` | 267 (42 opt-in `eval_nl`) | The `ollama` and `eval_nl` tests | Every PR without the model; all of it on demand |
 | `model` | 134 | Some | On demand |
-| `web` | 177 (31 opt-in `ui`, needing Playwright's Chromium) | No (the `ui` tests use a stand-in for Gemma, but the app opens on setup until Ollama is running) | Every PR without the `ui` tests; `ui` locally |
+| `web` | 208 (35 opt-in `ui`, needing Playwright's Chromium) | No (the `ui` tests use a stand-in for Gemma, but the app opens on setup until Ollama is running) | Every PR without the `ui` tests; `ui` locally |
 | `docs/test_architecture_doc.py` | 2 | No | Every PR |
 
 ```bash
@@ -71,13 +71,21 @@ uv run --project web pytest -m ui web/tests
   (`pytest -m eval_nl host/tests -k withheld`, xfail for that reason).
   `scripts/probe_narration.py` re-checks any question against the real
   model
-- 🎬 **The new visuals keep the rules**: the checking animation never puts a
-  blocked sentence in the answer card (`test_checking.py`); Gemma's answer
-  without your records runs through the same 9 checks (`test_unaided.py`,
-  `test_compare.py`); the season story's rows match the scale tickets, the
+- 🎬 **The new visuals keep the rules**: the checking animation plays only when
+  asked and never puts a blocked sentence in the answer card
+  (`test_checking.py`); Gemma's answer without your records runs through
+  the same 9 checks (`test_unaided.py`, `test_compare.py`); the season story's rows match the scale tickets, the
   weather and the as-applied log, and its notes never name a cause
   (`test_field_map.py`, `test_story.py`); and the browser tests open and
   close both pages (`test_ui_flow.py`)
+- 🖼️ **The headline and the picture say what the records say.** Every kind
+  of question is asked of every field on all three example farms, and each
+  headline is held against its calculated sentence, each bar against the
+  field's own seasons, and the red bars against the verdict
+  (`test_pictures.py`). A stopped AI sentence is always announced on the
+  answer, and its words are only in "How we checked it" (`test_view.py`).
+  The browser tests open and close the proof, **More**, the small map and a
+  year in the picture (`test_ui_flow.py`)
 - 📊 **Governance is measurable**: `farm-metrics` reports the human catch
   rate, tool grounding, narration faithfulness and sovereignty integrity
   straight from the audit log

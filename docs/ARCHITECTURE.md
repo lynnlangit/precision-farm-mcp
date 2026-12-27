@@ -135,15 +135,16 @@ sequenceDiagram
     H->>S: Field outlines, yield grid and profit by season for the map (field-registry field_map)
     S-->>H: Map data, drawn by the web app's code (never shown to the AI or the checks)
     H-->>W: Answer + checks + numbers + source + the records list + the map data
-    W-->>G: Farm map with the asked-about field outlined and its yield grid in a labelled box under it,<br/>and the answer: green calculated sentence, blue AI sentence (or one "withheld" line), profit-by-season strip
-    W-->>G: "How we checked it" and "The numbers behind it" (with "Show the records")<br/>folded to one line each under the answer. Checks open if one failed,<br/>showing the struck-out sentence and only the failed check
+    W-->>G: One quiet answer, all of it made by code: headline, calculated sentence, picture,<br/>and a small map with the asked-about field picked out (plus an amber line if the AI's sentence was stopped)
+    G->>W: "Show me the proof" (nothing new is looked up: it is already on the page)
+    W-->>G: Four cards in the picture's place: which records, what numbers, what the AI added, Gemma without records.<br/>Then the yield grid and season story, and "How we checked it" and "The numbers behind it" (with "Show the records")<br/>folded to one line each. Checks open if one failed,
     Note over W: A refusal shows the whole-farm map, nothing picked out
 
     rect rgb(232, 236, 246)
     Note over G,W: Follow-ups
     W->>W: Remember field, season and question type (only from a verified answer)
     W-->>G: Up to 3 suggested next questions — each is a full new question, checked from scratch
-    G->>W: "New subject" (on the "Talking about:" line) forgets the context,<br/>redraws the whole-farm map and starts over (an answer still on its way is dropped)
+    G->>W: "New subject" (under the small map) forgets the context,<br/>brings back the full-size whole-farm map and starts over (an answer still on its way is dropped)
     Note over G,W: Asking the same question again repeats it exactly,<br/>not as a follow-up to its own answer
     end
 ```
@@ -182,10 +183,12 @@ What each piece is and where it lives. What growers see is in
 | Grower web app (`farm-web`) | Built | `web/`. Thin Gradio layer over `farm_host.cli.answer_question`, so it can't drift from the CLI or evals. Local only unless `--lan` |
 | Persistent servers | Built | `host/server_pool.py`. Six servers start once (about 7 s), then about 0.2 s per lookup. Restart the app after regenerating data |
 | Farm switch | Built | `host/farms.py`. Farm 1A = `data/synthetic-clean` (clean), Farm 1B = `data/synthetic` (messy), Farm 2 = `data/johnson` (a different farm, `generator --farm johnson`); one server pool per farm via `FARM_DATA_DIR`/`FARM_CONFIRM_STORE`. Seasons, example questions and "What can I ask?" text are per farm (`seasons_for`, `examples_for`) |
-| Farm map | Built | `core/field_map.py`, `web/farmmap.py`. Field outlines from the boundary files (bounding boxes, normalized to lon/lat on ingest) tinted by crop, the asked-about field's yield-monitor grid (in a labelled box under the map) and profit by season; inline SVG, no basemap, works offline. Clicking a field or a year asks a question. Fetched after the checks, never shown to the AI |
-| "Watch it get checked" | Built | `web/checking.py`, `web/static/checking.js`. The answer card is built finished (numbers marked with what they point to, records chips, 9 check dots, stamps); the script hides it and reveals it in order, with dotted lines to the map, the season strip and the chips. The blocked sentence is copied in from "How we checked it", never put in the card. Off with reduced motion; the browser tests run with it off, except one that plays it |
-| "Same question, two ways" | Built | `model/unaided.py`, `web/compare.py`. On a click, Gemma gets only the question (no records), and what it writes runs through the narrator's 9 checks (`narrator.failed_checks_for`) against the answer's own payload. Shown in place of the map; logged as an `unaided_answer` entry after the question. Teaching aid only: never part of the answer |
-| Season story | Built | `core/season_story.py` adds yield (scale tickets), rain (farm weather), nitrogen (as-applied) and robot rows to `field_map`'s selected field; `web/story.py` draws the SVG page and writes the notes by fixed rules (worst, driest, best, robot; never a cause). Shown in place of the map; never seen by the narrator |
+| Farm map | Built | `core/field_map.py`, `web/farmmap.py`. Field outlines from the boundary files (bounding boxes, normalized to lon/lat on ingest) tinted by crop, full size before an answer and beside a refusal, small beside an answer; the asked-about field's yield-monitor grid is a labelled box in the proof; inline SVG, no basemap, works offline. Clicking a field or a year asks a question. Fetched after the checks, never shown to the AI |
+| Headline and picture | Built | `web/pictures.py`. A short headline per question type and the profit-by-season chart (inline SVG), written by code from the lookup's payload and `field_map`'s seasons, never by the AI. Red marks only the seasons the verdict is about. Question types without a picture show their key figures |
+| "Show me the proof" | Built | `web/proof.py`, `web/static/proof.js`. Four cards in the picture's place that point to the panels and pages holding the detail; the script only toggles classes, and also folds the other suggestions and the examples under **More**. A stopped AI sentence is always announced on the answer itself, never only in the proof |
+| "Watch it being checked" | Built | `web/checking.py`, `web/static/checking.js`. The answer card is built finished (numbers marked with what they point to, records chips, 9 check dots, stamps); from the proof, the script hides it and reveals it in order, with dotted lines to the small map, the numbers card and the chips; it never plays by itself. The blocked sentence is copied in from "How we checked it", never put in the card. With reduced motion the lines appear without moving |
+| "Same question, two ways" | Built | `model/unaided.py`, `web/compare.py`. On a click, Gemma gets only the question (no records), and what it writes runs through the narrator's 9 checks (`narrator.failed_checks_for`) against the answer's own payload. Shown in place of the answer; logged as an `unaided_answer` entry after the question. Teaching aid only: never part of the answer |
+| Season story | Built | `core/season_story.py` adds yield (scale tickets), rain (farm weather), nitrogen (as-applied) and robot rows to `field_map`'s selected field; `web/story.py` draws the SVG page and writes the notes by fixed rules (worst, driest, best, robot; never a cause). Shown in place of the answer; never seen by the narrator |
 | "Show the records" | Built | `core/records_behind.py`, `host/records.py`. Files, tabs and rows behind each answer; fetched after the checks, never shown to the AI. File formats: [YOUR_RECORDS.md](YOUR_RECORDS.md) |
 | Follow-ups | Built | `host/followups.py`. Only the last verified answer's field, season and question type carry over |
 | Template-first narration (`narrate_verified`) | Built | `model/narrator.py`, `model/verification.py`. Template sentence leads; one AI try (`max_attempts=1`), kept only if all 9 checks pass |

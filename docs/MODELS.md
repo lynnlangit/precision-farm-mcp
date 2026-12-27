@@ -26,8 +26,8 @@ build), and its 4-bit download is about 17.6 GB.
 | Part of the answer | Who writes it | Changes with the model? |
 |---|---|---|
 | Which question type, field and seasons | The model | Yes: this is what the comparison tests most |
-| The green answer and its figures | Code, from the records | No |
-| The one blue AI sentence | The model, then 9 checks | Yes: it can be shown, withheld, or not written |
+| The headline, the calculated sentence and the picture | Code, from the records | No |
+| The one AI sentence, behind **Show me the proof** | The model, then 9 checks | Yes: it can be kept, withheld, or not written |
 | The Therefore line | Code | No |
 
 So a model can get a question wrong in only two ways: route it to the wrong

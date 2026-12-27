@@ -24,6 +24,7 @@ from pathlib import Path
 from farm_host.examples import EXAMPLES_LABEL
 from farm_host.farms import REPO_ROOT
 from farm_web.compare import COMPARE_JS
+from farm_web.proof import PROOF_JS
 from farm_web.story import STORY_JS
 from farm_web.view import NEW_SUBJECT_LABEL, empty_view
 
@@ -62,6 +63,7 @@ NEEDED = {
     "#pf-numbers .prose": "the numbers panel",
     ".pf-details": "the column holding the two folded panels",
     ".pf-followups-group .pf-next": "a suggested next question button",
+    "#pf-more": "the More button beside the suggested questions",
     "button.pf-example": "an example question button",
     ".pf-example-types > button.label-wrap": "the Example questions accordion",
     "#pf-answer > [data-testid=status-tracker]": "Gradio's loading overlay",
@@ -155,6 +157,7 @@ def build() -> None:
     # The season story and "Same question, two ways" pages: the app's own
     # scripts that show and hide them; demo.js fills them from the answers.
     head.append(BeautifulSoup('<script src="story.js" defer></script>', "html.parser"))
+    head.append(BeautifulSoup('<script src="proof.js" defer></script>', "html.parser"))
     head.append(BeautifulSoup('<script src="compare.js" defer></script>', "html.parser"))
     if soup.title is not None:
         soup.title.string = "Precision Farm demo"
@@ -191,6 +194,7 @@ def build() -> None:
         shutil.copyfile(HERE / name, SITE / name)
     shutil.copyfile(WEB_STATIC / "checking.js", SITE / "checking.js")
     (SITE / "story.js").write_text(script_body(STORY_JS))
+    (SITE / "proof.js").write_text(script_body(PROOF_JS))
     (SITE / "compare.js").write_text(script_body(COMPARE_JS))
     (SITE / ".nojekyll").write_text("")  # serve the files as they are
     (SITE / "index.html").write_text(scrub(str(soup)))

@@ -18,7 +18,7 @@ from importlib.resources import files
 # Numbers worth pointing at: money, percentages, plain counts and years.
 _NUMBER = r"\$?-?\d[\d,]*(?:\.\d+)?(?:%|/ac\b)?"
 # A count that is followed, within two words, by "season(s)" points to the
-# whole season strip ("10 recorded seasons", "3 of its 10 seasons").
+# whole picture ("10 recorded seasons", "3 of its 10 seasons").
 _SEASON_COUNT = re.compile(r"^(?:\s+[\w'-]+){0,4}?\s+seasons?\b")
 _YEAR = re.compile(r"^(?:19|20)\d\d$")
 
@@ -101,8 +101,8 @@ def stamp_html(text: str, tone: str = "ok") -> str:
 
 
 REPLAY_HTML = (
-    '<button type="button" class="pf-replay" title="Play the checking again">'
-    "&#9654; Watch it check again</button>"
+    '<button type="button" class="pf-replay" title="Play the checking this answer went through">'
+    "&#9654; Watch it being checked</button>"
 )
 
 # The script that plays it, for the page head. "</" can't appear inside a

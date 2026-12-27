@@ -1,6 +1,6 @@
 """The built demo site (demo/site, published to GitHub Pages): every
 example question has a recorded answer on both farms, so does every map
-button (each field, each year on the season strip), every file the page
+button (each field, each year in the picture), every file the page
 loads is there, and nothing names a path on the computer it was made on.
 No model, servers or browser: it only reads files."""
 
