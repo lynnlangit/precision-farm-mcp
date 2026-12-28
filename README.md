@@ -1,14 +1,11 @@
 # Precision Farm MCP
 
-**Version 0.3.0** · [What's new](CHANGELOG.md)
+1. **Try it** - download the demo application and install it on your laptop so that you can ask plain-English questions about ten seasons of your own farm records
+(costs, yields, profit) and get answers calculated from your own files, on your own laptop. Never a prediction, never a guess, never sent anywhere. This app uses an open weight AI model + data tools written in Python.  
+See the 'Quick Start' section below on this page for install steps.
 
-Use the demo application to ask a plain-English question about ten seasons of your own farm records
-(costs, yields, profit) and get an answer calculated from your own files,
-on your own laptop. Never a prediction, never a guess, never sent anywhere.     
-Uses an open weight AI model + data tools written in Python.
-
-**[Try the demo in your browser](https://lynnlangit.github.io/precision-farm-mcp/)**:
-the app itself, replaying answers recorded from the three example farms, with
+3. **[See the demo in your browser](https://lynnlangit.github.io/precision-farm-mcp/)**:
+Test a recording of the app in action, click to have it replay answers recorded from the three example farms, with
 nothing to install. It can't take questions of your own ([how this demo is made](demo/README.md)).
 
 ![The grower web app answering "Was Tree Claim a bad field or just a bad year?" for Farm 2: a large headline, "Bad year, not a bad field", the calculated sentence under it, a small map with Tree Claim picked out, one bar per season with 2021 in red ("2021 lost $143 an acre"), and at the foot "Every number comes from your records" beside a "Show me the proof" button](docs/images/farm-web-answer.png)
@@ -66,9 +63,9 @@ Three steps in a terminal; the [Farmer Guide](docs/FARMER_GUIDE.md)
 explains each one.
 
 ```bash
-curl -LsSf https://astral.sh/uv/install.sh | sh     # 1. install uv (Windows: see the guide)
+curl -LsSf https://astral.sh/uv/install.sh | sh                                           # 1. install uv (Windows: see the guide)
 git clone https://github.com/lynnlangit/precision-farm-mcp.git && cd precision-farm-mcp   # 2. get the code
-uv run --project web farm-web                       # 3. open the app at http://127.0.0.1:7860
+uv run --project web farm-web                                                             # 3. open the app at http://127.0.0.1:7860
 ```
 
 The page does the rest, one button at a time, with a progress bar: install
@@ -82,6 +79,8 @@ records are onboarded. The terminal commands for each step are in
 **What v1 doesn't do:** no yield prediction, no recommendations, no crop
 simulation, no satellite or drone imagery. It looks back at your records
 only.
+
+**Version 0.3.0** · [What's new](CHANGELOG.md)
 
 The MCP design is adapted from
 [precision-medicine-mcp](https://github.com/lynnlangit/precision-medicine-mcp).
