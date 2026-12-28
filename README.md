@@ -4,7 +4,7 @@
 
 Ask a plain-English question about ten seasons of your own farm records
 (costs, yields, profit) and get an answer calculated from your own files,
-on your own laptop. Never a prediction, never a guess, never sent anywhere.
+on your own laptop. Never a prediction, never a guess, never sent anywhere. Uses open AI model + data tools written in Python.
 
 **[Try the demo in your browser](https://lynnlangit.github.io/precision-farm-mcp/)**:
 the app itself, replaying answers recorded from the three example farms, with
