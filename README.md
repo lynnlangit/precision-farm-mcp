@@ -1,7 +1,6 @@
 # Precision Farm MCP
 
-1. **Try it** - download the demo application to ask plain-English questions about ten seasons of ND demo data (farm records of costs, yields, profit) and get answers calculated from your own files, on your own laptop. Never a prediction, never a guess, never sent anywhere. This app uses an open weight AI model + data tools written in Python.  
-See the 'Quick Start' section below on this page for install steps.
+1. **Try it** - download the demo application to ask plain-English questions about ten seasons of ND demo data (farm records of costs, yields, profit). Review answers calculated from these files, on your laptop. Never a prediction, never a guess, never sent anywhere. This app uses an open weight AI model + data tools written in Python.  See the ['Quick Start'](https://github.com/lynnlangit/precision-farm-mcp#quick-start) section below on this page for install steps.
 
 3. **[See the demo in your browser](https://lynnlangit.github.io/precision-farm-mcp/)**:
 Test a recording of the app in action, click to have it replay answers recorded from the three example farms, with
